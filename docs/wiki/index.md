@@ -41,6 +41,7 @@ Each page records dated facts. A claim about code cites a commit as `mccomark21/
 
 - [Bluesky streaming posts](bluesky-streaming-posts.md) (paused on 2026-10-26, resumed on 2026-11-04): the owner idea of 2026-10-26 for weekly streaming images on Bluesky, the owner decisions, and the studies of that day (feasibility, sources without login, an availability estimate, platform defaults, general ranks, terms-safe sources, an own projection check), and the owner decision on the terms question.
 
+- [One-spot adds study of 2026-11-30](one-spot-adds-study-2026-11-30.md): 5 adds through one spot in the 14-day week 7, why Monday had no add, hold vs churn.
 - [Table squish of 2026-11-30](table-squish-2026-11-30.md): the 14-day week squished the free-agent table; the shared scroll box of PR #261.
 
 ## Decisions
