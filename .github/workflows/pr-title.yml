@@ -1,0 +1,28 @@
+name: pr-title
+
+# The squash merge can use the PR title as the commit message on main (#266).
+# release-please reads those messages to make CHANGELOG.md and the next version.
+# This check fails when the PR title is not a Conventional Commits title:
+#   <type>(<scope>)!: <summary>   The scope and the "!" are optional.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  conventional-title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}  # an env var, so that the shell does not run the title
+        run: |
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: [^ ].*$'
+          if printf '%s' "$TITLE" | grep -Eq "$pattern"; then
+            echo "The PR title is a Conventional Commits title: $TITLE"
+          else
+            echo "::error title=PR title::The PR title is not a Conventional Commits title: \"$TITLE\". Use <type>(<scope>): <summary>, for example \"fix(adds): keep the saved plan\". Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert."
+            exit 1
+          fi

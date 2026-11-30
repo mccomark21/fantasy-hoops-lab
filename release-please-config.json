@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "aa1c2aa3a4462cf5251bd6d3543823327d34f0fc",
+  "include-component-in-tag": false,
+  "packages": {
+    ".": {
+      "release-type": "python",
+      "package-name": "fantasy-hoops-lab",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
