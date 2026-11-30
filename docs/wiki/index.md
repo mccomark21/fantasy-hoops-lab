@@ -41,6 +41,8 @@ Each page records dated facts. A claim about code cites a commit as `mccomark21/
 
 - [Bluesky streaming posts](bluesky-streaming-posts.md) (paused on 2026-10-26, resumed on 2026-11-04): the owner idea of 2026-10-26 for weekly streaming images on Bluesky, the owner decisions, and the studies of that day (feasibility, sources without login, an availability estimate, platform defaults, general ranks, terms-safe sources, an own projection check), and the owner decision on the terms question.
 
+- [Table squish of 2026-11-30](table-squish-2026-11-30.md): the 14-day week squished the free-agent table; the shared scroll box of PR #261.
+
 ## Decisions
 
 - [Schedule map of 2026-11-04](schedule-map-2026-11-04.md): the owner decisions of 2026-11-04 for the adds page redesign (one data source for the adds page and a Monday Bluesky image, a schedule map with weight on light nights, a scoped "Poster" mode), and the four-concept compare page as the next step. On 2026-11-05, the build of #235 to #238 (PRs #241 to #244) and the owner decisions on the top-to-bottom phone and post layout, the Mahhhk Draft tag and the long weeks.

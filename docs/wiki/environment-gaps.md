@@ -66,3 +66,7 @@ Dated observations of what the repo did not have. Each item names the date of th
 - The local, untracked `uv.lock` now pins pandas 3.0.2 (`uv lock --upgrade-package "pandas==3.0.2"`), so `uv sync` does not bring back 3.1.0. `pyproject.toml` still says `pandas>=3.0`. CI on Linux is not affected.
 - If a later `uv lock --upgrade` picks 3.1.x again, the block comes back.
 - On 2026-11-02, the #218 builder found that the project `.venv` has no pytest or ruff. It ran them from a scratch PYTHONPATH. The dev tools are not installed in the venv by default.
+
+## 2026-11-30: no Python has both pytest and nba_api
+
+- On 2026-11-30, the table-squish agent ran the tests with the system Python 3.11 (it has pytest and Playwright) and `PYTHONPATH=src;.`. That Python has no `nba_api`, so `tests/fetch/test_nba_stats.py` did not run. The base uv Python has no pytest, and Smart App Control blocks the venv. See [Table squish of 2026-11-30](table-squish-2026-11-30.md).
