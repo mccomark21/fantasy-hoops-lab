@@ -1,7 +1,8 @@
 """The Home page of the site at / (#172): what each page of the site does, the story of the project and the league.
 
 The owner approved the sample of 2026-10-29 (docs/wiki/about-home-page-2026-10-29.md). The page holds no live data.
-The examples of the pages are fixed rows with the caption "Example". The league facts come from config.toml.
+The examples of the pages are fixed rows with the caption "Example".
+"The pages" has one row for each tool folder of publish.TOOLS, in the order of the site menu (#263). The league facts come from config.toml.
 The page names no league platform and no data source by name (owner change of 2026-10-29). It says "the league
 site" and "public NBA stats".
 
@@ -51,6 +52,7 @@ def facts(cfg):
         "__WEEKS__": f"{first} to {last}",
         "__DAYS__": str(sum((w["end"] - w["start"]).days + 1 for w in weeks)),
         "__KEPT__": str(cfg["trade"]["kept"]),
+        "__MAX_ADDS__": str(cfg["skyline"]["max_adds"]),
         "__SEASON__": f"{season - 1}–{str(season)[2:]}",
         "__PUNTED__": f"{', '.join(PUNTED[:-1])} and {PUNTED[-1]}",
         "__PUNTS__": " ".join(f"<s>{html.escape(p)}</s>" for p in PUNTED),
@@ -239,7 +241,8 @@ decision of the season: how my roster fits the playoffs, who to add, and which t
 <div class="pg-text">
 <h3><a href="roster/">Roster__ARROW__</a></h3>
 <p class="pg-job">Who is on my team, and how many playoff games each player can start.</p>
-<p>The players are in my custom-rank order. Each row has the season stats per game. For each playoff week \
+<p>The players are in rank order by Val, my value of each player above a replacement free agent. Each row \
+has the season stats per game. For each playoff week \
 (weeks __WEEKS__), the page counts the games that each player can start in the best lineup. A day grid shows who \
 fits the lineup on each of the __DAYS__ playoff days. The last rows compare the team starts with the games of my \
 players and with the ideal count.</p>
@@ -266,9 +269,9 @@ players and with the ideal count.</p>
 <h3><a href="adds/">Adds plan__ARROW__</a></h3>
 <p class="pg-job">How to use the __ADDS__ adds of this fantasy week.</p>
 <p>The planner finds the open starting slots on each day of the week. It recommends the NBA teams and the \
-positions to add in each stream spot, and the day to add them. It does not pick the player. The week grid shows \
-each add and the days that the new player starts. Above the grid, the matchup table shows the category totals of \
-my team and my opponent.</p>
+positions to add in each stream spot, and the day to add them. It does not pick the player. The Schedule Skyline \
+shows the NBA games of each night and a ladder of the best plans with 1 to __MAX_ADDS__ adds. Below the Skyline, \
+the matchup table shows the category totals of my team and my opponent.</p>
 </div>
 <figure class="pg-fig" aria-hidden="true">
 <div class="sp-grid">
@@ -287,7 +290,8 @@ my team and my opponent.</p>
 <span class="g-c" style="--t:23%"><span class="g-band"></span></span>
 <span class="g-c" style="--t:13%"><span class="g-band"><i></i></span></span>
 </div>
-<figcaption>Example add. The band shows the days he holds the spot. A square is a start.</figcaption>
+<figcaption>Example add, in a simple week grid. The band shows the days he holds the spot. A square is a \
+start.</figcaption>
 </figure>
 </article>
 
@@ -297,8 +301,9 @@ my team and my opponent.</p>
 <p class="pg-job">The player for each add.</p>
 <p>The table lists the free agents of the last planning run, with their value, their recent stats and their games \
 on each day. Filter by day, position and team, then sort by value or by games. Flags mark an unusual value (FA?), \
-a rise in minutes (MIN+) and a role up (UP). A click on an add in the Adds plan opens this page with those filters \
-set. The page also lists the waiver players.</p>
+a rise in minutes (MIN+) and a role up (UP). The Luck column gives the luck of the Luck page. A click on an add \
+in the Adds plan opens this page with those filters set. The page also lists the waiver players and the free agents \
+at the positions of absent starters.</p>
 </div>
 <figure class="pg-fig" aria-hidden="true">
 <div class="sp-chips">
@@ -321,8 +326,9 @@ set. The page also lists the waiver players.</p>
 <div class="pg-text">
 <h3><a href="trade/">Trades__ARROW__</a></h3>
 <p class="pg-job">1-for-1 trades that help in the playoffs.</p>
-<p>The trade tool suggests 1-for-1 trades with the other teams. Each suggestion raises my started games in playoff \
-weeks __WEEKS__ and keeps my season value. The starts count my __KEPT__ kept players. The page also shows the trade \
+<p>The trade tool suggests 1-for-1 trades with the other teams. In each suggestion, the Val of the player I get \
+is close to the Val of the player I give. The suggestions rank by the gain in my started games in playoff weeks \
+__WEEKS__. The starts count my __KEPT__ kept players. The page also shows the trade \
 deadline. Under the table, a trade builder checks a custom trade, for example 2-for-1, in the browser.</p>
 </div>
 <figure class="pg-fig" aria-hidden="true">
@@ -340,6 +346,13 @@ deadline. Under the table, a trade builder checks a custom trade, for example 2-
 
 <article class="pg">
 <div class="pg-text">
+<h3><a href="players/">Players__ARROW__</a></h3>
+<p class="pg-job">A report card for each player of the league: role, categories, value and comps.</p>
+</div>
+</article>
+
+<article class="pg">
+<div class="pg-text">
 <h3><a href="playoffs/">Playoffs__ARROW__</a></h3>
 <p class="pg-job">My playoff core: the value that it starts in weeks __WEEKS__ and the open slots for streams.</p>
 </div>
@@ -349,6 +362,13 @@ deadline. Under the table, a trade builder checks a custom trade, for example 2-
 <div class="pg-text">
 <h3><a href="league/">League__ARROW__</a></h3>
 <p class="pg-job">All __TEAMS__ teams in weeks __WEEKS__: the playoff core, its starts and the open slots that streams fill.</p>
+</div>
+</article>
+
+<article class="pg">
+<div class="pg-text">
+<h3><a href="luck/">Luck__ARROW__</a></h3>
+<p class="pg-job">Lucky and unlucky players in each category: makes against the makes that the chances expect.</p>
 </div>
 </article>
 </section>
@@ -384,7 +404,8 @@ You are welcome to <a href="__REPO__">read the code</a> and take ideas from it.<
 <h2 id="how-h">How it works</h2>
 <ol class="how">
 <li><b>Data.</b> The tools read my league from the league site. The NBA rosters, the schedule and the season stats \
-come from public NBA stats. A season projections file gives the projected stats.</li>
+come from public NBA stats. The luck numbers come from public NBA tracking stats. A season projections file \
+gives the projected stats.</li>
 <li><b>Analysis.</b> The Python package computes the player values, the lineups, the plans and the trades.</li>
 <li><b>Publish.</b> The adds planner and the trade tool write static pages and push them to GitHub Pages.</li>
 </ol>

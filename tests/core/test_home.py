@@ -34,11 +34,32 @@ def test_the_home_page_has_the_sections_of_the_sample_in_order():
         ("adds/", "Adds plan"),
         ("free-agents/", "Free agents"),
         ("trade/", "Trades"),
+        ("players/", "Players"),
         ("playoffs/", "Playoffs"),
         ("league/", "League"),
+        ("luck/", "Luck"),
     ]
     assert html.count("<figcaption>Example") == 4
     assert html.count("<li><b>") == 3  # the 3 steps of How it works
+
+
+def test_the_home_page_lists_each_page_of_the_site_in_the_order_of_the_menu():
+    """#263: one row in "The pages" for each tool folder of publish.TOOLS, with the label of the site menu."""
+    html = home.render(CFG)
+    rows = re.findall(r'<h3><a href="([^"]+)/">([^<]+)<svg', html)
+    assert rows == [(tool, label) for tool, (label, _) in publish.TOOLS.items()]
+
+
+def test_the_page_texts_agree_with_the_code():
+    """#263: the Roster rank basis (#222), the Schedule Skyline (#236) and the trade rule of 2026-11-13."""
+    page = text(home.render(CFG))
+    assert "custom-rank" not in page and "rank order by Val" in page
+    assert "week grid shows" not in page and "a ladder of the best plans with 1 to 4 adds" in page
+    assert "Below the Skyline, the matchup table" in page
+    assert "keeps my season value" not in page and "rank by the gain in my started games" in page
+    cfg = copy.deepcopy(CFG)
+    cfg["skyline"]["max_adds"] = 3
+    assert "1 to 3 adds" in text(home.render(cfg))
 
 
 def test_the_home_page_uses_the_site_shell_with_home_current():
@@ -81,7 +102,7 @@ def test_the_home_page_passes_the_chart_style_check_and_the_label_overlap_check(
     html = home.render(CFG)
     assert chart.style_problems(html) == [] and chart.label_overlaps(html) == []
     svgs = re.findall(r"<svg\b[^>]*>", html)
-    assert len(svgs) == 6 and all('aria-hidden="true"' in s for s in svgs)
+    assert len(svgs) == len(publish.TOOLS) and all('aria-hidden="true"' in s for s in svgs)
 
 
 def test_write_puts_the_page_in_output_home(tmp_path):
