@@ -1,0 +1,31 @@
+name: release-please
+
+# Release versions (#266). See "Releases" in README.md.
+# On each push to main, release-please reads the Conventional Commits since the last release.
+# It opens or updates one release PR. The release PR changes the version in pyproject.toml,
+# .release-please-manifest.json and CHANGELOG.md.
+# When the release PR merges, release-please makes the tag vX.Y.Z and the GitHub release.
+# Config: release-please-config.json. Docs: https://github.com/googleapis/release-please-action
+
+on:
+  push:
+    branches: [main]
+
+# One run at a time, so that two quick pushes do not edit the release PR at the same time.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+permissions:
+  contents: write       # the tag, the GitHub release and the release PR branch
+  issues: write         # the labels on the release PR
+  pull-requests: write  # the release PR
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
