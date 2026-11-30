@@ -543,13 +543,14 @@ def _leg(s, k, p, ax, rung, leg, y0, y1, lead, href):
 def _rung_info(s, p, rung, n, x, top):
     """The rung totals in the gutter of the page layout."""
     quiet = rung.zero_gain
-    s.text(x, top + 12 + p.rung * 0.86, f"{n} ADD" + ("S" if n > 1 else ""), p.rung, "mute", "label")
+    # rung.adds: the add count of the rung. On the adds page, the last rung can have more adds than n.
+    s.text(x, top + 12 + p.rung * 0.86, f"{rung.adds} ADD" + ("S" if rung.adds > 1 else ""), p.rung, "mute", "label")
     y = top + 18 + p.rung + p.total * 0.8
     dim = f"opacity:{tokens.SKYLINE_OPACITIES['quiet']}" if quiet else ""
     s.text(x, y, str(rung.games), p.total, "mute" if quiet else "ink", "display", css=dim)
     y += p.rung * 1.9
     s.text(x, y, "games" + (f" · {rung.light} light" if rung.light else ""), p.rung, "mute")
-    gain = _wrap(_gain(rung, n), p.gutter - 8, p.rung, "label")
+    gain = _wrap(_gain(rung, rung.adds), p.gutter - 8, p.rung, "label")
     cls, mark = _gain_ink(rung)
     y = s.lines(x, y + p.rung * 0.3, gain, p.rung, cls, "label", 1.15, mark)
     if rung.games < rung.best_games:
@@ -610,7 +611,7 @@ def _rung_head(s, p, rung, n, x, top, width, draw=True):
     t = _Svg() if not draw else s
     quiet = rung.zero_gain
     y = top + p.rung * 0.86
-    t.text(x, y, f"{n} ADD" + ("S" if n > 1 else ""), p.rung, "mute", "label")
+    t.text(x, y, f"{rung.adds} ADD" + ("S" if rung.adds > 1 else ""), p.rung, "mute", "label")
     y += p.total * 0.95
     dim = f"opacity:{tokens.SKYLINE_OPACITIES['quiet']}" if quiet else ""
     total = str(rung.games)
@@ -624,7 +625,9 @@ def _rung_head(s, p, rung, n, x, top, width, draw=True):
         t.text(tx, y, "games", p.rung, "mute", "cond")
         bottom = t.lines(x, y + p.rung * 0.3, [f"{rung.light} light"], p.rung, "mute", "cond", 1.12)
     cls, mark = _gain_ink(rung)
-    bottom = t.lines(x, bottom + 2, _wrap(_gain(rung, n), width, p.rung, "label"), p.rung, cls, "label", 1.12, mark)
+    bottom = t.lines(
+        x, bottom + 2, _wrap(_gain(rung, rung.adds), width, p.rung, "label"), p.rung, cls, "label", 1.12, mark
+    )
     if rung.games < rung.best_games:
         bottom = t.lines(x, bottom, [f"(best: {rung.best_games})"], p.rung, "mute", "text", 1.12)
     if rung.replan:
