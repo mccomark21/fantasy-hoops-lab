@@ -61,13 +61,15 @@ def ladder_plans(
     """The TeamPlans of the rungs: item n - 1 is the team_plan() plan with n adds or fewer.
 
     The arguments are the arguments of team_plan(). full: the plan with adds_left adds, if the run has it already.
-    No plans with no stream spots or no days.
+    The last rung is always full, so that the top rung is the plan that the planner prints and saves. When adds_left
+    is more than [skyline] max_adds, full has more adds than the rung number. No plans with no stream spots or no days.
     """
     if not spots or not days:
         return ()
     plans = []
-    for n in range(1, rung_count(adds_left, cfg) + 1):
-        if full is not None and n == adds_left:
+    count = rung_count(adds_left, cfg)
+    for n in range(1, count + 1):
+        if full is not None and n == count:
             plans.append(full)
         else:
             plans.append(
@@ -129,7 +131,9 @@ def roster_rungs(week, plans, cfg, matchup=None):
     scarce = cfg.get("skyline", {}).get("scarce_teams", SCARCE_TEAMS)
     light = {d: lt for w in (matchup or (week,)) for d, lt in zip(w.days, w.light)}
     rungs, adds_of, before = [], {}, None
-    for n, plan in enumerate(plans, start=1):
+    for k, plan in enumerate(plans, start=1):
+        # The add count of the rung: k, or more for the full plan on the last rung (ladder_plans()).
+        n = max(k, len(plan.adds))
         legs = []
         for leg, here in _legs(plan, week, scarce, light):
             legs.append(leg)
@@ -143,7 +147,7 @@ def roster_rungs(week, plans, cfg, matchup=None):
             ranked = sorted(more, key=lambda d: (not light[d], d))
             plus_one = tuple(sorted(ranked[: max(1, round(gain))])) if gain > 0 else ()
             kept = {(a.spot, a.day, a.teams) for a in plan.adds}
-            replan = any((a.spot, a.day, a.teams) not in kept for a in plans[n - 2].adds)
+            replan = any((a.spot, a.day, a.teams) not in kept for a in plans[k - 2].adds)
         # The light-night starts of the whole matchup, so that both halves of a long week show the same rung total.
         lights = sum(n for d, n in starts.items() if light[d])
         rung = Rung(

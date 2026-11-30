@@ -93,6 +93,23 @@ def test_rung_n_is_the_team_plan_with_n_adds_for_n_up_to_the_adds_left_and_4():
     assert len(skyline_plan.ladder_plans(r.days, r.games, SPOTS, 5, SLOTS, three)) == 3
 
 
+def test_the_last_rung_is_the_full_plan_when_the_adds_left_are_more_than_max_adds():
+    """2026-11-30: with 5 adds left and max_adds 4, the ladder hid the saved plan and its Monday add."""
+    r = run(adds_left=5)
+    full = team_plan(r.days, r.games, SPOTS, 5, SLOTS)
+    assert len(full.adds) == 5 and any(a.day == MON for a in full.adds)
+    ladder = skyline_plan.ladder_plans(r.days, r.games, SPOTS, 5, SLOTS, CFG, full=full)
+    assert len(ladder) == 4
+    assert ladder[-1] == full
+    assert list(ladder[:3]) == [team_plan(r.days, r.games, SPOTS, n, SLOTS) for n in (1, 2, 3)]
+    # The label of the last rung gives the add count of the full plan: 5, not 4.
+    rungs, _ = skyline_plan.roster_rungs(r.skyline, ladder, CFG)
+    assert [x.adds for x in rungs] == [1, 2, 3, 5]
+    html = skyline_plan.plan_section(replace(r, ladder=ladder))
+    assert ">5 ADDS<" in html and ">4 ADDS<" not in html
+    assert "5 adds: on Mon add" in html
+
+
 def test_a_rung_is_one_row_of_legs_with_no_overlap_cut_at_each_add_day():
     """Owner, 2026-11-05: the ladder shows the rung columns of the post, with no overlapping legs."""
     chi = TeamAdd(1, WEEK[2], WEEK[6], ("PF",), ("CHI",), (WEEK[2], WEEK[5], WEEK[6]))
