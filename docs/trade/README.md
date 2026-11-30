@@ -2,7 +2,7 @@
 
 ## Goal
 
-The trade tool suggests 1-for-1 trades with the other fantasy teams of the league. A suggestion keeps your season value. Its fit note tells you how the player you get fits your playoff starts in weeks 19 to 21. A suggestion does not have to raise your starts (2026-11-13). The design is in [docs/wiki/trade-tool-design-2026-10-28.md](../wiki/trade-tool-design-2026-10-28.md).
+The trade tool suggests 1-for-1 trades with the other fantasy teams of the league. In a suggestion, the Val of the player you get is in the value band of the player you give (see [Suggestions](#suggestions)). Its fit note tells you how the player you get fits your playoff starts in weeks 19 to 21. A suggestion does not have to raise your starts (2026-11-13). The design is in [docs/wiki/trade-tool-design-2026-10-28.md](../wiki/trade-tool-design-2026-10-28.md).
 
 ## Usage
 

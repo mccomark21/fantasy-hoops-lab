@@ -349,3 +349,10 @@ def test_a_publish_of_more_tools_with_files_needs_each_file(repo):
     index = page(repo, "players/index.html", "<p>players</p>")
     with pytest.raises(FileNotFoundError):
         publish(repo, "adds", plan, cfg=CFG, more_tools={"players": (index, (repo / "output" / "missing.json",))})
+
+
+def test_the_trade_description_agrees_with_the_trade_rule_of_2026_11_13():
+    """#265: a suggestion is in the value band and ranks by the gain in starts. It need not raise starts or keep value."""
+    description = site.TOOLS["trade"][1]
+    assert "keep your season value" not in description and "raise your playoff starts" not in description
+    assert "value band" in description and "gain in playoff starts" in description
