@@ -433,6 +433,8 @@ def free_agents_section(run):
     )
     data = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     skip = f'<p class="skip" id="skip-note">{SKIP_NOTE}</p>\n' if run.recent_skip else ""
+    # A 14-day week has 14 day columns. The table scrolls sideways in its box, so that the names keep their width.
+    table = site.scroll_table('<table class="fa lab-t" id="fa-table"></table>')
     return (
         '<section id="fa"><h2>Free agents</h2>\n'
         '<p class="from" id="fa-from" hidden><span id="fa-from-text"></span> '
@@ -445,7 +447,7 @@ def free_agents_section(run):
         f'{fa_key(roles, minutes_rise, next_days)}<p class="count" id="fa-count" aria-live="polite" tabindex="-1"></p>\n'
         '<div class="empty" id="fa-empty" hidden><p id="fa-empty-text"></p>'
         '<button type="button" class="chip act" id="fa-clear-days">Clear days</button></div>\n'
-        '<table class="fa lab-t" id="fa-table"></table>\n'
+        f"{table}\n"
         '<details class="notes" id="fa-notes"><summary>Columns and marks</summary>\n'
         '<p class="legend"><span class="dot fit"></span> game in an open slot that he can fill '
         f'<span class="dot game"></span> game, no open slot for him. {B2B} second game of a back-to-back. '

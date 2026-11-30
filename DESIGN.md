@@ -183,6 +183,7 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 ### Tables
 - **Style:** full width, collapsed borders, 1px `lab-rule` row rules, zebra rows, and a 2px `mark` rule under the head.
 - **Roster look (#143):** the Roster table of the Roster page, the examples of the Home page, and the free-agent table and the waiver table of the adds page, use the class `lab-t`. `publish.TABLE_STYLE` in `core/publish.py` is the one source of its CSS. The head has 11px bold `mark` text. The first column is the team band: the color of the NBA team (`tokens.TEAM_COLORS`) with text at 4.5:1 or more (`publish.band_style()`). The player cell has the name in heavy condensed caps (20px, 18px below 900px) and a 12px muted line below it.
+- **Wide tables (2026-11-30):** a `lab-t` table with a varied column count, such as the free-agent table in a 14-day week, goes in `publish.scroll_table()`. The table scrolls sideways in its box, and the page does not. The player cell keeps 120px.
 - **Sorted column and selected day:** a 3px `mark` bar under the header. The sorted column also has an arrow (▼). Cells of a selected day have a 12% `mark` tint.
 
 ### Matchup table

@@ -17,7 +17,7 @@ MENU_SCRIPT last in its <body>. Each page of the site uses shell().
 The shared tables (#143): shell() puts TABLE_STYLE in place of __TABLE_CSS__ in a page template. A table with the
 class lab-t gets the look of the Roster table: the head, the rows, the team band and the player cell. The Roster
 table, the examples of the Home page and the Free agents and Waiver players tables of the Free agents page use it.
-band_style() gives the team colors of a band.
+band_style() gives the team colors of a band. scroll_table() puts a wide lab-t table in a box that scrolls sideways.
 The shared charts (#185): shell() puts chart.CHART_STYLE in place of __CHART_CSS__ in a page template. The classes,
 the SVG helpers and the checks are in core/chart.py.
 The player modal (#186): shell() puts profile.modal() in place of __PLAYER_MODAL__ in a page template. The Roster,
@@ -169,6 +169,14 @@ def band_style(team):
     if color is None:
         return "--team:var(--lab-blue);--team-ink:var(--lab-on-blue)"
     return f"--team:{color};--team-ink:{tokens.team_ink(color)}"
+
+
+def scroll_table(table):
+    """The HTML of a lab-t table in a .lab-scroll box (TABLE_STYLE). Use it for a table with a varied column count.
+
+    The table scrolls sideways in the box, and its player cell keeps a minimum width.
+    """
+    return f'<div class="lab-scroll">{table}</div>'
 
 
 def shell(template, current, cfg):
@@ -346,6 +354,11 @@ table.lab-t { border-collapse: collapse; width: 100%; font-variant-numeric: tabu
 .lab-t .pl b { font-weight: 900; font-stretch: 66%; font-size: 20px; text-transform: uppercase; line-height: 1; }
 .lab-t .pl small { display: block; font-size: 12px; line-height: 1.2; color: var(--lab-mute); margin-top: 2px; }
 .lab-t td.n { font-size: 14px; }
+/* A lab-t table with a varied column count goes in .lab-scroll (scroll_table()). The table scrolls sideways in it,
+   and the page does not. The player cell keeps 120px, so that many columns (a 14-day week) do not squeeze the names
+   to one letter in each line. */
+.lab-scroll { overflow-x: auto; }
+.lab-scroll > .lab-t th.pl { min-width: 120px; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .lab-t td.band, :root:not([data-theme="light"]) .m-p .band {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lab-ink) 22%, transparent); }

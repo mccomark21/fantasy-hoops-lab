@@ -922,12 +922,13 @@ TABLE_RUN = replace(
 )
 
 # The free-agent table and the waiver table (#143): each table is inside the page, and each child box of a cell
-# is inside the cell, with no sideways scroll of a cell.
+# is inside the cell, with no sideways scroll of a cell. A table in a .lab-scroll box can be wider than the page:
+# then the box is inside the page.
 TABLE_FIT = r"""width => {
   const bad = [], inside = (r, c) => r.left >= c.left - 0.5 && r.right <= c.right + 0.5
     && r.top >= c.top - 0.5 && r.bottom <= c.bottom + 0.5;
   ["#fa-table", "#wv-table"].forEach(id => {
-    const table = document.querySelector(id), t = table.getBoundingClientRect();
+    const table = document.querySelector(id), t = (table.closest(".lab-scroll") || table).getBoundingClientRect();
     if (t.left < 0 || t.right > width) bad.push(`${id} is ${t.left} to ${t.right}`);
     table.querySelectorAll("thead th, thead td, tbody th, tbody td").forEach(c => {
       const box = c.getBoundingClientRect();
@@ -968,6 +969,26 @@ def test_the_skyline_and_the_tables_fit_and_the_page_has_no_horizontal_scroll(wi
             # #236: the page shows the Skyline of the theme: the desktop layout from 1210px, else the 2 phone panels.
             layouts = ["skyline-page"] if width >= 1210 else ["skyline-phone-skyline", "skyline-phone-ladder"]
             assert pg.evaluate(SKY_FIT, width) == [[name, theme, True] for name in layouts], (width, theme)
+
+
+# A 14-day week (2026-11-30): 14 day columns. Each name keeps 120px, and the table scrolls in its box, not the page.
+TWO_WEEKS = [Day(MON + timedelta(days=i), 5, (), (), ("PG", "Util")) for i in range(14)]
+
+
+def test_the_free_agent_table_is_in_the_shared_scroll_box():
+    assert site.scroll_table('<table class="fa lab-t" id="fa-table"></table>') in fa()
+    assert ".lab-scroll { overflow-x: auto; }" in site.TABLE_STYLE
+    assert ".lab-scroll > .lab-t th.pl { min-width: 120px; }" in site.TABLE_STYLE
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_14_day_week_does_not_squeeze_the_names(width):
+    with browser_page(width=width) as pg:
+        pg.set_content(page.render_free_agents(replace(TABLE_RUN, days=TWO_WEEKS)))
+        assert pg.locator("#fa-table thead th.day").count() == 14
+        names = pg.locator("#fa-table tbody th.pl").evaluate_all("els => els.map(e => e.offsetWidth)")
+        assert names and min(names) >= 120, names
+        assert pg.evaluate("document.documentElement.scrollWidth") <= width
 
 
 # The contrast of each text of an element (and its children) against the solid background behind it.
