@@ -30,3 +30,10 @@ On 2026-11-30, the owner asked how to use 5 adds through one stream spot in week
 
 - `add_delay_days = 0` in `config.toml:70` is not read by any code in `src/` as of `6cfb06d`. The planner always assumes same-day adds and does not check tip times.
 - The planner has no setting to show a one-spot plan on the adds page.
+
+## Blank Monday on the page, and PR #262
+
+- On 2026-11-30, Claude set `[adds] stream_spots = 1` in the local `config.toml` (not committed as of `ae9ed3e`) and published the adds page. The planner printed the Mon 11/30 HOU add, but the page showed Mon 11/30 blank.
+- Cause: the Skyline ladder had rungs 1 to `[skyline] max_adds` (4). The saved 5-add plan was drawn only when a rung had n = adds left, so with 5 adds left it was never drawn. Each smaller plan had no Monday add.
+- PR #262 (merged by the owner as `ae9ed3e`) puts the saved plan on the last rung, with its true add count ("5 ADDS"). The Bluesky post does not change. Claude published the page again after the merge.
+- Open: the owner has not said whether `stream_spots = 1` stays.
