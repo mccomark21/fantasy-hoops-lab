@@ -51,7 +51,10 @@ TOOLS = {
     "roster": ("Roster", "My roster with the season stats and the playoff starts of each player."),
     "adds": ("Adds plan", "How to use the 5 adds of the current fantasy week."),
     "free-agents": ("Free agents", "The free agents and the waiver players of the last planning run, with filters."),
-    "trade": ("Trades", "Trades that raise your playoff starts and keep your season value."),
+    "trade": (
+        "Trades",
+        "1-for-1 trades in the value band of the player you give, ranked by the gain in playoff starts.",
+    ),
     "players": ("Players", "A report card for each player of the league: role, categories, value and comps."),
     "playoffs": ("Playoffs", "Model your playoff core: value started, starts lost and open slots."),
     "league": ("League", "Playoff value, starts and open slots of all teams."),

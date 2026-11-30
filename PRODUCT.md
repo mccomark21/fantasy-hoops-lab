@@ -16,7 +16,7 @@ The job: make the add, drop and start decisions for this week quickly, and trust
 
 ## Product Purpose
 
-The site publishes the output of the analysis tools as static pages: the weekly adds plan, the draft board and the keeper report. The home page links to each tool.
+The site publishes the output of the analysis tools as static pages: Roster, Adds plan, Free agents, Trades, Players, Playoffs, League and Luck. `TOOLS` in `core/publish.py` holds this list, in the order of the site menu. The home page links to each tool.
 
 Success: the owner opens the adds plan and finds the decision for the week (who to add, on which day) in seconds. The page also shows the data that supports the decision.
 
