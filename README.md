@@ -20,6 +20,10 @@
   <a href="https://github.com/mccomark21/fantasy-hoops-lab/actions/workflows/tests.yml"><img src="https://github.com/mccomark21/fantasy-hoops-lab/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests status" align="absmiddle"></a>
 </p>
 
+<p align="center">
+  <img src="docs/images/jordan-dunk.svg" alt="Animated ASCII art of Michael Jordan dunking from the free-throw line, seen from the side" width="622">
+</p>
+
 ## About
 
 Fantasy basketball is one of my favorite hobbies, and this repo is where I play with it. Fantasy Hoops Lab started as a set of custom draft rankings for my league. It grew into a site with one page for each big decision of the season:
