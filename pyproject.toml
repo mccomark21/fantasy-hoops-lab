@@ -1,6 +1,6 @@
 [project]
 name = "fantasy-hoops-lab"
-version = "0.1.0"
+version = "0.1.1"
 description = "Analysis tools for one Yahoo fantasy basketball league"
 requires-python = ">=3.11"  # tomllib
 dependencies = [

@@ -1,0 +1,13 @@
+# Changelog
+
+## [0.1.1](https://github.com/mccomark21/fantasy-hoops-lab/compare/v0.1.0...v0.1.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* list the published tools in PRODUCT.md and fix the stale trade claim ([#267](https://github.com/mccomark21/fantasy-hoops-lab/issues/267)) ([f4bd76b](https://github.com/mccomark21/fantasy-hoops-lab/commit/f4bd76b7ee0d1936d11129f02e89deed73b01650)), closes [#265](https://github.com/mccomark21/fantasy-hoops-lab/issues/265)
+
+
+### Documentation
+
+* take the screenshots again after the publish of 2026-11-30 ([#270](https://github.com/mccomark21/fantasy-hoops-lab/issues/270)) ([288bb4a](https://github.com/mccomark21/fantasy-hoops-lab/commit/288bb4a82637e6989005f2d1d1b2528b4cd15b9f))
