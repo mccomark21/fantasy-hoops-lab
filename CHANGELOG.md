@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/mccomark21/fantasy-hoops-lab/compare/v0.1.1...v0.1.2) (2026-12-01)
+
+
+### Documentation
+
+* add an animated ASCII Jordan dunk to the README ([#272](https://github.com/mccomark21/fantasy-hoops-lab/issues/272)) ([eea0402](https://github.com/mccomark21/fantasy-hoops-lab/commit/eea04026d07b50cc63d0d37019b56f903cd3d435))
+
 ## [0.1.1](https://github.com/mccomark21/fantasy-hoops-lab/compare/v0.1.0...v0.1.1) (2026-12-01)
 
 
