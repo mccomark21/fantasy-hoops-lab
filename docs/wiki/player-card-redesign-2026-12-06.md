@@ -30,7 +30,7 @@ On 2026-12-06, the owner asked for a better Role panel and a better Value panel 
 ## Lessons
 
 - Three rounds of samples with real data found the faults of the old `closed` rule before the build.
-- Each builder missed a fault that a separate reviewer found: a lost foul message (#284) and the 0-minute games (#286).
+- Separate reviewers found two faults that the builders missed: a lost foul message (#284) and the 0-minute games (#286).
 - A local edit in `config.toml` stopped `git pull`. `git pull --ff-only --autostash` kept the edit.
 
 ## Open on 2026-12-06
