@@ -90,22 +90,27 @@ SKYLINE_DARK = {
 CHART_STROKES = {
     "hero": 2,  # the hero line
     "ring": 2,  # the lab-stock ring around a hero dot
-    "second": 1.25,  # the secondary line, the category connector and the projection dot
+    "base": 3,  # the base of a glass of the Role chart
+    "stem": 3,  # the stem of a Luck row, from expected to the dot
+    "second": 1.25,  # the secondary line, the wall of a glass, a box and a whisker
     "rule": 1,  # a reference line, a category track and the crosshair
     "empty": 1.5,  # the dashed box of a chart with no data
 }
 CHART_MARKERS = {
     "game": 3.5,  # the radius of a game dot
-    "hero": 4,  # the radius of the hero dot of a trend chart
-    "now": 5,  # the radius of the hero dot of a category ("now")
-    "proj": 4,  # the radius of a projection dot
+    "outlier": 2.5,  # the radius of an outlier game of a box plot
+    "hero": 4,  # the radius of the hero dot of a trend chart and of the average of a box plot
+    "now": 5,  # the radius of the hero dot of a category row
     "tri-w": 9,  # the width of a dud or spike triangle
     "tri-h": 7.5,  # the height of a dud or spike triangle
 }
 CHART_OPACITIES = {
     "second": 0.8,  # the secondary line
     "game": 0.9,  # a game dot: 3:1 or more on lab-stock and on zebra in both themes (#185)
-    "conn": 0.7,  # the category connector
+    "late": 0.4,  # the minutes after a game was decided, in a glass of the Role chart
+    "one": 0.1,  # the Luck zone from 1 to 2 SD. The zones do not overlap.
+    "two": 0.21,  # the Luck zone from 2 to 2.5 SD
+    "far": 0.34,  # the Luck zone above 2.5 SD
 }
 CHART_TEXT = {"small": 10.5, "label": 11}  # the font sizes of the chart text. 10.5px is outside the type ramp.
 CHART_WEIGHTS = {"small": 400, "label": 700, "exit": 800}  # the font weights of the chart text

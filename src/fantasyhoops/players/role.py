@@ -1,8 +1,10 @@
 """The data of the Role quadrant of the player card (#187): the minutes trend of each player, game by game.
 
 For each player game: the total minutes, the competitive minutes (core/rotation.py competitive_minutes(), #184),
-a start or the bench, a close game and the usage rate (data/box_scores.csv, #183).
-For the minutes: a rolling average (the hero line) and a band of the normal range. The band is the season mean
+the competitive minutes of the game (game_competitive_minutes()), a start or the bench, a close game and the usage
+rate (data/box_scores.csv, #183).
+The share is his competitive minutes / the competitive minutes of the games that he played.
+For the minutes: a rolling average and a band of the normal range. The band is the season mean
 plus or minus band_sd x spread / the square root of window. The spread mixes the sample spread of his own games with
 the league spread (league_spread()), which counts as prior_games games. A range exit is a rolling point outside the
 band. The settings are in [players.role] in config.toml: window, band_min (the games that a band needs), flag_min
@@ -20,7 +22,13 @@ import pandas as pd
 from fantasyhoops.core import common
 from fantasyhoops.core.common import name_key
 from fantasyhoops.core.identity import yahoo_keys
-from fantasyhoops.core.rotation import competitive_minutes, player_games, read_log, read_scores
+from fantasyhoops.core.rotation import (
+    competitive_minutes,
+    game_competitive_minutes,
+    player_games,
+    read_log,
+    read_scores,
+)
 
 QUADRANT = "role"  # the quadrant key of profile.QUADRANTS
 SIGNAL_KIND = "Minutes"  # the kind of the band-exit signal chip
@@ -109,10 +117,18 @@ def _r(value, digits=1):
     return None if value is None or (isinstance(value, float) and math.isnan(value)) else round(float(value), digits)
 
 
+def share(rows):
+    """100 x his competitive minutes / the competitive minutes of the games of rows. None with no such minutes."""
+    known = rows[rows.competitive_minutes.notna() & rows.game_competitive.notna()]
+    total = known.game_competitive.sum()
+    return float(100 * known.competitive_minutes.sum() / total) if total > 0 else None
+
+
 def role_record(rows, prior_sd, cfg):
     """The "role" field of a player record from his player games, in date order. None with no game.
 
-    rows: a table with date, opponent, started, minutes, close_game, competitive_minutes and usg (NaN: no usage).
+    rows: a table with date, opponent, started, minutes, close_game, competitive_minutes,
+    game_competitive and usg (NaN: no usage).
     """
     if rows.empty:
         return None
@@ -134,6 +150,7 @@ def role_record(rows, prior_sd, cfg):
                 "opp": r.opponent,
                 "min": _r(r.minutes),
                 "comp": _r(r.competitive_minutes),
+                "gcomp": _r(r.game_competitive),
                 "usg": _r(r.usg),
                 "start": bool(r.started),
                 "close": bool(r.close_game),
@@ -144,6 +161,8 @@ def role_record(rows, prior_sd, cfg):
         "lo": _r(max(0.0, low_high[0]), 2) if low_high else None,  # the chart shows no minutes below 0
         "hi": _r(low_high[1], 2) if low_high else None,
         "exits": exits(roll, low_high, len(minutes), cfg),
+        "share": _r(share(rows)),
+        "share_last": _r(share(rows.tail(s["window"]))) if len(rows) >= s["window"] else None,
         "usg": _r(usg),
         "usg_last": _r(usg_last),
         "close_n": len(close),
@@ -161,6 +180,7 @@ def game_table(stints, scores, box, cfg):
     games = player_games(stints, scores, cfg).merge(
         competitive_minutes(stints, scores, cfg), on=["game_id", "player_id"], how="left"
     )
+    games = games.merge(game_competitive_minutes(stints, scores, cfg), on="game_id", how="left")
     if box is None or box.empty:
         games["usg"] = float("nan")
     else:

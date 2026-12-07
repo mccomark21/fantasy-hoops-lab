@@ -7,8 +7,8 @@ from fantasyhoops.core import common
 from fantasyhoops.core.common import load_config
 from fantasyhoops.players import luck
 
-K = {"stl": 80, "blk": 25, "ast": 100, "reb": 60, "threes": 300}
-MIN_CHANCES = {"stl": 20, "blk": 25, "ast": 40, "reb": 40, "threes": 20}
+K = {"stl": 80, "blk": 25, "ast": 100, "reb": 60, "threes": 300, "twos": 80, "ft": 30}
+MIN_CHANCES = {"pts": 80, "stl": 20, "blk": 25, "ast": 40, "reb": 40, "threes": 20}
 CFG = {"players": {"luck": {"k": K, "min_games": 5, "min_chances": MIN_CHANCES}}, "league": {"espn_season": 2027}}
 
 
@@ -17,7 +17,7 @@ def frame(rows):
     out = []
     for nba_id, gp, stats in rows:
         rec = {"nba_id": nba_id, "name": f"P{nba_id}", "name_key": f"p{nba_id}", "team": "AAA", "gp": gp}
-        for cat in luck.CATEGORIES:
+        for cat in luck.CHANCE_CATEGORIES:
             makes, chances = stats.get(cat, (math.nan, math.nan))
             rec[f"{cat}_makes"], rec[f"{cat}_chances"] = makes, chances
         out.append(rec)
@@ -26,7 +26,8 @@ def frame(rows):
 
 def test_config_has_the_luck_settings():
     s = luck.settings(load_config())
-    assert set(s["k"]) == set(luck.CATEGORIES) == set(s["min_chances"])
+    assert set(s["k"]) == {*luck.CHANCE_CATEGORIES, *(kind for _, kind, _, _ in luck.SHOTS)}
+    assert set(s["min_chances"]) == set(luck.CATEGORIES)
     assert s["min_games"] > 0
 
 
@@ -87,6 +88,7 @@ def test_ready_rule():
 def test_overall_is_stouffer():
     assert luck.overall([1.0, 2.0, None, math.nan]) == pytest.approx(3 / math.sqrt(2))
     assert luck.overall([None, math.nan]) is None
+    assert luck.overall([1.0, 2.0], 0.5) == pytest.approx(3 / math.sqrt(3))  # two z that share a part
 
 
 def test_luck_table_expected_and_z():
@@ -162,3 +164,86 @@ def test_by_name_key_keeps_the_first_row_of_a_key_and_none_gives_nothing():
 
 def test_z_text_shows_the_sign_and_a_dash_for_none():
     assert [luck.z_text(z) for z in (1.234, -0.4, 0.0, None, math.nan)] == ["+1.23", "−0.40", "0.00", "–", "–"]
+
+
+# PTS
+
+
+def shooter(nba_id, gp, threes, twos, ft):
+    """A row with shots, each (makes, attempts). 3PM counts the same 3-pointers."""
+    table = frame([(nba_id, gp, {"threes": threes})])
+    shots = {"base_fg3m": threes[0], "base_fg3a": threes[1], "base_ftm": ft[0], "base_fta": ft[1]}
+    return table.assign(**shots, base_fgm=threes[0] + twos[0], base_fga=threes[1] + twos[1])
+
+
+def test_pts_expects_the_points_of_his_shots_at_the_usual_rates():
+    cold, hot = (shooter(i, 10, (made, 100), (50, 100), (40, 50)) for i, made in ((1, 20), (2, 50)))
+    table = luck.luck_table(pd.concat([cold, hot]), None, CFG).set_index("nba_id")
+    one = table.loc[1]
+    # The league rates: 0.35 from 3, 0.5 from 2 and 0.8 at the line.
+    assert one["pts_makes_pg"] == pytest.approx((60 + 100 + 40) / 10)
+    assert one["pts_expected_pg"] == pytest.approx((3 * 35 + 2 * 50 + 40) / 10)
+    assert one["pts_chances_pg"] == 25
+    parts = [
+        worth**2 * n * p * (1 - p) * (k + n) / (k + 1)
+        for worth, n, p, k in ((3, 100, 0.35, 300), (2, 100, 0.5, 80), (1, 50, 0.8, 30))
+    ]
+    assert one["pts_z"] == pytest.approx(-45 / math.sqrt(sum(parts)))
+    # A 3-pointer is in PTS and in 3PM, so the overall luck corrects for the correlation of the two z.
+    shared = math.sqrt(parts[0] / sum(parts))
+    assert one["luck"] == pytest.approx((one["pts_z"] + one["threes_z"]) / math.sqrt(2 + 2 * shared))
+    assert one["luck_count"] == 2 and table.loc[2, "pts_z"] == pytest.approx(-one["pts_z"])
+
+
+def test_pts_uses_his_rates_of_the_past_season():
+    now = pd.concat([shooter(i, 10, (made, 100), (50, 100), (40, 50)) for i, made in ((1, 40), (2, 30))])
+    past = pd.concat([shooter(i, 70, (made, 1000), (500, 1000), (400, 500)) for i, made in ((1, 400), (2, 300))])
+    with_past = luck.luck_table(now, past, CFG).set_index("nba_id")
+    no_past = luck.luck_table(now, None, CFG).set_index("nba_id")
+    assert 0 < with_past.loc[1, "pts_z"] < no_past.loc[1, "pts_z"] / 2
+
+
+def test_pts_needs_80_shots_and_the_shot_columns():
+    few = luck.luck_table(shooter(1, 10, (5, 20), (20, 40), (10, 19)), None, CFG).loc[0]
+    assert not few["pts_ready"] and math.isnan(few["pts_z"]) and few["threes_ready"]
+    none = luck.luck_table(frame([(1, 10, {"blk": (20, 100)})]), None, CFG).loc[0]
+    assert not none["pts_ready"] and math.isnan(none["pts_makes_pg"])
+
+
+# The Luck quadrant of the player card
+
+
+def test_the_verdict_words():
+    words = [luck.verdict(z) for z in (0.99, -0.99, 1.0, -1.5, 2.0, -2.0)]
+    assert words[:4] == ["As expected", "As expected", "Slightly overperforming", "Slightly underperforming"]
+    assert words[4:] == ["Overperforming", "Underperforming"]
+
+
+def test_the_standing_is_the_mid_rank_percentile_and_the_rank_from_the_luckiest():
+    values = [-2, -1, 0, 0, 1]
+    assert [luck.standing(v, values) for v in (-2, 0, 1)] == [(10, 5), (60, 2), (90, 1)]
+    many = list(range(400))
+    assert luck.standing(0, many) == (1, 400) and luck.standing(399, many) == (99, 1)  # no 0th and no 100th
+
+
+def test_attach_adds_the_luck_field_in_card_order():
+    stats = [(1, 10, {"blk": (30, 100), "reb": (5, 10)}), (2, 10, {"blk": (10, 100)}), (3, 2, {})]
+    overrides = pd.DataFrame(columns=["player_id", "name", "espn_name", "yahoo_name", "team"])
+    table = luck.luck_table(frame(stats), None, CFG)
+    table["name_key"] = ["al one", "bo two", "cy three"]
+    records = [{"name": n} for n in ("Al One", "Bo Two", "Cy Three", "Not There")]
+    cfg = {**CFG, "weights": {"reb": 1.0, "blk": 0.65}}
+    meta = luck.attach(records, table, overrides, cfg)
+    assert meta["players"] == 2 and meta["zones"] == [1, 2, 2.5] and meta["min_chances"]["PTS"] == 80
+    one, two, three, none = (r["luck"] for r in records)
+    assert [r["cat"] for r in one["rows"]] == ["REB", "BLK"]
+    assert one["rows"][0]["z"] is None and one["rows"][0]["pct"] is None and one["rows"][0]["n"] == 10
+    assert one["rows"][1]["act"] == 3.0 and one["rows"][1]["exp"] == 2.0
+    assert (one["rank"], one["pct"], two["rank"], two["pct"]) == (1, 75, 2, 25)
+    assert three["z"] is None and three["verdict"] is None and three["rank"] is None
+    assert none is None
+
+
+def test_attach_with_no_stats_file_gives_no_luck():
+    records = [{"name": "P1"}]
+    assert luck.attach(records, None, None, {}) is None and records[0]["luck"] is None

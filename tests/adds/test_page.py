@@ -133,7 +133,7 @@ LUCK = {"chi one": luck_row(-1.6971, reb=-2.0, stl=-0.4), "star": luck_row(None)
 def test_the_free_agent_data_has_the_luck_and_the_z_of_each_category():
     data = page.free_agent_data(OPTIONS, DAYS, GAMES, replacement=0.5, luck_rows=LUCK)
     found = {p["name"]: (p["luck"], p["luck_text"], p["luck_cats"]) for p in data["players"]}
-    assert found["Chi One"] == (-1.6971, "−1.70", "STL −0.40 · BLK – · AST – · REB −2.00 · 3PM –")
+    assert found["Chi One"] == (-1.6971, "−1.70", "PTS – · STL −0.40 · BLK – · AST – · REB −2.00 · 3PM –")
     # No ready category or no row: an empty cell, not 0.
     assert found["Star"] == found["Phi & One"] == (None, "", "No ready category")
 

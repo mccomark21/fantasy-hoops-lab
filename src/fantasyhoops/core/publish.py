@@ -55,7 +55,7 @@ TOOLS = {
         "Trades",
         "1-for-1 trades in the value band of the player you give, ranked by the gain in playoff starts.",
     ),
-    "players": ("Players", "A report card for each player of the league: role, categories, value and comps."),
+    "players": ("Players", "A report card for each player of the league: role, categories, value and luck."),
     "playoffs": ("Playoffs", "Model your playoff core: value started, starts lost and open slots."),
     "league": ("League", "Playoff value, starts and open slots of all teams."),
     "luck": ("Luck", "Lucky and unlucky players in each category: makes against the makes that the chances expect."),

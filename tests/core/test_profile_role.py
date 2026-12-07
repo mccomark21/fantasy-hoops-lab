@@ -28,7 +28,7 @@ console.log(JSON.stringify(JSON.parse(roles).map(r => ({ svg: LabCard.role.draw(
 """
 
 
-def series(minutes, close_every=0, usg=True):
+def series(minutes, close_every=0, gcomp=44.0):
     n = len(minutes)
     rows = pd.DataFrame(
         {
@@ -38,7 +38,8 @@ def series(minutes, close_every=0, usg=True):
             "minutes": minutes,
             "close_game": [bool(close_every) and i % close_every == 0 for i in range(n)],
             "competitive_minutes": [m - (i % 4) * 2.5 for i, m in enumerate(minutes)],
-            "usg": [18.0 + i % 7 for i in range(n)] if usg else [float("nan")] * n,
+            "game_competitive": [gcomp] * n,
+            "usg": [18.0 + i % 7 for i in range(n)],
         }
     )
     return role.role_record(rows, SPREAD, CFG)
@@ -55,7 +56,9 @@ ROLES = {
     "back": series([30.0] * 6 + [12.0] * 3 + [30.0] * 3),
     "down": series([40.0] * 8 + [20.0] * 3),
     "season": series([28 + 9 * ((i * 7) % 5 - 2) / 2 for i in range(82)], close_every=4),
-    "no usage": series([30.0, 31.0, 29.0], usg=False),
+    "low": series([2.0, 3.0, 8.0]),
+    "overflow": series([30.0, 34.0], gcomp=31.5),
+    "no length": series([30.0], gcomp=float("nan")),
 }
 
 
@@ -90,70 +93,50 @@ def test_each_chart_passes_the_style_check_and_the_label_overlap_check(drawn, na
     assert chart.label_overlaps(svg) == []
 
 
-def test_the_marks_of_the_role_chart(drawn):
+def percents(svg):
+    """(class, text) of the percent of each glass."""
+    return re.findall(r'<text class="(lab-c-(?:on|label))"[^>]*>(\d+%)</text>', svg)
+
+
+def test_each_game_is_a_glass_with_the_percent_that_he_played(drawn):
     svg = drawn["five"]["svg"]
-    assert svg.count('class="lab-c-game"') == 5  # a game dot for the total minutes of each game
-    assert svg.count('class="lab-c-hero"') == 1 and svg.count('class="lab-c-hero-dot"') == 1
-    assert svg.count('class="lab-c-second"') == 1  # the competitive minutes
-    assert svg.count('class="lab-c-band"') == 1
-    assert svg.count('class="lab-c-hit"') == 5 and svg.count('class="lab-c-cross"') == 1
+    for cls in ("glass", "base", "fill", "hit"):
+        assert svg.count(f'class="lab-c-{cls}"') == 5, cls
+    assert svg.count('class="lab-c-late"') == 3  # games 2 to 4 have minutes after the decided point
+    assert svg.count('class="lab-c-cross"') == 1
+    # 24.3, 19.2, 24.2, 26.6 and 39.5 of 44 competitive minutes.
+    assert percents(svg) == [("lab-c-on", t) for t in ("55%", "44%", "55%", "60%", "90%")]
     labels = texts(svg)
-    assert "3-game 34.3" in labels and "competitive 39.5" in labels and "game 39.5" in labels
-    assert any(t.startswith("normal range ") for t in labels)
-    assert [t for t in labels if t.startswith("Oct") or t.startswith("Nov")] == [
-        "Oct 21",
-        "Oct 23",
-        "Oct 25",
-        "Oct 27",
-        "Oct 29",
-    ]
-    for kind, radius in (("game", "3.5"), ("hero-dot", "4")):
-        assert re.search(rf'class="lab-c-{kind}"[^>]* r="{radius}"', svg)
+    assert "game 44.0 min" in labels and "played 39.5" in labels
+    assert not any("USG" in t for t in labels)
+    assert [t for t in labels if t.startswith("Oct")] == ["Oct 21", "Oct 23", "Oct 25", "Oct 27", "Oct 29"]
 
 
-def test_under_3_games_no_band_and_no_hero_line(drawn):
-    for name in ("one", "two"):
-        svg = drawn[name]["svg"]
-        assert "lab-c-band" not in svg and "lab-c-hero" not in svg and "normal range" not in svg
-    assert ROLES["two"]["state"] == ["Too few games for a range:", "2 of 3."]
+def test_in_a_low_fill_the_percent_sits_above_the_level(drawn):
+    assert percents(drawn["low"]["svg"]) == [("lab-c-label", "5%"), ("lab-c-label", "1%"), ("lab-c-label", "7%")]
 
 
-def test_with_one_hero_point_the_chart_draws_the_hero_dot_only(drawn):
-    svg = drawn["three"]["svg"]
-    assert 'class="lab-c-hero-dot"' in svg and 'class="lab-c-hero"' not in svg
+def test_total_minutes_above_the_rim_draw_an_overflow(drawn):
+    """Game 2: 34 minutes, 31.5 of them competitive, in a game with 31.5 competitive minutes."""
+    assert percents(drawn["overflow"]["svg"])[1] == ("lab-c-on", "100%")
+    assert drawn["overflow"]["svg"].count('class="lab-c-late"') == 1
 
 
-def test_with_3_or_4_games_the_band_shows_but_no_flag(drawn):
-    for name in ("three", "four"):
-        assert "lab-c-band" in drawn[name]["svg"] and "out" not in "".join(texts(drawn[name]["svg"]))
+def test_a_game_with_no_length_has_no_percent(drawn):
+    assert percents(drawn["no length"]["svg"]) == [] and "Played <b>–</b>" in drawn["no length"]["heads"]
 
 
-def test_a_range_exit_gets_the_out_label(drawn):
-    assert "▲ out" in texts(drawn["up"]["svg"])
-    assert "▼ out" in texts(drawn["down"]["svg"])
-    # In "back", the dip sits at the bottom of the plot between the lines, so no side is clear: no label.
-    assert ROLES["back"]["exits"] == [[8, "down"]] or ROLES["back"]["exits"] == [(8, "down")]
-    assert re.search(r'class="lab-c-exit"[^>]*>▲ out<', drawn["up"]["svg"])
-
-
-def test_with_many_games_the_dates_do_not_touch(drawn):
+def test_the_chart_shows_the_last_10_games(drawn):
     svg = drawn["season"]["svg"]
+    assert svg.count('class="lab-c-glass"') == 10
     dates = [t for t in texts(svg) if re.match(r"[A-Z][a-z]{2} \d", t)]
-    assert 8 <= len(dates) < 82 and dates[-1] == ROLES["season"]["games"][-1]["d"]
-    assert svg.count('class="lab-c-game"') == 82
+    assert dates[-1] == ROLES["season"]["games"][-1]["d"]
 
 
-def test_the_head_labels_give_the_usage_and_the_close_game_minutes(drawn):
+def test_the_head_gives_the_share_of_the_competitive_minutes(drawn):
     five = ROLES["five"]
-    assert five["close_n"] == 3 and five["usg_last"] is not None
-    heads = drawn["five"]["heads"]
-    delta = five["usg_last"] - five["usg"]
-    arrow = "▲" if delta >= 0 else "▼"
-    assert f"USG <b>{round(five['usg'])}%</b> {arrow} " in heads and "last 3" in heads
-    assert f"Close <b>3 of 5</b>: {five['close_min']:.1f} min ({five['other_min']:.1f} other)" in heads
-    assert "USG <b>–</b>" in drawn["no usage"]["heads"]
-    assert "(too few games for a trend)" in drawn["two"]["heads"]
-    assert "Close <b>0 of 2</b>" in drawn["two"]["heads"]
+    assert f"Played <b>{round(five['share'])}%</b> of competitive min ▲ +" in drawn["five"]["heads"]
+    assert "last 3" not in drawn["two"]["heads"] and "USG" not in drawn["five"]["heads"]
 
 
 # The chart in the browser: the Players page and the modal
@@ -179,10 +162,12 @@ def test_the_players_page_draws_the_role_quadrant_with_its_tooltip(modal_site):
     pg = modal_site.open("players", page.render(CFG, {"rostered": 0, "free_agents": 3}), records=records)
     pg.locator("#pc-q-role svg.lab-chart").wait_for()
     head = pg.locator("#pc-h-role").inner_text()
-    assert head.lower().startswith("role") and "USG" in head and "Close 3 of 5" in head
-    assert pg.locator("#pc-q-role .lab-c-state").inner_text().startswith("Range = mean ± ")
+    assert head.lower().startswith("role") and "of competitive min" in head and "USG" not in head
+    state = pg.locator("#pc-q-role .lab-c-state").inner_text()
+    assert state.startswith("Light fill: after the game was decided.") and "Close games 3 of 5: " in state
+    assert "Total min: 3-game 34.3, normal range " in state
     # The methods note has the Role line of METHODS.
-    assert "Role. Minutes and competitive minutes" in pg.locator("#pp-card .lc-pop").text_content()
+    assert "Role. A glass is the competitive minutes of a game" in pg.locator("#pp-card .lc-pop").text_content()
     assert chart.style_problems(pg.content()) == [] and chart.label_overlaps(pg.content()) == []
     # At 1440 x 900, the card still fits with no page scroll.
     assert pg.evaluate("document.documentElement.scrollHeight") <= 900
@@ -192,28 +177,28 @@ def test_the_players_page_draws_the_role_quadrant_with_its_tooltip(modal_site):
     tip = pg.locator("#lab-tt-page")
     assert tip.is_visible()
     assert tip.locator(".lab-tt-ctx").inner_text() == "Oct 29 vs SA · start · close game"
-    assert (
-        tip.locator(".lab-tt-num").inner_text() == "39.5 min" and tip.locator(".lab-tt-lab").inner_text() == "minutes"
-    )
-    assert tip.locator(".lab-tt-rows dt").all_inner_texts() == ["Competitive", "3-game avg", "Usage"]
+    assert tip.locator(".lab-tt-num").inner_text() == "90%"
+    assert tip.locator(".lab-tt-lab").inner_text() == "of competitive minutes"
+    assert tip.locator(".lab-tt-rows dt").all_inner_texts() == ["Competitive", "Total"]
+    assert tip.locator(".lab-tt-rows dd").all_inner_texts() == ["39.5 of 44.0 min", "39.5 min"]
     assert pg.locator("#pc-q-role .lab-c-cross").get_attribute("visibility") == "visible"
     tb, hb = tip.bounding_box(), hit.bounding_box()
     assert tb["x"] + tb["width"] <= hb["x"] + hb["width"] / 2 or tb["x"] >= hb["x"] + hb["width"] / 2  # beside it
     pg.mouse.move(5, 5)
     assert tip.is_hidden()
-    # The first game has no 3-game average yet. Focus shows the card, and Esc hides it.
+    # Focus shows the card, and Esc hides it.
     pg.locator("#pc-q-role .lab-c-hit").first.focus()
-    assert tip.locator(".lab-tt-rows dd").nth(1).inner_text() == "needs 3 games"
+    assert tip.locator(".lab-tt-rows dd").nth(1).inner_text() == "24.3 min"
     assert pg.locator("#pc-q-role .lab-c-hit").first.get_attribute("aria-describedby") == "lab-tt-page"
     pg.keyboard.press("Escape")
     assert tip.is_hidden()
-    # A player with no games gets the dashed box. A range exit gets the label and the signal text is up to #186.
+    # A player with no games gets the dashed box.
     pg.evaluate("location.hash = 'no-games'")
     pg.locator("#pc-q-role .lab-c-empty").wait_for()
     assert "No games in the rotation log" in pg.locator("#pc-q-role").inner_text()
     pg.evaluate("location.hash = 'up-guy'")
-    pg.locator("#pc-q-role .lab-c-exit").wait_for()
-    assert pg.locator("#pc-q-role .lab-c-state").inner_text() == ROLES["up"]["state"][1]
+    pg.locator("#pc-q-role svg.lab-chart").wait_for()
+    assert "Last 10 of 11 games." in pg.locator("#pc-q-role .lab-c-state").inner_text()
 
 
 def test_in_the_modal_the_first_esc_hides_the_tooltip_and_the_second_closes_the_modal(modal_site):

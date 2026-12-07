@@ -347,7 +347,7 @@ deadline. Under the table, a trade builder checks a custom trade, for example 2-
 <article class="pg">
 <div class="pg-text">
 <h3><a href="players/">Players__ARROW__</a></h3>
-<p class="pg-job">A report card for each player of the league: role, categories, value and comps.</p>
+<p class="pg-job">A report card for each player of the league: role, categories, value and luck.</p>
 </div>
 </article>
 

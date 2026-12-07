@@ -16,7 +16,7 @@ publish.shell() puts modal() in place of __PLAYER_MODAL__ in a page template. Th
 
 import html
 
-from fantasyhoops.core import card_cats, card_value, chart, profile_role
+from fantasyhoops.core import card_cats, card_luck, card_value, chart, profile_role
 from fantasyhoops.core.common import name_key
 
 DATA_FILE = "players.json"  # the shared player file, in the /players/ folder of the site
@@ -27,14 +27,14 @@ QUADRANTS = (
     ("role", "Role", "No minutes chart yet."),
     ("cats", "Categories", "No category chart yet."),
     ("value", "Value", "No value chart yet."),
-    ("comps", "Comps", "No comps yet."),
+    ("luck", "Luck", "No luck chart yet."),
 )
 QUADRANT_KEYS = tuple(key for key, _, _ in QUADRANTS)
 # The quadrant fills (#187 to #189). Each module must have STYLE, script() and METHODS. Its script sets
 # LabCard.fill.<quadrant> and runs after the card script. METHODS is a JS function (player, file) that gives the
 # <li> of the quadrant in the methods note, or "". modal() and card_script() add each fill. A quadrant issue adds one
 # entry.
-FILLS = (card_cats, profile_role, card_value)
+FILLS = (card_cats, profile_role, card_value, card_luck)
 MAX_SIGNALS = 3  # the header shows this many signal chips at most
 NO_SIGNALS = "No signals: playing to projection"  # the header text when a player has no signal
 

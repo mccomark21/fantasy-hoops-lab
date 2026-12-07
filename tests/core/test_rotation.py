@@ -8,6 +8,7 @@ from fantasyhoops.core.rotation import (
     close_games,
     competitive_minutes,
     decided_spans,
+    game_competitive_minutes,
     lead_needed,
     period_bounds,
     player_games,
@@ -172,6 +173,14 @@ def test_competitive_minutes_leave_out_the_minutes_after_the_decided_point():
     rows = scores("1", [(600, 10, 0), (1440, 30, 0)])
     cm = competitive_minutes(stints, rows, DECIDED).set_index("player_id").competitive_minutes
     assert cm.to_dict() == {"bench": 0.0, "early": 20.0, "star": 24.0}
+
+
+def test_the_competitive_minutes_of_a_game_end_at_the_decided_point():
+    stints = pd.DataFrame(game("1") + game("2"))
+    rows = pd.concat([scores("1", [(600, 10, 0), (1440, 30, 0)]), scores("2", [(1000, 10, 8), (END - 1, 100, 100)])])
+    found = game_competitive_minutes(stints, rows, DECIDED).set_index("game_id").game_competitive
+    assert found["1"] == 24.0  # decided at 24:00 left
+    assert found["2"] == pytest.approx(48.0, abs=0.2)
 
 
 def test_a_close_game_keeps_all_its_minutes():

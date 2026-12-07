@@ -28,9 +28,11 @@ def mix(color, ground, alpha):
 
 
 def test_the_tokens_have_the_sizes_of_the_design_md_token_gaps():
-    assert tokens.CHART_STROKES == {"hero": 2, "ring": 2, "second": 1.25, "rule": 1, "empty": 1.5}
-    assert tokens.CHART_MARKERS == {"game": 3.5, "hero": 4, "now": 5, "proj": 4, "tri-w": 9, "tri-h": 7.5}
-    assert tokens.CHART_OPACITIES["second"] == 0.8 and tokens.CHART_OPACITIES["conn"] == 0.7
+    strokes = {"hero": 2, "ring": 2, "base": 3, "stem": 3, "second": 1.25, "rule": 1, "empty": 1.5}
+    assert tokens.CHART_STROKES == strokes
+    assert tokens.CHART_MARKERS == {"game": 3.5, "outlier": 2.5, "hero": 4, "now": 5, "tri-w": 9, "tri-h": 7.5}
+    assert tokens.CHART_OPACITIES["second"] == 0.8 and tokens.CHART_OPACITIES["late"] == 0.4
+    assert [tokens.CHART_OPACITIES[k] for k in ("one", "two", "far")] == [0.1, 0.21, 0.34]
     assert tokens.CHART_TEXT == {"small": 10.5, "label": 11}
 
 
@@ -99,11 +101,10 @@ def test_the_hero_line_and_the_hero_dots():
     assert attrs(chart.hero_dot(1, 2, category=True))["r"] == "5"
 
 
-def test_the_secondary_line_the_game_dot_and_the_projection_dot():
+def test_the_secondary_line_and_the_game_dot():
     assert chart.secondary_line([(0, 0), (4, 4)]) == '<path class="lab-c-second" d="M0,0L4,4"/>'
     assert chart.secondary_line([]) == ""
     assert attrs(chart.game_dot(5, 6)) == {"class": "lab-c-game", "cx": "5", "cy": "6", "r": "3.5"}
-    assert attrs(chart.proj_dot(5, 6)) == {"class": "lab-c-proj", "cx": "5", "cy": "6", "r": "4"}
 
 
 def test_the_dud_points_down_and_the_spike_points_up_at_9_by_7_5():
@@ -120,7 +121,6 @@ def test_the_band_the_lines_and_the_crosshair():
     assert attrs(chart.band(1, 2, 3, 4)) == {"class": "lab-c-band", "x": "1", "y": "2", "width": "3", "height": "4"}
     assert attrs(chart.ref_line(0, 5, 100, 5)) == {"class": "lab-c-ref", "x1": "0", "y1": "5", "x2": "100", "y2": "5"}
     assert attrs(chart.track(0, 100, 7)) == {"class": "lab-c-track", "x1": "0", "y1": "7", "x2": "100", "y2": "7"}
-    assert attrs(chart.connector(20, 60, 7)) == {"class": "lab-c-conn", "x1": "20", "y1": "7", "x2": "60", "y2": "7"}
     assert attrs(chart.crosshair(9, 12, 80)) == {"class": "lab-c-cross", "x1": "9", "y1": "12", "x2": "9", "y2": "80"}
 
 
@@ -144,8 +144,6 @@ def test_a_chart_of_the_helpers_passes_the_style_check():
             chart.hero_line([(60, 60), (120, 58)]),
             chart.hero_dot(120, 58),
             chart.track(30, 476, 100),
-            chart.connector(60, 90, 100),
-            chart.proj_dot(60, 100),
             chart.hero_dot(90, 100, category=True),
             chart.crosshair(60, 12, 108),
             chart.label(24, 64, "30", anchor="end"),
@@ -206,12 +204,6 @@ def test_the_band_label_takes_the_first_clear_corner():
     boxes = [chart.Box(30, 80, 100, 20)]
     assert chart.band_label(text, band, boxes) == (34, 44 + 9)  # top-left
     assert chart.band_label(text, band, [band]) is None
-
-
-def test_now_and_proj_labels():
-    assert chart.now_proj(100, 200, 50) == ((100, 40, "middle"), (200, 40, "middle"))
-    assert chart.now_proj(100, 120, 50) == ((102, 40, "end"), (118, 68, "start"))
-    assert chart.now_proj(120, 100, 50) == ((118, 40, "start"), (102, 68, "end"))
 
 
 # The style test

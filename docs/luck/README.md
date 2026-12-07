@@ -20,21 +20,21 @@ The run makes no Luck page in these cases. The site then keeps the old page.
 - **Rules line:** the math in one paragraph, with the ready rule of `[players.luck]`.
 - **Filter:** All players, My team, Other teams, Free agents. Each chip shows its count. A player who is not on a fantasy roster is a free agent.
 - **Table:** one row for each player with a ready category. The default sort is Luck, the most unlucky first. A click on the Luck header or on a z header sorts by that column. A second click reverses the sort. Players with no z in that column go last.
-- **Columns:** the NBA team, the player (his fantasy team, or "Free agent", and his games), Luck, then 4 columns for each of STL, BLK, AST, REB and 3PM.
+- **Columns:** the NBA team, the player (his fantasy team, or "Free agent", and his games), Luck, then 4 columns for each of PTS, STL, BLK, AST, REB and 3PM. PTS came with #274: its chances are his shots (FGA + FTA).
 
 | Column | Meaning |
 | --- | --- |
-| Luck | The sum of the ready z / the square root of their count. |
+| Luck | The sum of the ready z / the square root of their count, corrected for the 3-pointers that PTS and 3PM share. |
 | Ch/g | Chances a game. |
 | Act/g | Makes a game. |
 | Exp/g | Expected makes a game: chances × the baseline rate. |
 | z | (makes − expected makes) / the spread of chance. A dash: not ready. |
 
-- Each z shows its sign in the text (+ or −). A z of 2 or more from 0 is bold. The page uses no color for good or bad.
+- Each z shows its sign in the text (+ or −). A z of 2 or more from 0 is bold. The page uses no color for good or bad. The Luck quadrant of the player card does.
 - A player name links to his card on the Players page when the player file has him.
 
 ## Code
 
 - `luck/page.py`: `page_rows()`, `render()` and `write_site()`. The filter and the sort are a short inline script.
-- `players/luck.py`: the luck math. `by_name_key()` gives the luck row of a player by `name_key()`, and `z_text()` gives the text of a z. The Luck page and the Luck column of the Free agents page (#255) use both, so the two pages show the same value for one player.
+- `players/luck.py`: the luck math. `by_name_key()` gives the luck row of a player by `name_key()`, and `z_text()` gives the text of a z. The Luck page, the Luck column of the Free agents page (#255) and the Luck quadrant of the player card (#274) use the same rows, so they show the same value for one player.
 - `tests/luck/test_page.py`: the rows, the owners, the page HTML and, in Chromium, the filter and the sort.

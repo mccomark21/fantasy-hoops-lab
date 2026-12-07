@@ -7,8 +7,9 @@ Roster, Free agents and Trades pages. The page reads the shared player file, pro
 The player file holds the players of players/data.py: each rostered player of the league, and each free agent with a
 projected value or 5 or more games. Each player has the "role" field of players/role.py (#187), and the rests_b2b
 and proj_val fields of the playoffs page (players/data.py, #213).
-add_quadrants() adds the data of the Value and Comps quadrants (players/value.py and players/comps.py, #189) to
-each player. They read data/box_scores.csv, the rotation log and the newest projections file.
+add_quadrants() adds the data of the Value quadrant (players/value.py, #189), the spread of the Categories quadrant
+(players/spread.py) and the Luck quadrant (players/luck.py) to each player. They read data/box_scores.csv, the rotation
+log and the NBA.com stats files.
 The planning run (adds/plan.py) calls write_site() and publishes the folder at /players/ with its own folders.
 The trade run does not write the page, because it reads no free-agent list. Its publish keeps /players/.
 The meta of the player file holds season_replacement, the replacement value of the Season value of the run (#223).
@@ -21,7 +22,7 @@ from fantasyhoops.adds.value import REPLACEMENT_RANK
 from fantasyhoops.core import common, profile
 from fantasyhoops.core import publish as site
 from fantasyhoops.core.season_value import basis_text
-from fantasyhoops.players import categories, comps, data, role, value
+from fantasyhoops.players import categories, data, luck, role, spread, value
 
 CURRENT = "players"  # the page in the site menu and its folder on the site (publish.TOOLS)
 
@@ -108,21 +109,27 @@ def count_text(meta):
     return f"{total} players: {meta['rostered']} rostered and {meta['free_agents']} free agents.{basis}"
 
 
-def add_quadrants(records, cfg, made, scale, replacement):
-    """Add the Value block and the comps to each record, then its signals again. Return the Value meta, or None.
+def add_quadrants(records, cfg, scale, replacement):
+    """Add the Value block, the spread and the luck to each record, then its signals again.
 
-    The Value and Comps quadrants are #189 (players/value.py, players/comps.py). The signal rules of the quadrants
-    read these blocks, so data.signals() runs again after them.
-    scale: the category scale of the run (value.projection_scale()). None: no value chart and no comps.
+    Return (the Value meta or None, the Luck meta or None). The signal rules of the quadrants read these blocks, so
+    data.signals() runs again after them.
+    scale: the category scale of the run (value.projection_scale()). None: no value chart.
+    A stats file that the luck module cannot read prints a warning, and no player has luck.
     """
     overrides = data.read_overrides()
     games = value.read_games(cfg, overrides)
     meta = value.attach(records, games, overrides, scale, replacement, cfg)
-    lines = {} if scale is None else comps.read_lines(cfg, overrides, games, made)
-    comps.attach(records, lines, overrides, scale, cfg)
+    spread.attach(records, games, overrides, cfg)
+    try:
+        table = luck.read_luck(cfg)
+    except Exception as error:  # noqa: BLE001 - an optional quadrant: a bad stats file gives no luck
+        print(f"Warning: the player cards have no luck ({type(error).__name__}: {error}).")
+        table = None
+    luck_meta = luck.attach(records, table, overrides, cfg)
     for r in records:
         r["signals"] = data.signals(r)
-    return meta
+    return meta, luck_meta
 
 
 def render(cfg, meta):
@@ -162,10 +169,11 @@ def write_site(rostered, own_team, cfg, made, options=(), replacement=None, scal
         resters=data.read_resters(cfg),
         proj_values=proj_values,
     )
-    value_meta = add_quadrants(records, cfg, made, scale, replacement)
+    value_meta, luck_meta = add_quadrants(records, cfg, scale, replacement)
     season_replacement = None if season is None else season.replacement
     content = player_file(records, made, projections, first, last, replacement, basis, season_replacement)
     content["meta"]["value"] = value_meta
+    content["meta"]["luck"] = luck_meta
     out = folder()
     out.mkdir(parents=True, exist_ok=True)
     path = out / profile.DATA_FILE

@@ -87,3 +87,13 @@ On 2026-10-29, the owner rejected the long scrolling page of the first sample. T
 ## Superseded in part (2026-10-30)
 
 On 2026-10-30, the owner changed decision 5: player names open a modal, not a page link. See [Player pop-up of 2026-10-30](player-profile-design-2026-10-30-popup.md).
+
+## Role, Categories and Luck (2026-12-06)
+
+On 2026-12-06, the owner reviewed 3 versions of a sample of real data and approved the third one (#274). It changes the quadrants of this page:
+
+- **Role:** the owner wanted a chart that "we want to see filled up". Each game is a glass of competitive minutes with the percent in it. The owner removed the usage rate from the chart and plans to show it in another place later.
+- **Categories:** a horizontal box plot per category replaces the projection and now dots, to show the variance.
+- **Luck replaces Comps:** actual against expected stats. The owner asked for zones at 1, 2 and 2.5 SD that do not overlap, red and green for bad and good luck, and a percentile rank.
+- **PTS in the luck model:** the owner approved it. The expected points use the 2025-26 rates of 3-point, 2-point and free throw attempts. On the data of 2026-12-03, the SD of the PTS z was 1.06 (289 players). The PTS z and the 3PM z had a correlation of 0.79, so the overall luck corrects for it.
+- **Spread of the luck z:** before PTS, 60%, 91% and 96% of the category z were within 1, 2 and 2.5. Chance alone gives about 68%, 95% and 99%.
