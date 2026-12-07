@@ -146,6 +146,21 @@ def test_the_modal_shows_the_header_and_no_signals_text_and_at_most_3_signal_chi
     assert "not in the player file" in pg.locator("#lab-pm-card").inner_text()
 
 
+def test_each_warning_chip_is_neutral_and_keeps_its_sign_and_words(modal_site):
+    record = {"slug": "ace-bailey", "name": "Ace Bailey", "team": "UTAH", "pos": "SF", "owner": None, "mine": False}
+    record |= {"val": 0.52, "games": 10}
+    texts = {"Minutes": "Below his range", "Projection gap": "REB below projection", "Consistency": "Duds: 4 of 10"}
+    record["signals"] = [{"kind": k, "quadrant": "value", "up": False, "text": t} for k, t in texts.items()]
+    pg = modal_site.open("roster", page(), records=[record], hash="#player=ace-bailey")
+    pg.locator("#lab-pm-name").wait_for()
+    chips = pg.locator("#lab-pmodal .lc-sig-k")
+    assert chips.all_inner_texts() == [f"{kind} ▼" for kind in texts]
+    assert pg.locator("#lab-pmodal .lc-t").all_inner_texts() == list(texts.values())
+    look = "ns => ns.map(n => { const s = getComputedStyle(n); return [s.color, s.borderColor, s.backgroundColor]; })"
+    ink = pg.eval_on_selector("#lab-pmodal .lc-sigs a", "n => getComputedStyle(n).color")
+    assert chips.evaluate_all(look) == [[ink, ink, "rgba(0, 0, 0, 0)"]] * 3
+
+
 def test_below_800px_the_modal_is_a_full_screen_sheet_with_stacked_quadrants(modal_site):
     modal_site.page.set_viewport_size({"width": 390, "height": 844})
     pg = modal_site.open("roster", page(), hash="#player=ace-bailey")

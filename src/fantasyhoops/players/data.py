@@ -76,7 +76,7 @@ class Played:
 @dataclass(frozen=True)
 class Signal:
     """One signal chip of the header: kind (for example "Projection gap"), the quadrant key that it links to
-    (profile.QUADRANT_KEYS), up (True for a good sign, False for an alert) and the text."""
+    (profile.QUADRANT_KEYS), up (True for a good sign, False for a warning) and the text."""
 
     kind: str
     quadrant: str
