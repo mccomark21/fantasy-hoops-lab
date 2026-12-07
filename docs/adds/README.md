@@ -335,7 +335,7 @@ Each player in the free-agent table has a role line from the rotation log, for e
 
 - Min: his mean minutes in his last 5 games (L5), then his mean minutes in his games of the last 14 days (14d), then the change (L5 minus 14d).
 - Starts: his starts / his games in the last 14 days. The word in parentheses is his [starter flag](#starter-flag-and-closer-flag).
-- Closes: his closes / the close games of his NBA team in the last 14 days. See [close game](../glossary.md#rotation) in the glossary. A close in a blowout does not count. The word in parentheses is his [closer flag](#starter-flag-and-closer-flag).
+- Closes: his closes / the close games of his NBA team in the last 14 days. A close: he plays at least half of the last 5:00 of the fourth quarter, or of the last overtime period, of a close game (#278). See [close game](../glossary.md#rotation) in the glossary. A close in a blowout does not count. The word in parentheses is his [closer flag](#starter-flag-and-closer-flag).
 - MIN+: the change is `minutes_rise` (4) minutes or more. The mark is next to his name.
 
 The last 5 games are the last 5 games that he played. They can be older than 14 days. The 14 days end yesterday, because the log holds only final games. Early in the season, both windows hold the same games, so the change is 0.

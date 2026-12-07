@@ -313,6 +313,10 @@ def test_the_free_agent_data_has_the_minutes_the_starts_and_the_closes():
     )
     assert "Min: his mean minutes in his last 5 games (L5) and in the last 14 days (14d)" in shown
     assert "MIN+ L5 is 4 minutes or more above 14d" in shown
+    assert (
+        "A close: he plays at least half of the last 5:00 of the fourth quarter, or of the last overtime period, "
+        "of a close game."
+    ) in shown
     assert "The word after Starts is the starter flag, from his last 10 games (5 or more)." in shown
     assert "from the last 8 close games of his team (4 or more)" in shown
     assert "Regular: 70% or more. Inconsistent: 20% or more." in shown

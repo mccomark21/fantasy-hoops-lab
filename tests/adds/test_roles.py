@@ -40,7 +40,7 @@ def stint(game, day, team, opp, pid, name, start, end, starter=False):
 
 
 def team_game(game, day, minutes, starter=False, closes=False):
-    """A game of PHI against BOS. Joe Fa plays minutes. If closes, he is on the floor at the end."""
+    """A game of PHI against BOS. Joe Fa plays minutes. If closes, his minutes are the last minutes of the game."""
     sec = minutes * 60
     start = END - sec if closes else 0
     # The log has one stint for each period. One stint of 4 periods is enough here, but its period must be 4.
