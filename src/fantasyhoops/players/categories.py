@@ -60,13 +60,23 @@ def projected_lines(projections, overrides, cfg):
     return lines[list(cfg["weights"])], lines.index[:pool_size].tolist()
 
 
+def played_rows(box):
+    """The rows of box (data/box_scores.csv) that are a game played, for the Categories and the Value quadrants.
+
+    A row with 0 minutes is not a game played (decision of 2026-12-06, #281). ESPN also gives such a row to a player
+    who was not on the floor, for example for his old team after a trade. A row with no minutes value counts.
+    """
+    rows = box[box.played.astype(str).str.lower() == "true"]
+    return rows[pd.to_numeric(rows["min"], errors="coerce") != 0] if "min" in rows else rows
+
+
 def season_lines(box, overrides, cats):
     """(the per-game season line of each player, his games) from a box-score table, by Yahoo name key.
 
-    box: data/box_scores.csv. Only the rows with played True count. cats: the categories, for example
+    box: data/box_scores.csv. Only the rows of played_rows() count. cats: the categories, for example
     list(cfg["weights"]). The result has one column for each category and the column "games".
     """
-    rows = box[box.played.astype(str).str.lower() == "true"]
+    rows = played_rows(box)
     if rows.empty:
         return pd.DataFrame(columns=[*cats, "games"])
     to_yahoo = yahoo_keys(overrides)

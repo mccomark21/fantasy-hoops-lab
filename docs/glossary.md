@@ -63,6 +63,11 @@ The terms that more than one tool uses. Each term has one meaning in the code, t
 | Season value | The custom per-game value (`core/valuation.py`) of the newest Basketball Monster (BBM) projection, the rest-of-season export in `data/Projections_<date>.csv`. The owner downloads the export by hand. No command writes the file. The box scores do not feed Season value (owner decision of 2026-11-18, #248). The category scale is the scale of the projections file. `core/season_value.py` gives it (#222, #248). |
 | Val | The Season value above the replacement free agent: the free agent at rank 15 by Season value among the free agents of the planning run. A Val above 0 is multiplied by the games factor of the draft formula, (share of games) ^ `[games] power`. The share of games is his projected rest-of-season games ÷ the remaining games of his NBA team, at most 1 (#248). The remaining games are the games of `data/schedule.csv` on and after the date of the projections file. A player with no team gets the mean remaining games of all teams. Each page that shows Val, and the terminal of each planning run, names the date of the projections file. They warn when the file is older than `[season_value] stale_days` (7) days. The Players, Free agents, Roster, Trades and Playoffs pages and the Adds plan show this Val (#222, #223). The Trades page takes the replacement value from the player file of the planning run of the same day. |
 | Next 7 | The blended value above a replacement free agent: the Val of the Free agents page before #222. The column for streaming on the Free agents page. |
+| Game value | The per-game value of one box-score line minus the replacement value of the planning run. 0 is the replacement free agent (`players/value.py`). |
+| Normal shooting | The real shots of a player at his normal rates: the baseline of the luck model, mixed with his other games this season (`players/tiers.py`, #281). |
+| Tier line | The season average game value of the player at rank 10, 30, 60 or 100, among the players with enough games (10, or fewer early in the season). |
+| Tier bar | The bar of one game on the tier lines of the player card. Gray is the value at normal shooting. Red is the value that hot shooting added. Blue is the value that cold shooting lost. |
+| Usual usage | The season usage rate of a player, weighted by his minutes. |
 
 ## Rotation
 

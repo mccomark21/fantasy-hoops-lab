@@ -6,6 +6,7 @@ colors:
   lab-stock: "#ffffff"
   lab-ink: "#14171c"
   lab-mute: "#5b6270"
+  lab-base: "#9aa2b0"
   lab-rule: "#e7e9ee"
   lab-blue: "#1d4f91"
   lab-blue-deep: "#163f75"
@@ -109,6 +110,7 @@ Each page reads like the back of a basketball card: white coated stock, royal-bl
 | `lab-stock` | `#ffffff` | `#0e1a2e` | The page ground. |
 | `lab-ink` | `#14171c` | `#eef2f8` | Text. The "fit" square and the flags. |
 | `lab-mute` | `#5b6270` | `#a7b2c4` | Secondary text. |
+| `lab-base` | `#9aa2b0` | `#7d8eab` | A bar of the Value chart at normal shooting (#281). |
 | `lab-rule` | `#e7e9ee` | `#23334d` | Row rules. |
 | `lab-blue` | `#1d4f91` | `#16305a` | The menu ground. |
 | `lab-blue-deep` | `#163f75` | `#1f3f73` | The hover of a menu item. |
@@ -224,8 +226,11 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 | Hero dot (the last hero point, the average of a box plot) | 4px radius. A 2px `lab-stock` ring around it. | `mark`, `lab-stock` |
 | Secondary line | 1.25px stroke, 80% opacity, round joins | `lamp-off` |
 | Game dot | 3.5px radius, 90% opacity, no stroke. 3:1 or more on `lab-stock` and `zebra` in both themes (#185). | `lamp-off` |
-| Dud | a down triangle, 9px wide and 7.5px high, no stroke | `lab-red` |
-| Spike | an up triangle, 9px wide and 7.5px high, no stroke | `lab-ink` |
+| Tier bar (#281) | 18px wide, 13px on a phone. Solid: normal shooting. Hot part: 25% to 90% opacity. Cold part: 10% to 38% opacity with a 1.5px outline. An arrow in a part of 12px or more. | `lab-base`, `lab-hot`, `lab-cold` |
+| Tick of a tier bar | 2px stroke, 2px wider than the bar on each side | `lab-ink` |
+| Tier line | 1px stroke. Top 30: 1.25px. | `vrule`, `lamp-off` |
+| Average of the last 5 games, usual usage | 1px stroke. The average is dashed (5px, 3px gap). | `lab-ink` |
+| Usage bar | 35% opacity. The part above his usual usage is solid. | `lamp-off` |
 | Normal-range band | a filled rect across the plot | `zebra` |
 | Reference line (replacement, top-30 level) | 1px stroke | `lab-rule` |
 | Category track | 1px stroke | `lab-rule` |
@@ -239,8 +244,7 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 
 - **Normal-range band:** the band has the label "normal range <low>–<high>" inside it.
 - **Reference lines:** each line has its name as an end label at the right.
-- **Duds and spikes:** only the first dud and the first spike of a chart get a label, "dud" or "spike". Other duds and spikes get no label.
-- **Range exit:** when the hero point leaves the band, the label "▲ out" or "▼ out" marks it.
+- **Tier bars:** one for each of the last 10 games. "hot" or "cold" names the large effects, on a 3px `lab-stock` halo. Above the cap, a `lab-stock` slash cuts the bar, and the label has the rank of the game. Red means only hot in this panel.
 - **Glasses:** one for each of the last 10 games. The percent sits in the solid fill, below its surface. In a low fill, it sits above the level.
 - **Category box plots:** one row per category, 38px high. The row shows the category name and its punt weight (×0.70) at the left, then the box plot. The average, the SD and the percentile show at the right.
 - **Luck rows:** one row per category, 31px high. The labels "◀ running cold" and "running hot ▶" name the two sides, so color is not the only sign.
@@ -249,16 +253,16 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 The chart keeps a box around each mark, line and placed label. A new label goes only where its box touches none of them. The plot edges stop a label 2px inside the plot, so no label touches the tick labels, the dates or the end labels.
 
 1. **End labels:** the end labels of the hero line, the secondary line and the reference lines sit 8px right of the plot, at the height of the end of each line. When two labels are less than 13px apart, the chart moves both of them apart by the same amount until the gap is 13px. The labels stay between 4px below the top and 4px above the bottom of the plot.
-2. **Dud, spike and range exit labels:** the chart tries 4 sides in this order: 7px right of the mark, 7px left, 8px above, 8px below. It uses the first clear side. The dud and spike labels go on the first dud or spike that has a clear side. If no side is clear, the chart draws no label.
+2. **Tier bar labels:** a label goes 5px above its bar, or below a bar that is below replacement. The bars above the cap go first, then the largest effects. A label with no room loses its word. If it still has no room, the chart draws no label. The tier labels keep a 12px gap.
 3. **Band label:** the chart tries the 4 corners inside the band, 4px from the edges, in this order: bottom-left, top-left, bottom-right, top-right. It uses the first clear corner. If no corner is clear, the band has no label.
 
 #### Tooltips
 - **Card:** one shared card per page, fixed to the viewport. It is 168–260px wide, with a `lab-stock` ground, a 1px `lamp-off` border, 7px 10px 8px padding and 12px text with tabular figures.
 - **Line order:**
   1. The context line: 11px `lab-mute`, one line, cut with an ellipsis. For a game: "Oct 28 vs SA · start · close game" ("bench" when he did not start).
-  2. The key number: 20px, weight 800, width 85%. Next to it, an 11px `lab-mute` label ("of competitive minutes", "value · dud", "± 3.1 a game").
+  2. The key number: 20px, weight 800, width 85%. Next to it, an 11px `lab-mute` label ("of competitive minutes", "level · usage 22%", "± 3.1 a game").
   3. Up to 3 rows below a 1px `lab-rule`: a `lab-mute` name at the left and the value at the right, with a 14px gap.
-- **Rows:** minutes: Competitive, Total. Value: PTS · REB · AST, 3PM · STL · BLK, 3-game avg. Category: Middle half, Low to high, Projection. Luck: Actual, Expected, his chances.
+- **Rows:** minutes: Competitive, Total. Value: Value · normal shooting, PTS · 3PM, Normal PTS · 3PM. Category: Middle half, Low to high, Projection. Luck: Actual, Expected, his chances.
 - **Number formats:** minutes "31.4 min" (1 decimal). Value with a sign and 2 decimals ("+1.23", "−0.94", with a true minus sign). Usage "22.0%". Percentile as an ordinal ("62nd"). A missing value is "–". An average that needs more games is "needs 3 games".
 - **Edge flip:** the card goes 12px right of the mark, centered on it in height. If it does not fit, it goes 12px left. If neither side fits, it goes 12px above, centered, else 12px below. The card stays 8px inside the viewport. It never covers the mark.
 - **Crosshair:** on a trend chart, a 1px `lamp-off` vertical line runs through the game column for the full plot height while the card shows. The category chart and the Luck chart have no crosshair.
@@ -271,7 +275,7 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 | --- | --- | --- | --- |
 | Tick labels, end labels of secondary marks and reference lines, band label, dates, weights, expected values | 10.5px | 400 | `lab-mute` |
 | The hero end label ("3-game 31.4"), category names, per-game values | 11px | 700 | `lab-ink` |
-| Range exit label | 11px | 800 | `lab-red` |
+| "hot" and "cold" on a tier bar | 11px | 800 | `lab-hot` or `lab-cold` |
 | The percent on the fill of a glass | 11px | 800 | `lab-stock` |
 | The difference and the percentile of a Luck row, from 1 SD | 11px | 800 | `lab-hot` or `lab-cold` |
 | State line under the chart | 11px | 400, lead words 800 in `lab-ink` | `lab-mute` |
@@ -281,11 +285,11 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 - **3 or 4 games:** the band shows. No range exit and no signal shows. The state line reads "**Too few games for a flag:** <n> of 5." and gives the width of the range.
 - **One hero point:** the chart draws the hero dot only, with no line.
 - **Under 5 games on the category chart:** no box and no SD. Each game is a small dot. The state line reads "**Too few games for a box:** <n> of 5. Each small dot is a game."
-- **Under 5 games on the value chart:** the state line adds "One game moves a rate <n> points."
+- **Value chart:** under 5 games, the head reads "Last 5: needs 5 games". Under 10, the line above the chart reads "**Too few games to compare:** <n> of 10."
 - **No data for a chart:** a dashed 1.5px `lamp-off` box with centered `lab-mute` text that says what is missing, for example "No projection: no category ranks."
 
 #### Named Rules
-**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight, or `lab-red` and `lab-ink` for the dud and spike triangles. The Luck chart has no `mark` hero. Its dots and zones follow "The Hot and Cold Rule", with gray within 1 SD.
+**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight. The Value chart and the Luck chart have no `mark` hero. Their marks follow "The Hot and Cold Rule". In the Luck chart, gray is within 1 SD.
 
 **The Ink Only Rule.** A chart has no gridlines, no frames and no legends. Each mark in it is data, a reference line, or a direct label.
 

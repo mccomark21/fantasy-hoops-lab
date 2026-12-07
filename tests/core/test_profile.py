@@ -191,11 +191,13 @@ def test_on_close_the_focus_goes_to_the_name_that_a_page_script_drew_again(modal
 def test_a_tap_on_another_chart_target_hides_the_crosshair_of_the_last_one(modal_site):
     """#208 review nit: bindTip() stops a tap, so the tap rule did not hide the crosshair of the last game column."""
     from fantasyhoops.players import page
-    from tests.players.test_page import CATS, CFG, quadrant_records
+    from tests.players.test_page import CATS, CFG, VALUE_META, quadrant_records
 
     found = quadrant_records()
     found[0]["cats"] = CATS
-    pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 4}), records=found)
+    pg = modal_site.open(
+        "players", page.render(CFG, {"rostered": 1, "free_agents": 4}), records=found, value_meta=VALUE_META
+    )
     pg.locator("#pc-name").wait_for()
     cross = pg.locator("#pc-q-value .lab-c-cross")
     tap = {"pointerType": "touch", "bubbles": True, "isPrimary": True}
