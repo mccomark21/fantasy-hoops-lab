@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.0](https://github.com/mccomark21/fantasy-hoops-lab/compare/v0.2.0...v0.3.0) (2026-12-07)
+
+
+### Features
+
+* **fetch:** save the time of each personal foul ([#284](https://github.com/mccomark21/fantasy-hoops-lab/issues/284)) ([c10d26f](https://github.com/mccomark21/fantasy-hoops-lab/commit/c10d26f056dbaf64eff1265f6aa22f69ba8bbb2e))
+* **players:** combine Categories and Luck in one panel ([#288](https://github.com/mccomark21/fantasy-hoops-lab/issues/288)) ([fbf35bc](https://github.com/mccomark21/fantasy-hoops-lab/commit/fbf35bc3ae87c0395b2fd93a0f2c65dc03ef57f0))
+* **players:** show rotation lanes in the Role panel ([#287](https://github.com/mccomark21/fantasy-hoops-lab/issues/287)) ([d46b34b](https://github.com/mccomark21/fantasy-hoops-lab/commit/d46b34b7338e2fe762fb47d9b1772dd22e8a0399))
+* **players:** show tier bars with hot and cold shooting in the Value panel ([#286](https://github.com/mccomark21/fantasy-hoops-lab/issues/286)) ([0eda9d6](https://github.com/mccomark21/fantasy-hoops-lab/commit/0eda9d6fbe79ef47b9ea63fb9b228840d0b81bed))
+* **players:** use red for hot and blue for cold in the Luck panel ([#283](https://github.com/mccomark21/fantasy-hoops-lab/issues/283)) ([b686cf6](https://github.com/mccomark21/fantasy-hoops-lab/commit/b686cf6fc847584860e2d7d569ac7ea79b55bc0d))
+* **rotation:** count a close only when he plays half of the last 5 minutes ([#282](https://github.com/mccomark21/fantasy-hoops-lab/issues/282)) ([0e982e0](https://github.com/mccomark21/fantasy-hoops-lab/commit/0e982e0d9d4433559862fd73016e7dd80ad67485))
+
+
+### Documentation
+
+* **wiki:** correct a lesson of the player card redesign ([6fa6092](https://github.com/mccomark21/fantasy-hoops-lab/commit/6fa6092e062b008b9efc0d237bbd21fd32e91359))
+* **wiki:** record the fix of the plan tests ([f76f8fc](https://github.com/mccomark21/fantasy-hoops-lab/commit/f76f8fcba2b6c4d367b125367637befccb8e37aa))
+* **wiki:** record the merge of the Categories and Luck panel ([3219e25](https://github.com/mccomark21/fantasy-hoops-lab/commit/3219e25b95565526a96090e39897ce8102d5a8e2))
+* **wiki:** record the player card redesign of 2026-12-06 ([12a0cca](https://github.com/mccomark21/fantasy-hoops-lab/commit/12a0cca6f21d2d268ffe252ca2c3663fa5315004))
+* **wiki:** record the projections and risk file of 2026-12-07 ([499536c](https://github.com/mccomark21/fantasy-hoops-lab/commit/499536c9eaee14963794c61e5c0139cc05cb80ed))
+
 ## [0.2.0](https://github.com/mccomark21/fantasy-hoops-lab/compare/v0.1.1...v0.2.0) (2026-12-07)
 
 
