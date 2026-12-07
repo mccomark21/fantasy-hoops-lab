@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/mccomark21/fantasy-hoops-lab/compare/v0.1.1...v0.2.0) (2026-12-07)
+
+
+### Features
+
+* **players:** show minutes glasses, box plots and luck on the player card ([#275](https://github.com/mccomark21/fantasy-hoops-lab/issues/275)) ([4f7194d](https://github.com/mccomark21/fantasy-hoops-lab/commit/4f7194d76b2fc2ff1fde58edb746e186957fb79e)), closes [#274](https://github.com/mccomark21/fantasy-hoops-lab/issues/274)
+
+
+### Documentation
+
+* add an animated ASCII Jordan dunk to the README ([#272](https://github.com/mccomark21/fantasy-hoops-lab/issues/272)) ([eea0402](https://github.com/mccomark21/fantasy-hoops-lab/commit/eea04026d07b50cc63d0d37019b56f903cd3d435))
+
 ## [0.1.1](https://github.com/mccomark21/fantasy-hoops-lab/compare/v0.1.0...v0.1.1) (2026-12-01)
 
 
