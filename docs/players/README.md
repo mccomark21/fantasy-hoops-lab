@@ -41,7 +41,7 @@ The Value quadrant (#189, `players/value.py`) shows the value of each ESPN game 
 - **Dud:** a game below 0. **Spike:** a game at the top-30 level or more. The top-30 level is the Val of the player at rank 30 by Val on the page. Duds are red down triangles, spikes are up triangles.
 - **Hero line:** the 3-game average. **Band:** the normal range, the mean of his games ± 2 × SD ÷ √3. The SD mixes his own spread with the league spread, which counts as 4 games. A band needs 3 games, and a range exit ("▲ out" or "▼ out") needs 5. These values are in `[players.value]` of `config.toml` (agent defaults, not yet approved by the owner).
 - The quadrant head gives the dud rate and the spike rate, for example "Duds 2 of 5 (40%)". Under 5 games, the state line adds "One game moves a rate <n> points."
-- **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is an alert.
+- **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is a warning. Its chip is neutral, not red (#279). The ▼ and the text show the warning.
 - A run with no Val has no value chart. A player with no game in the box scores has none either.
 
 ## The Luck quadrant
@@ -51,8 +51,8 @@ The Luck quadrant (#274, `core/card_luck.py`) answers one question: does the pla
 - **Verdict:** "As expected" when the overall luck is less than 1 from 0. From 1, "Slightly overperforming" or "Slightly underperforming". From 2, the verdict has no "Slightly".
 - **Percentile and rank:** his place among all players with an overall luck. 99th is the luckiest and 1st is the unluckiest. The rank counts from the nearer end, for example "2nd unluckiest of 366 players".
 - **Row:** one for each category. The dot is the luck z. The center line is the expected value. The columns show the actual, the expected and the difference per game, and the percentile of the z in that category.
-- **Zones:** the zones change at 1, 2 and 2.5 SD from expected (`ZONES`). They do not overlap. The middle is gray. The outer zones are red for bad luck and green for good luck.
-- **Color:** a dot is gray when its z is less than 1 from 0. From 1, it is red or green.
+- **Zones:** the zones change at 1, 2 and 2.5 SD from expected (`ZONES`). They do not overlap. The middle is gray. The outer zones are red (`lab-hot`) for actual above expected and blue (`lab-cold`) for actual below expected (#279). The labels are "running hot" and "running cold".
+- **Color:** a dot is gray when its z is less than 1 from 0. From 1, it is red (hot) or blue (cold).
 - A category that is not ready has no dot. Its row shows the chances that he has and the chances that it needs.
 - A real change of skill also moves the luck. Results spread wider than chance alone.
 - With no `data/nba_stats.csv`, no player has luck. A stats file that the module cannot read prints a warning, and no player has luck.

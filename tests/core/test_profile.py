@@ -146,6 +146,19 @@ def test_the_modal_shows_the_header_and_no_signals_text_and_at_most_3_signal_chi
     assert "not in the player file" in pg.locator("#lab-pm-card").inner_text()
 
 
+def test_the_consistency_warning_chip_is_neutral_and_the_other_alerts_stay_red(modal_site):
+    record = {"slug": "ace-bailey", "name": "Ace Bailey", "team": "UTAH", "pos": "SF", "owner": None, "mine": False}
+    record |= {"val": 0.52, "games": 10}
+    texts = {"Consistency": "Duds: 4 of 10 games", "Minutes": "Below his range"}
+    record["signals"] = [{"kind": k, "quadrant": "value", "up": False, "text": t} for k, t in texts.items()]
+    pg = modal_site.open("roster", page(), records=[record], hash="#player=ace-bailey")
+    pg.locator("#lab-pm-name").wait_for()
+    chips = pg.locator("#lab-pmodal .lc-sig-k")
+    assert chips.all_inner_texts() == ["Consistency ▼", "Minutes ▼"]
+    assert [c.get_attribute("class") for c in chips.all()] == ["lc-sig-k", "lc-sig-k alert"]
+    assert pg.locator("#lab-pmodal .lc-t").first.inner_text() == "Duds: 4 of 10 games"
+
+
 def test_below_800px_the_modal_is_a_full_screen_sheet_with_stacked_quadrants(modal_site):
     modal_site.page.set_viewport_size({"width": 390, "height": 844})
     pg = modal_site.open("roster", page(), hash="#player=ace-bailey")

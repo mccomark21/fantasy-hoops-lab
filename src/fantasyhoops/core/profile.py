@@ -207,10 +207,12 @@ CARD_SCRIPT = r"""window.LabCard = (() => {
     }
     return loading;
   };
+  // A red chip is an alert. The Consistency chip is never red (#279): ▼ and its text give the warning.
+  const alert = x => !x.up && x.kind !== "Consistency";
   const signals = p => {
     const s = (p.signals || []).slice(0, MAX);
     if (!s.length) return '<li class="lc-none"><b>__NO_SIGNALS__</b></li>';
-    return s.map(x => `<li><a href="#" data-q="${esc(x.quadrant)}"><span class="lc-sig-k${x.up ? "" : " alert"}">`
+    return s.map(x => `<li><a href="#" data-q="${esc(x.quadrant)}"><span class="lc-sig-k${alert(x) ? " alert" : ""}">`
       + `${esc(x.kind)} ${x.up ? "▲" : "▼"}</span><span class="lc-t">${esc(x.text)}</span></a></li>`).join("");
   };
   const methods = (d, p) => {

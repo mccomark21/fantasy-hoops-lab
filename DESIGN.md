@@ -13,6 +13,8 @@ colors:
   lab-red: "#c8102e"
   lab-on-red: "#ffffff"
   lab-green: "#17743a"
+  lab-hot: "#cc1f2d"
+  lab-cold: "#1273c4"
   mark: "#1d4f91"
   zebra: "#eff3f8"
   qcol: "#e0e8f4"
@@ -114,6 +116,8 @@ Each page reads like the back of a basketball card: white coated stock, royal-bl
 | `lab-red` | `#c8102e` | `#ff7d8d` | Alerts: warnings, injury status, back-to-back marks, the current-page marker, a deficit in the matchup table. |
 | `lab-on-red` | `#ffffff` | `#0e1a2e` | Text on `lab-red`. |
 | `lab-green` | `#17743a` | `#6fd08c` | A lead in the matchup table of the adds page (#144). |
+| `lab-hot` | `#cc1f2d` | `#ee5a5f` | Running hot: actual above expected, on the player card (#279). |
+| `lab-cold` | `#1273c4` | `#3d93e6` | Running cold: actual below expected, on the player card (#279). |
 | `mark` | `#1d4f91` | `#8fb3ff` | Heading rules, the page title, links, and the selected or sorted state. |
 | `zebra` | `#eff3f8` | `#142540` | Every second table row. |
 | `qcol` / `qcol-z` | `#e0e8f4` / `#dae3f1` | `#1c3254` / `#223a60` | A shaded cell: a quality day or a started game on the Roster page. `-z` is the shade on a zebra row. |
@@ -131,6 +135,10 @@ All small text is at least 4.5:1 in both themes. The back-to-back mark is `lab-r
 **The Red Is Alert Rule.** `lab-red` marks only something that needs attention. It is never a decoration. A category that you trail in the matchup needs attention, so its margin is `lab-red`.
 
 **The Green Is Lead Rule.** `lab-green` marks only a category that you lead in the matchup table. It is text only. On `zebra`, it is 5.2:1 in light and 8.1:1 in dark.
+
+**The Hot and Cold Rule.** On the player card, `lab-hot` (red) marks actual above expected. `lab-cold` (blue) marks actual below expected. Gray marks a result near expected. A word, a sign or a position also shows the direction. Do not use `lab-red` or `lab-green` for hot and cold.
+
+**The Neutral Consistency Rule.** The warning form of the Consistency chip is neutral, not red. Its ▼ and its text show the warning (#279).
 
 ## Typography
 
@@ -226,8 +234,8 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 | Box and whiskers | an 18px box, 1.25px strokes | `lamp-off`, `qcol` |
 | Median | 2px stroke, the height of the box | `lab-ink` |
 | Outlier game | 2.5px radius | `lamp-off` |
-| Luck zones | 1 to 2 SD: 10% opacity. 2 to 2.5 SD: 21%. More: 34%. A 1px gap between zones. Within 1 SD: solid. | `lab-red`, `lab-green`, `lab-rule` |
-| Luck dot and stem | 6px radius with a 2px `lab-stock` ring. 3px stem from the expected line. | `lab-red`, `lab-green`, `lab-mute` |
+| Luck zones | 1 to 2 SD: 10% opacity. 2 to 2.5 SD: 21%. More: 34%. A 1px gap between zones. Within 1 SD: solid. | `lab-hot`, `lab-cold`, `lab-rule` |
+| Luck dot and stem | 6px radius with a 2px `lab-stock` ring. 3px stem from the expected line. | `lab-hot`, `lab-cold`, `lab-mute` |
 
 - **Normal-range band:** the band has the label "normal range <low>–<high>" inside it.
 - **Reference lines:** each line has its name as an end label at the right.
@@ -235,7 +243,7 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 - **Range exit:** when the hero point leaves the band, the label "▲ out" or "▼ out" marks it.
 - **Glasses:** one for each of the last 10 games. The percent sits in the solid fill, below its surface. In a low fill, it sits above the level.
 - **Category box plots:** one row per category, 38px high. The row shows the category name and its punt weight (×0.70) at the left, then the box plot. The average, the SD and the percentile show at the right.
-- **Luck rows:** one row per category, 31px high. The labels "◀ bad luck" and "good luck ▶" name the two sides, so color is not the only sign.
+- **Luck rows:** one row per category, 31px high. The labels "◀ running cold" and "running hot ▶" name the two sides, so color is not the only sign.
 
 #### Label placement
 The chart keeps a box around each mark, line and placed label. A new label goes only where its box touches none of them. The plot edges stop a label 2px inside the plot, so no label touches the tick labels, the dates or the end labels.
@@ -265,7 +273,7 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 | The hero end label ("3-game 31.4"), category names, per-game values | 11px | 700 | `lab-ink` |
 | Range exit label | 11px | 800 | `lab-red` |
 | The percent on the fill of a glass | 11px | 800 | `lab-stock` |
-| The difference and the percentile of a Luck row, from 1 SD | 11px | 800 | `lab-red` or `lab-green` |
+| The difference and the percentile of a Luck row, from 1 SD | 11px | 800 | `lab-hot` or `lab-cold` |
 | State line under the chart | 11px | 400, lead words 800 in `lab-ink` | `lab-mute` |
 
 #### Thin data
@@ -277,7 +285,7 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 - **No data for a chart:** a dashed 1.5px `lamp-off` box with centered `lab-mute` text that says what is missing, for example "No projection: no category ranks."
 
 #### Named Rules
-**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight, or `lab-red` and `lab-ink` for the dud and spike triangles. The Luck chart is the exception: its dots and zones use `lab-red` for bad luck, `lab-green` for good luck and gray within 1 SD.
+**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight, or `lab-red` and `lab-ink` for the dud and spike triangles. The Luck chart has no `mark` hero. Its dots and zones follow "The Hot and Cold Rule", with gray within 1 SD.
 
 **The Ink Only Rule.** A chart has no gridlines, no frames and no legends. Each mark in it is data, a reference line, or a direct label.
 
