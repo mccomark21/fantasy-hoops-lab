@@ -155,6 +155,7 @@ def test_the_page_is_the_html_before_the_page_shell():
     #211 added a second @font-face for the Latin Extended letters, so the test removes it too.
     #222 ranks the Roster page by Val, so the caption says "rank order" in place of "custom-rank order".
     The fix of 2026-11-30 added the .lab-scroll rules to the shared table style, so the test removes them too.
+    #279 added the lab-hot and lab-cold tokens, so the test removes them too.
     """
     meta = "\n" + publish.page_meta("roster", "Roster · Fantasy Hoops Lab")  # #166 added the icon and preview tags
     before = (Path(__file__).parent / "fixtures" / "home_before_132.html").read_text(encoding="utf-8")
@@ -164,6 +165,7 @@ def test_the_page_is_the_html_before_the_page_shell():
     now = now.replace(profile.modal(chart_css=False) + "\n", "").replace(chart.CHART_STYLE + "\n", "")
     now = re.sub(r"@font-face \{[^}]*archivo-latin-ext[^}]*\}\n", "", now)
     now = re.sub(r"/\* A lab-t table with a varied column count.*?min-width: 120px; \}\n", "", now, flags=re.S)
+    now = re.sub(r"--lab-(hot|cold): #[0-9a-f]{6}; ", "", now)
     assert menu.sub("", now) == menu.sub("", before)
     assert publish.site_menu("roster", 14) in page()
 

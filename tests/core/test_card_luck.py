@@ -1,6 +1,6 @@
 import pytest
 
-from fantasyhoops.core import card_luck, chart, profile
+from fantasyhoops.core import card_luck, chart, profile, tokens
 from fantasyhoops.players import page
 
 CFG = {"league": {"teams": 14}}
@@ -48,7 +48,7 @@ def test_the_chart_shows_the_verdict_the_percentile_and_the_rank(modal_site):
     pg = open_card(modal_site, UNLUCKY)
     q = pg.locator("#pc-q-luck")
     assert q.locator(".lc-verdict b").inner_text() == "Underperforming"
-    assert q.locator(".lc-verdict b").get_attribute("class") == "bad"
+    assert q.locator(".lc-verdict b").get_attribute("class") == "cold"
     text = q.locator(".lc-verdict span").inner_text()
     assert text == "1st percentile · 2nd unluckiest of 366 players from 5 of 6 categories"
     assert "Overall luck −3.11." in q.locator(".lab-c-state").inner_text()
@@ -73,22 +73,56 @@ def test_the_zones_do_not_overlap_and_the_color_starts_at_1_sd(modal_site):
     )
     zones.sort()
     assert [z[2] for z in zones] == [
-        "lab-c-bad lab-c-far",
-        "lab-c-bad lab-c-two",
-        "lab-c-bad lab-c-one",
+        "lab-c-cold lab-c-far",
+        "lab-c-cold lab-c-two",
+        "lab-c-cold lab-c-one",
         "lab-c-even",
-        "lab-c-good lab-c-one",
-        "lab-c-good lab-c-two",
-        "lab-c-good lab-c-far",
+        "lab-c-hot lab-c-one",
+        "lab-c-hot lab-c-two",
+        "lab-c-hot lab-c-far",
     ]
     for left, right in zip(zones, zones[1:]):
         assert left[0] + left[1] < right[0]
     dots = pg.eval_on_selector_all(
         "#pc-q-luck svg circle", "ns => ns.map(n => [n.getAttribute('class').split(' ')[0], +n.getAttribute('cx')])"
     )
-    assert [d[0] for d in dots] == ["lab-c-bad", "lab-c-near", "lab-c-bad", "lab-c-good", "lab-c-good"]
+    assert [d[0] for d in dots] == ["lab-c-cold", "lab-c-near", "lab-c-cold", "lab-c-hot", "lab-c-hot"]
     assert dots[2][1] == card_luck.GEOMETRY["L"]  # a z beyond the scale sits at its end
     assert "12 of 20 chances" in pg.locator("#pc-q-luck svg").text_content()  # STL is not ready
+
+
+def rgb(color):
+    """The computed CSS text of a color "#rrggbb"."""
+    return f"rgb({', '.join(str(int(color[i : i + 2], 16)) for i in (1, 3, 5))})"
+
+
+@pytest.mark.parametrize("theme, colors", [("light", tokens.LIGHT), ("dark", tokens.DARK)])
+def test_hot_is_red_and_cold_is_blue_in_both_themes(modal_site, theme, colors):
+    hot, cold = rgb(colors["lab-hot"]), rgb(colors["lab-cold"])
+    read = "(ns, name) => [...new Set(ns.map(n => getComputedStyle(n)[name]))]"
+    for luck, verdict in ((UNLUCKY, cold), ({**UNLUCKY, "z": 3.11, "verdict": "Overperforming"}, hot)):
+        pg = open_card(modal_site, luck)
+        pg.evaluate("t => { document.documentElement.dataset.theme = t; }", theme)
+        expected = {".lc-verdict b": ("color", verdict)}
+        for side, color in (("hot", hot), ("cold", cold)):
+            for mark in (f"rect.lab-c-{side}", f"circle.lab-c-{side}", f"text.lab-c-{side}-text"):
+                expected[mark] = ("fill", color)
+            expected[f"line.lab-c-{side}-line"] = ("stroke", color)
+        for mark, (name, color) in expected.items():
+            assert pg.eval_on_selector_all(f"#pc-q-luck {mark}", read, name) == [color], mark
+
+
+@pytest.mark.parametrize("colors", [tokens.LIGHT, tokens.DARK])
+def test_the_hot_and_cold_text_has_4_5_to_1(colors):
+    assert all(tokens.contrast(colors[name], colors["lab-stock"]) >= 4.5 for name in ("lab-hot", "lab-cold"))
+
+
+def test_the_labels_say_running_cold_and_running_hot_and_the_head_says_season(modal_site):
+    pg = open_card(modal_site, UNLUCKY)
+    svg = pg.locator("#pc-q-luck svg")
+    assert svg.locator("text.lab-c-cold-text").first.text_content() == "◀ running cold"
+    assert svg.locator("text.lab-c-hot-text").first.text_content() == "running hot ▶"
+    assert pg.locator("#pc-q-luck h3 .lc-lab").last.inner_text() == "season · actual vs expected, per game"
 
 
 def test_a_row_shows_the_tooltip_card(modal_site):

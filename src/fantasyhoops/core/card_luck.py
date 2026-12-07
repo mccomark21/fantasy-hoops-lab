@@ -2,10 +2,11 @@
 
 SCRIPT sets LabCard.fill.luck (core/profile.py). It draws the "luck" field of a player (players/luck.py card_record()):
 - The verdict line: "Overperforming", "Underperforming" (each also with "Slightly") or "As expected", then the luck
-  percentile and the rank among all players with a luck. lab-green is good luck, lab-red is bad luck.
+  percentile and the rank among all players with a luck. lab-hot (red) is actual above expected.
+  lab-cold (blue) is actual below expected.
 - One row for each category. The dot is the luck z. The center line is the expected value. The
   zones do not overlap. They step at 1, 2 and 2.5 SD (players/luck.py ZONES): gray,
-  then darker red or green. A z beyond the scale sits at the end of the scale.
+  then darker red (hot, right) or blue (cold, left). A z beyond the scale sits at the end of the scale.
 - The columns at the right: the actual, the expected and the difference, a game, and the luck percentile.
 A category that is not ready has no dot.
 A row is a tab stop. LabCard.bindTip() shows its tooltip card.
@@ -24,8 +25,8 @@ STYLE = """/* The Luck quadrant: the verdict line and the state line. */
   color: var(--lab-mute); font-size: 12px; }
 .lab-card .lc-luck .lc-verdict b { color: var(--lab-ink); font-weight: 900; font-stretch: 75%; font-size: 20px;
   line-height: 1; }
-.lab-card .lc-luck .lc-verdict b.good { color: var(--lab-green); }
-.lab-card .lc-luck .lc-verdict b.bad { color: var(--lab-red); }
+.lab-card .lc-luck .lc-verdict b.hot { color: var(--lab-hot); }
+.lab-card .lc-luck .lc-verdict b.cold { color: var(--lab-cold); }
 .lab-card .lc-luck .lc-verdict strong { color: var(--lab-ink); font-weight: 800; }
 .lab-card .lc-luck .lab-c-state { margin: 2px 0 0; }"""
 
@@ -62,20 +63,20 @@ _SCRIPT = r"""(() => {
       return;
     }
     const h3 = body.previousElementSibling;
-    if (h3) h3.insertAdjacentHTML("beforeend", '<span class="lc-lab">actual vs expected, per game</span>');
+    if (h3) h3.insertAdjacentHTML("beforeend", '<span class="lc-lab">season · actual vs expected, per game</span>');
     const { W, ROW, T, L, R, Z } = G, H = T + ROW * k.rows.length, end = W - R;
     const x = z => L + (end - L) * (Math.max(-Z, Math.min(Z, z)) + Z) / (2 * Z);
     const COLS = [[end + 50, "actual"], [end + 102, "expected"], [end + 150, "diff"], [W, "pct"]];
-    // Good luck is green and bad luck is red, from 1 SD. A zone starts at one step and ends at the next, with a 1px gap.
-    const side = z => Math.abs(z) < m.zones[0] ? "near" : z > 0 ? "good" : "bad";
+    // Hot is red and cold is blue, from 1 SD. A zone starts at one step and ends at the next, with a 1px gap.
+    const side = z => Math.abs(z) < m.zones[0] ? "near" : z > 0 ? "hot" : "cold";
     const zone = (a, b, cls) => `<rect class="${cls}" x="${n2(x(a) + 0.5)}" y="${T}" width="${n2(x(b) - x(a) - 1)}" height="${H - T}"/>`;
     const steps = [...m.zones, Z], TIER = ["", "one", "two", "far"];
     let s = zone(-steps[0], steps[0], "lab-c-even");
     for (let i = 1; i < steps.length; i++) {
-      s += zone(-steps[i], -steps[i - 1], `lab-c-bad lab-c-${TIER[i]}`) + zone(steps[i - 1], steps[i], `lab-c-good lab-c-${TIER[i]}`);
+      s += zone(-steps[i], -steps[i - 1], `lab-c-cold lab-c-${TIER[i]}`) + zone(steps[i - 1], steps[i], `lab-c-hot lab-c-${TIER[i]}`);
     }
     s += `<line class="lab-c-rim" x1="${n2(x(0))}" y1="${T}" x2="${n2(x(0))}" y2="${H}"/>`;
-    s += text(L, 10, "◀ bad luck", "bad-text") + text(end, 10, "good luck ▶", "good-text", "end");
+    s += text(L, 10, "◀ running cold", "cold-text") + text(end, 10, "running hot ▶", "hot-text", "end");
     s += text(x(0), T - 7, "expected", "tick", "middle");
     s += m.zones.map(z => text(x(-z), T - 7, `−${z}`, "tick", "middle") + text(x(z), T - 7, `+${z}`, "tick", "middle")).join("");
     s += COLS.map(([cx, t]) => text(cx, T - 7, t, "tick", "end")).join("");

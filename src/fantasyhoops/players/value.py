@@ -345,7 +345,7 @@ def attach(records, games, overrides, scale, replacement, cfg):
 def consistency_signal(record):
     """The Consistency signal of a record with a "value" block, or None.
 
-    From the consistency_min games of the block: the duds (an alert) when they are rate_flag of the games or more,
+    From the consistency_min games of the block: the duds (a warning) when they are rate_flag of the games or more,
     else the spikes.
     """
     from fantasyhoops.players.data import Signal
