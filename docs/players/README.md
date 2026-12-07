@@ -117,7 +117,7 @@ The Role quadrant (top left) shows when the player is on the floor (#187, #280).
 - **Faint bar:** garbage time, as the glossary defines it. The note below the chart explains the bar. The chart has no label for it.
 - **Fouls:** each small number is a personal foul, over its time. Numbers 5 and 6 are bold. Two near numbers move apart. The note says which games have foul data. `data/rotation_fouls.csv` gives the fouls (`core/rotation.py` `player_fouls()`).
 - **Few games:** the chart has one row for each game. Under 5 games, the note says "Few games" and gives the number of games.
-- **Tooltip card** (`LabCard.bindTip()`): the date, the opponent, a start or the bench, a close game, the minutes, the minutes of each quarter and the garbage time. The last row is his fouls. With no foul data, it is his minutes in the last 5 minutes.
+- **Tooltip card** (`LabCard.bindTip()`): the date, the opponent, a start or the bench, a close game, the minutes, the minutes of each quarter and the garbage time. An OT game also has the OT minutes. The last row is his fouls. With no foul data, it is his minutes in the last 5 minutes.
 - **Phone:** a panel less than 500 px wide gets its own drawing at its real width, so the text keeps its size.
 - **Minutes signal:** the header shows it when the last 3-game average of his minutes is outside the normal range. It is up above the range and a warning below it. It needs 5 games. The chart does not draw the range.
 - **Normal range:** the season mean ± 2 × spread / √3. The spread mixes his own spread with the league spread, which counts as 4 games. The league spread pools the minutes of each logged player with 2 or more games.

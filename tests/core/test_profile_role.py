@@ -239,12 +239,12 @@ def test_the_players_page_draws_the_role_quadrant_with_its_tooltip(modal_site):
     pg.evaluate("location.hash = 'no-games'")
     pg.locator("#pc-q-role .lab-c-empty").wait_for()
     assert "No games in the rotation log" in pg.locator("#pc-q-role").inner_text()
-    # An overtime game: the tooltip card has room for the 5 numbers.
+    # An overtime game: the second row adds the OT minutes.
     pg.evaluate("location.hash = 'ot-guy'")
     pg.locator("#pc-q-role svg.lab-chart").wait_for()
     pg.locator("#pc-q-role .lab-c-hit").nth(1).hover()
-    assert tip.locator(".lab-tt-rows dd").first.inner_text() == "12.0 · 0.0 · 0.0 · 8.0 · 10.0"
-    assert tip.evaluate("t => t.scrollWidth <= t.clientWidth")
+    assert tip.locator(".lab-tt-rows dt").nth(1).inner_text() == "OT · garbage time"
+    assert tip.locator(".lab-tt-rows dd").all_inner_texts()[:2] == ["12.0 · 0.0 · 0.0 · 8.0", "10.0 · 0.0 min"]
 
 
 def test_the_lanes_fit_the_window_and_a_phone_gets_its_own_drawing(modal_site):

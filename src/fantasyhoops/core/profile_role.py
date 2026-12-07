@@ -121,8 +121,8 @@ SCRIPT = r"""(() => {
       if (g.close) out += text(cClose, cy + 4, g.closed ? "closed" : `${inBox.toFixed(1)} of ${role.late} min`, g.closed ? "lab-c-label" : "lab-c-tick");
       const ot = g.end > REG;
       const spec = { ctx: ctx(g), value: g.min.toFixed(1), label: "min", rows: [
-        [ot ? "Q1 to Q4 · OT" : "Q1 · Q2 · Q3 · Q4", (ot ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]).map(q => minutes(bs, b => b[2] === q).toFixed(1)).join(" · ")],
-        ["Garbage time", `${minutes(bs, b => b[3]).toFixed(1)} min`],
+        ["Q1 · Q2 · Q3 · Q4", [0, 1, 2, 3].map(q => minutes(bs, b => b[2] === q).toFixed(1)).join(" · ")],
+        [ot ? "OT · garbage time" : "Garbage time", (ot ? `${minutes(bs, b => b[2] === 4).toFixed(1)} · ` : "") + `${minutes(bs, b => b[3]).toFixed(1)} min`],
         g.fouls ? ["Fouls", String(g.fouls.length)] : [`Last ${role.late} minutes`, `${inBox.toFixed(1)} min`]] };
       return { y: cy - ROW / 2, left: x(0), right: x(g.end), top: cy - 8, bottom: cy + 8, spec };
     });
