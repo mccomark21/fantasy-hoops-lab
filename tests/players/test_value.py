@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from fantasyhoops.core.common import load_config
-from fantasyhoops.players import value
+from fantasyhoops.players import categories, value
 from fantasyhoops.players.data import Signal
 
 LINE = {"pts": 12, "reb": 5, "ast": 3, "threes": 2, "stl": 0, "blk": 3}
@@ -123,3 +123,27 @@ def test_config_toml_holds_the_settings_of_the_value_quadrant():
     assert (s["heat_cut"], s["word_cut"], s["color_from"], s["color_full"]) == (1.0, 2.0, 0.5, 2.5)
     assert (s["flat_cut"], s["other_cut"], s["usage_cut"], s["cap"]) == (2, 1.0, 3, 9)
     assert (s["consistency_min_games"], s["rate_flag"], s["spike_rank"]) == (10, 0.4, 30)
+
+
+def test_a_row_with_0_minutes_is_not_a_game_played():
+    """#281: ESPN gives a 0-minute row to a player who was not on the floor. No number of the card counts it."""
+    row = {**box_rows().iloc[0].to_dict(), "player": "Ace Bailey", "player_id": "9", "played": "True", "min": 30}
+    days = [{**row, "game_id": str(i), "date": f"2026-11-{i + 1:02d}"} for i in range(11)]
+    zero = {**row, "game_id": "99", "date": "2026-11-20", "min": 0, **dict.fromkeys(value.BOX_COLUMNS.values(), 0)}
+    other = [{**r, "player": "Bo Two", "player_id": "8"} for r in days]
+    cfg = {**CFG, "players": {**CFG["players"], "value": {**value.settings(CFG), "tier_players": 1}}}
+
+    def block(rows):
+        records = [{"slug": "ace-bailey", "name": "Ace Bailey", "val": 1.0}]
+        found = value.box_games(pd.DataFrame(rows), {}, NO_OVERRIDES)
+        meta = value.attach(records, found, NO_OVERRIDES, SCALE, 0.0, cfg)
+        return records[0]["value"], meta["pool"]
+
+    with_zero = block([*days, zero, *other])
+    assert with_zero == block([*days, *other])  # the ranks, the last 5, the last 10, the duds and the pool
+    assert with_zero[0]["n"] == 11 and with_zero[0]["games"][-1]["d"] == "Nov 11"
+    assert block([*days[:9], zero, *other])[1] == 1  # 9 games and the 0-minute row: not in the 10-game pool
+    lines = categories.season_lines(pd.DataFrame([*days, zero]), NO_OVERRIDES, CATS)
+    assert lines.loc["ace bailey", "games"] == 11 and lines.loc["ace bailey", "pts"] == 1.0
+    blank = [{**days[0], "min": None}]
+    assert len(value.box_games(pd.DataFrame(blank), {}, NO_OVERRIDES)["ace bailey"]) == 1  # no minutes value: it counts

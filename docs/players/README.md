@@ -53,7 +53,8 @@ The Value quadrant (#189, #281, `players/value.py`, `players/tiers.py`, `core/ca
 - **Why:** his season (with the last 5) against his last 5. Minutes or usage points that change by less than 2 are "flat". Shooting is "hot" or "cold" when it moves the last 5 average by 1.0 or more. The other stats (REB, AST, STL and BLK a minute) are "up" or "down" from 1.0 of value.
 - **Few games:** with fewer than 5 games, the head says "needs 5 games". With fewer than 10, the Why line says "Too few games to compare", and there is no season rank.
 - **No baseline:** a player with no shots in the past season starts at the league rate, and the state line says so. With no `data/nba_stats.csv`, the bars are gray only, and the state line says "No shooting baseline".
-- **No usage:** a game with no usage rate (0 minutes) has no usage bar and the text "–".
+- **No usage:** a game with no usage rate has no usage bar and the text "–".
+- **0 minutes:** a box-score row with 0 minutes is not a game played. The Value quadrant, the Categories quadrant and the Consistency signal leave it out (`played_rows()` in `players/categories.py`, decision of 2026-12-06).
 - **Dud:** a game below 0. **Spike:** a game at the top-30 level or more. The top-30 level is the Val of the player at rank 30 by Val on the page. The chart does not mark them. The header signal uses them.
 - **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is a warning.
 - **Phone:** a panel less than 500 px wide gets its own drawing, so the chart text keeps its size.

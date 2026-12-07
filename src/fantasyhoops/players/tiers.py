@@ -216,8 +216,9 @@ def why(games, effect, scale, cfg, s):
         change = now - before
         other = "up" if change >= s["other_cut"] else "down" if change <= -s["other_cut"] else "flat"
     return {
-        "min": [None if m is None else round(m / len(part), 1) for m, part in zip(minutes, (games, last))],
-        "usg": [_round(_usage(games)), _round(_usage(last))],
+        # The browser rounds these numbers. 6 decimals remove only the float error, so no number rounds two times.
+        "min": [None if m is None else round(m / len(part), 6) for m, part in zip(minutes, (games, last))],
+        "usg": [_round(_usage(games), 6), _round(_usage(last), 6)],
         "shooting": heat(effect, s["heat_cut"]),
         "other": other,
     }
@@ -263,7 +264,7 @@ def tier_block(key, found, pool, base, scale, cfg, s):
         "normal": place(x5, pool.normal, key),
         "season": place(pool.actual.get(key), pool.actual, key),
         "heat": heat(effect, s["heat_cut"]),
-        "usual": _round(_usage(games)),
+        "usual": _round(_usage(games), 6),
         "why": why(games, effect, scale, cfg, s) if compare else None,
         "past": None if found.normal is None else key in base.past,
     }

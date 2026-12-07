@@ -21,7 +21,7 @@ from fantasyhoops.core.common import name_key
 from fantasyhoops.core.identity import yahoo_keys
 from fantasyhoops.core.rotation import close_games, read_log, read_scores
 from fantasyhoops.players import tiers
-from fantasyhoops.players.categories import BOX_COLUMNS
+from fantasyhoops.players.categories import BOX_COLUMNS, played_rows
 
 SECTION = "value"  # the settings of the quadrant: [players.value] in config.toml
 SHOT_COLUMNS = ("fgm", "fga", "fg3m", "fg3a", "ftm", "fta")
@@ -66,7 +66,7 @@ def _shots(row):
 
 
 def box_games(box, close, overrides, minutes=None):
-    """{Yahoo name key: [Game] by date} of the box-score rows of the games that a player played.
+    """{Yahoo name key: [Game] by date} of the box-score rows of categories.played_rows().
 
     box: data/box_scores.csv as a table. close: {game_id: True for a close game}. overrides: data/name_overrides.csv.
     minutes: {(game_id, player_id): the minutes of the rotation log}. A game with no entry has the box-score minutes.
@@ -76,9 +76,8 @@ def box_games(box, close, overrides, minutes=None):
         return {}
     to_yahoo = yahoo_keys(overrides)
     minutes = minutes or {}
-    played = box[box.played.astype(str) == "True"]
     out = {}
-    for _, rows in played.sort_values(["date", "game_id"]).groupby("player_id", sort=False):
+    for _, rows in played_rows(box).sort_values(["date", "game_id"]).groupby("player_id", sort=False):
         key = name_key(rows.iloc[-1].player)
         key = to_yahoo.get(key, key)
         games = [
