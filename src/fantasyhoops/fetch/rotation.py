@@ -4,11 +4,15 @@ A stint is the time from a check-in to the next check-out of one player in one p
 The log starts at the first regular-season game of espn_season in config.toml.
 A run reads only the games that are not in the log. Run it again after each game day.
 The run prints each player whose stints are more than minute_tolerance ([rotation] in config.toml) from his box-score minutes.
+It also prints each player whose foul rows do not match his box-score fouls.
 Output (the run adds rows):
   data/rotation_log.csv     - one row for each stint, with the score at the check-in and at the check-out
   data/rotation_scores.csv  - one row for each play that changes the score
   data/box_scores.csv       - one row for each player on the box score of each game, with his usage rate (usg)
-With --rebuild, the run reads each game in the log again and writes the 3 files again.
+  data/rotation_fouls.csv   - one row for each personal foul, with the time and the foul number of the player
+The fouls start with the games that the collector adds from #277 on. Older games get no foul rows.
+With --rebuild, the run reads each game in the log again and writes the files again.
+It writes the fouls again only for the games that have foul rows.
 With --box-scores, the run reads the logged games that are not in data/box_scores.csv and adds their box scores.
 The reader for other tools is fantasyhoops.core.rotation.
 """
@@ -21,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 from fantasyhoops.core.common import load_config
 from fantasyhoops.core.console import use_utf8_output
-from fantasyhoops.core.rotation import BOX_SCORES, LOG, SCORES, period_bounds
+from fantasyhoops.core.rotation import BOX_SCORES, FOULS, LOG, SCORES, period_bounds
 from fantasyhoops.fetch.espn import API, get_json, local_date
 
 LOG_COLUMNS = [
@@ -41,6 +45,7 @@ LOG_COLUMNS = [
     "out_opp_score",
 ]
 SCORE_COLUMNS = ["game_id", "sec", "home_score", "away_score"]
+FOUL_COLUMNS = ["game_id", "player_id", "player", "period", "clock", "sec", "foul"]
 # The box-score columns of ESPN -> the columns of data/box_scores.csv. ESPN gives "12-21" for made and attempted.
 BOX_STATS = {
     "MIN": ["min"],
@@ -76,6 +81,10 @@ FTA_WEIGHT = 0.44
 LINEUP = 5
 # A player on the bench can get these. They do not show that he is on the floor.
 BENCH_PLAYS = ("Technical", "Ejection")
+# ESPN calls a charge "Offensive Charge". Each other personal foul in the games of the #277 check has "Foul" in its type.
+FOUL_PLAYS = ("Foul", "Charge")
+# These play types can have "Foul" in their names, but they are not personal fouls.
+NOT_PERSONAL_FOULS = ("Technical", "Turnover", "Free Throw")
 
 
 def clock_seconds(text):
@@ -335,6 +344,52 @@ def game_stints(summary):
     return stints, scores, box
 
 
+def _is_personal_foul(play):
+    kind = play["type"]["text"]
+    return any(word in kind for word in FOUL_PLAYS) and not any(word in kind for word in NOT_PERSONAL_FOULS)
+
+
+def game_fouls(summary, box):
+    """The rows of data/rotation_fouls.csv for one game, in time order. box is the box_score() of the game.
+
+    foul is the running number of personal fouls of the player in the game: 1 for his first foul.
+    """
+    rows = []
+    for play in summary["plays"]:
+        if not _is_personal_foul(play):
+            continue
+        ids = _ids(play)
+        if "Double" not in play["type"]["text"]:
+            ids = ids[:1]  # only a double foul has two players who made a foul
+        period, clock = play["period"]["number"], play["clock"]["displayValue"]
+        start, length = period_bounds(period)
+        sec = round(start + length - clock_seconds(clock), 1)
+        for pid in ids:
+            if pid in box:
+                player = {"player_id": pid, "player": box[pid]["player"]}
+                rows.append(
+                    {"game_id": summary["header"]["id"], **player, "period": period, "clock": clock, "sec": sec}
+                )
+    rows.sort(key=lambda r: r["sec"])
+    count = defaultdict(int)
+    for row in rows:
+        count[row["player_id"]] += 1
+        row["foul"] = count[row["player_id"]]
+    return rows
+
+
+def foul_gaps(fouls, box):
+    """The players whose foul rows do not match the personal fouls on their box score."""
+    count = defaultdict(int)
+    for row in fouls:
+        count[row["player_id"]] += 1
+    return [
+        {"player": b["player"], "team": b["team"], "log_fouls": count[pid], "box_fouls": b["stats"].get("pf", 0)}
+        for pid, b in box.items()
+        if count[pid] != b["stats"].get("pf", 0)
+    ]
+
+
 def minute_gaps(stints, box, tolerance):
     """The players whose stints are more than tolerance minutes from their box-score minutes."""
     played = defaultdict(float)
@@ -378,11 +433,11 @@ def logged_games(log=LOG):
     return {r["game_id"] for r in rows}, max((r["date"] for r in rows), default=None)
 
 
-def box_games(box_scores=BOX_SCORES):
-    """The game IDs in data/box_scores.csv."""
-    if not box_scores.exists():
+def file_games(path):
+    """The game IDs in a data file. A missing file gives an empty set."""
+    if not path.exists():
         return set()
-    with open(box_scores, newline="", encoding="utf-8") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         return {r["game_id"] for r in csv.DictReader(f)}
 
 
@@ -396,27 +451,35 @@ def _append(path, columns, rows):
 
 
 def read_game(get, game_id):
-    """Download the ESPN game summary of one game. Gives (stints, scores, box), as game_stints() does."""
-    return game_stints(get(f"{API}/summary?event={game_id}"))
+    """Download the ESPN game summary of one game. Gives (stints, scores, box, fouls).
+
+    The first 3 are from game_stints(). fouls is from game_fouls().
+    """
+    summary = get(f"{API}/summary?event={game_id}")
+    stints, scores, box = game_stints(summary)
+    return stints, scores, box, game_fouls(summary, box)
 
 
-def update(get=get_json, today=None, log=LOG, scores=SCORES, box_scores=BOX_SCORES):
-    """Add the finished games that are not in the log. Gives {"games": new game IDs, "gaps": minute gaps}."""
+def update(get=get_json, today=None, log=LOG, scores=SCORES, box_scores=BOX_SCORES, fouls=FOULS):
+    """Add the finished games that are not in the log.
+
+    Gives {"games": new game IDs, "gaps": minute gaps, "foul_gaps": foul gaps, "tolerance": minute_tolerance}.
+    """
     cfg = load_config()
     season, tolerance = cfg["league"]["espn_season"], cfg["rotation"]["minute_tolerance"]
     today = today or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     done, newest = logged_games(log)
-    boxed = box_games(box_scores)
+    boxed, fouled = file_games(box_scores), file_games(fouls)
     log.parent.mkdir(exist_ok=True)
 
     calendar = get(f"{API}/scoreboard?dates={today.replace('-', '')}")
-    new, gaps = [], []
+    new, gaps, bad_fouls = [], [], []
     # A game day can end after a run. So the run reads the newest date in the log again.
     for day in season_dates(calendar, today, since=newest):
         for game_id in finished_games(get(f"{API}/scoreboard?dates={day}"), season):
             if game_id in done:
                 continue
-            stints, score_rows, box = read_game(get, game_id)
+            stints, score_rows, box, foul_rows = read_game(get, game_id)
             # Make all the rows before the run writes a file. A game that fails then changes no file.
             game_box = box_rows(box) if game_id not in boxed else []
             # The log goes last. If the run stops before the log, the game is not in the log and the next run reads it again.
@@ -424,12 +487,16 @@ def update(get=get_json, today=None, log=LOG, scores=SCORES, box_scores=BOX_SCOR
             if game_box:
                 _append(box_scores, BOX_COLUMNS, game_box)
                 boxed.add(game_id)
+            if foul_rows and game_id not in fouled:
+                _append(fouls, FOUL_COLUMNS, foul_rows)
+                fouled.add(game_id)
             _append(log, LOG_COLUMNS, stints)
             done.add(game_id)
             new.append(game_id)
             gaps += [{"game_id": game_id, **g} for g in minute_gaps(stints, box, tolerance)]
+            bad_fouls += [{"game_id": game_id, **g} for g in foul_gaps(foul_rows, box)]
             print(f"{day} {game_id}: {len(stints)} stints")
-    return {"games": new, "gaps": gaps, "tolerance": tolerance}
+    return {"games": new, "gaps": gaps, "foul_gaps": bad_fouls, "tolerance": tolerance}
 
 
 def _log_games(log):
@@ -445,42 +512,49 @@ def backfill(get=get_json, log=LOG, box_scores=BOX_SCORES):
 
     A second run reads no game again, so it adds no duplicate rows.
     """
-    boxed = box_games(box_scores)
+    boxed = file_games(box_scores)
     games = [g for g in _log_games(log) if g not in boxed]
     for game_id in games:
-        _, _, box = read_game(get, game_id)
+        _, _, box, _ = read_game(get, game_id)
         _append(box_scores, BOX_COLUMNS, box_rows(box))
         print(f"{game_id}: {len(box)} players")
     return {"games": games}
 
 
-def rebuild(get=get_json, log=LOG, scores=SCORES, box_scores=BOX_SCORES):
-    """Read each game in the log again and write the 3 files again. Gives the same dict as update().
+def rebuild(get=get_json, log=LOG, scores=SCORES, box_scores=BOX_SCORES, fouls=FOULS):
+    """Read each game in the log again and write the files again. Gives the same dict as update().
 
-    Run it after a change to game_stints(). The run writes new files next to the old ones,
+    The run writes the fouls again only for the games that have foul rows. The other games get no foul rows (#277).
+    Run it after a change to game_stints() or game_fouls(). The run writes new files next to the old ones,
     and replaces the old files only at the end.
     """
     tolerance = load_config()["rotation"]["minute_tolerance"]
     if not log.exists():
-        return {"games": [], "gaps": [], "tolerance": tolerance}
+        return {"games": [], "gaps": [], "foul_gaps": [], "tolerance": tolerance}
     games = _log_games(log)
     new_log, new_scores = log.with_suffix(".csv.new"), scores.with_suffix(".csv.new")
-    new_box = box_scores.with_suffix(".csv.new")
-    for path in (new_log, new_scores, new_box):
+    new_box, new_fouls = box_scores.with_suffix(".csv.new"), fouls.with_suffix(".csv.new")
+    fouled = file_games(fouls)
+    for path in (new_log, new_scores, new_box, new_fouls):
         path.unlink(missing_ok=True)
-    gaps = []
+    gaps, bad_fouls = [], []
     for game_id in games:
-        stints, score_rows, box = read_game(get, game_id)
+        stints, score_rows, box, foul_rows = read_game(get, game_id)
         game_box = box_rows(box)
         _append(new_scores, SCORE_COLUMNS, score_rows)
         _append(new_box, BOX_COLUMNS, game_box)
         _append(new_log, LOG_COLUMNS, stints)
+        if game_id in fouled:
+            _append(new_fouls, FOUL_COLUMNS, foul_rows)
+            bad_fouls += [{"game_id": game_id, **g} for g in foul_gaps(foul_rows, box)]
         gaps += [{"game_id": game_id, **g} for g in minute_gaps(stints, box, tolerance)]
         print(f"{game_id}: {len(stints)} stints")
     new_scores.replace(scores)
     new_box.replace(box_scores)
+    if new_fouls.exists():
+        new_fouls.replace(fouls)
     new_log.replace(log)
-    return {"games": games, "gaps": gaps, "tolerance": tolerance}
+    return {"games": games, "gaps": gaps, "foul_gaps": bad_fouls, "tolerance": tolerance}
 
 
 def main(again=False, box_only=False):
@@ -494,6 +568,10 @@ def main(again=False, box_only=False):
         print(f"{len(result['gaps'])} players are more than {result['tolerance']} minutes from the box score:")
         for g in result["gaps"]:
             print(f"  {g['game_id']} {g['team']} {g['player']}: log {g['log_minutes']}, box {g['box_minutes']}")
+    if result["foul_gaps"]:
+        print(f"The foul rows of {len(result['foul_gaps'])} players do not match the box score:")
+        for g in result["foul_gaps"]:
+            print(f"  {g['game_id']} {g['team']} {g['player']}: log {g['log_fouls']}, box {g['box_fouls']}")
 
 
 if __name__ == "__main__":
@@ -502,7 +580,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--rebuild",
         action="store_true",
-        help="Read each game in the log again. Write the log, the scores and the box scores again.",
+        help="Read each game in the log again. Write the log, the scores, the box scores and the saved fouls again.",
     )
     parser.add_argument(
         "--box-scores",
