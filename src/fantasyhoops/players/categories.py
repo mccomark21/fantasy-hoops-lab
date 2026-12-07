@@ -1,4 +1,4 @@
-"""The data of the Categories quadrant of the player card (#188): a percentile for each weighted category.
+"""The percentiles of the Categories and Luck quadrant of the player card (#188), one for each weighted category.
 
 Each category of [weights] in config.toml gets two percentiles (decision 4 of
 docs/wiki/player-profile-design-2026-10-29.md):
@@ -61,7 +61,7 @@ def projected_lines(projections, overrides, cfg):
 
 
 def played_rows(box):
-    """The rows of box (data/box_scores.csv) that are a game played, for the Role, Categories and Value quadrants.
+    """The rows of box (data/box_scores.csv) that are a game played, for all quadrants of the player card.
 
     A row with 0 minutes is not a game played (decision of 2026-12-06, #281). ESPN also gives such a row to a player
     who was not on the floor, for example for his old team after a trade. A row with no minutes value counts.
@@ -197,7 +197,7 @@ def _gap(rows, n, conf):
 
 
 def projection_gap(record):
-    """The signal rule of the Categories quadrant: a Signal for the gap of the cats of record, or None.
+    """The signal rule of the Categories and Luck quadrant: a Signal for the gap of the cats of record, or None.
 
     The text is, for example, "REB above projection: percentile 62 vs 25". Above is a good sign (up).
     """

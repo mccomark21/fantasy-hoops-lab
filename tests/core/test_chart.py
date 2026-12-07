@@ -31,10 +31,10 @@ def test_the_tokens_have_the_sizes_of_the_design_md_token_gaps():
     strokes = {"hero": 2, "ring": 2, "stem": 3, "second": 1.25, "rule": 1, "empty": 1.5}
     strokes |= {"halo": 3, "lost": 1.5}
     assert tokens.CHART_STROKES == strokes
-    assert tokens.CHART_MARKERS == {"game": 3.5, "outlier": 2.5, "hero": 4, "now": 5}
+    assert tokens.CHART_MARKERS == {"game": 3.5, "outlier": 2.5, "hero": 4, "now": 5, "avg": 6}
     assert tokens.CHART_OPACITIES["second"] == 0.8 and tokens.CHART_OPACITIES["faint"] == 0.35
     assert [tokens.CHART_OPACITIES[k] for k in ("one", "two", "far")] == [0.1, 0.21, 0.34]
-    assert tokens.CHART_TEXT == {"foul": 10, "small": 10.5, "label": 11}
+    assert tokens.CHART_TEXT == {"foul": 10, "small": 10.5, "label": 11, "value": 12, "pct": 14, "cat": 18}
 
 
 @pytest.mark.parametrize("theme", [tokens.LIGHT, tokens.DARK])

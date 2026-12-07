@@ -45,7 +45,7 @@ LABELS = {"pts": "PTS", "stl": "STL", "blk": "BLK", "ast": "AST", "reb": "REB", 
 CHANCE_CATEGORIES = CATEGORIES[1:]  # the categories with one <cat>_makes and one <cat>_chances column: all but PTS
 RATE_LIMITS = (0.001, 0.999)  # p0 stays in this range, so that the spread is above 0
 MINUS = "−"
-ZONES = (1, 2, 2.5)  # the shaded zones of the Luck chart, in z (SD of chance) from 0
+ZONES = (1, 2, 2.5)  # the shaded zones of the luck strip on the player card, in z (SD of chance) from 0
 EXPECTED_Z = 1.0  # an overall luck nearer to 0 than this is "As expected"
 STRONG_Z = 2.0  # from here on, the verdict has no "Slightly". The Luck page shows such a z in bold.
 
@@ -275,7 +275,7 @@ def card_record(row, cats, zs):
 def attach(records, table, overrides, cfg):
     """Add the "luck" field of card_record() to each record of data.player_records(). table: read_luck(), or None.
 
-    Return the meta of the quadrant: zones (ZONES), players (the players with an overall luck), min_games and
+    Return the luck meta of the player file: zones (ZONES), players (the players with an overall luck), min_games and
     min_chances by category label. No table: each "luck" is None and so is the meta.
     """
     if table is None:

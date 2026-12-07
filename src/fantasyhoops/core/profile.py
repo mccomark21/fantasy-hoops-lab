@@ -1,9 +1,10 @@
 """The shared player card and the shared player modal of the site (#186).
 
-The card is the 4-quadrant report card of a player: the header (name, team, positions, owner or FA, Val and up to
-MAX_SIGNALS signal chips), then the quadrants of QUADRANTS. The /players/ page (players/page.py) and the modal show
-the same card. CARD_SCRIPT draws it in the browser from the shared player file, DATA_URL. The script loads the file
-once, on the first open.
+The card is the report card of a player: the header (name, team, positions, owner or FA, Val and up to MAX_SIGNALS
+signal chips), then the quadrants of QUADRANTS. From 800px wide, Role and Value are the left column, and Categories and
+Luck is the right column. Below 800px, the quadrants are one column in the order of QUADRANTS.
+The /players/ page (players/page.py) and the modal show the same card. CARD_SCRIPT draws it in the browser from the
+shared player file, DATA_URL. The script loads the file once, on the first open.
 A player name on the Roster, Free agents and Trade pages is a link (name_link(), or the same markup in a page
 script) to #player=<slug>. The link opens the modal over the page. The modal keeps the hash, so the browser Back
 button closes it and a copied link opens it. Esc, the Close button and a click on the backdrop close it too. The
@@ -16,7 +17,7 @@ publish.shell() puts modal() in place of __PLAYER_MODAL__ in a page template. Th
 
 import html
 
-from fantasyhoops.core import card_cats, card_luck, card_value, chart, profile_role
+from fantasyhoops.core import card_cats, card_value, chart, profile_role
 from fantasyhoops.core.common import name_key
 
 DATA_FILE = "players.json"  # the shared player file, in the /players/ folder of the site
@@ -25,16 +26,15 @@ PAGE_URL = "../players/"  # the /players/ page from a page in a tool folder of t
 # The quadrants of the card, in page order: (key, title, the text of the empty box). #187 to #189 fill them.
 QUADRANTS = (
     ("role", "Role", "No minutes chart yet."),
-    ("cats", "Categories", "No category chart yet."),
+    ("cats", "Categories and Luck", "No category chart yet."),
     ("value", "Value", "No value chart yet."),
-    ("luck", "Luck", "No luck chart yet."),
 )
 QUADRANT_KEYS = tuple(key for key, _, _ in QUADRANTS)
 # The quadrant fills (#187 to #189). Each module must have STYLE, script() and METHODS. Its script sets
 # LabCard.fill.<quadrant> and runs after the card script. METHODS is a JS function (player, file) that gives the
-# <li> of the quadrant in the methods note, or "". modal() and card_script() add each fill. A quadrant issue adds one
+# <li> items of the quadrant in the methods note, or "". modal() and card_script() add each fill. A quadrant issue adds one
 # entry.
-FILLS = (card_cats, profile_role, card_value, card_luck)
+FILLS = (card_cats, profile_role, card_value)
 MAX_SIGNALS = 3  # the header shows this many signal chips at most
 NO_SIGNALS = "No signals: playing to projection"  # the header text when a player has no signal
 
@@ -128,6 +128,10 @@ CARD_STYLE = """/* The player card (issue 186). Each rule has the scope .lab-car
   text-transform: uppercase; scroll-margin-top: 60px; }
 .lab-card .lc-body { margin-top: 6px; }
 .lab-card .lc-empty { display: flex; align-items: center; justify-content: center; min-height: 120px; padding: 18px; }
+@media (min-width: 800px) {
+  .lab-card .lc-grid { grid-template-rows: auto 1fr; }
+  .lab-card .lc-q[id$="-q-cats"] { grid-area: 1 / 2 / span 2; }
+}
 @media (max-width: 799px) {
   .lab-card .lc-grid { grid-template-columns: 1fr; gap: 12px; }
   .lab-card .lc-q { padding: 10px 12px; border: 1.5px solid var(--lab-rule); }
@@ -190,7 +194,7 @@ MODAL_HTML = """<dialog class="lab-pmodal" id="lab-pmodal" aria-label="Player pr
 # draws a quadrant. Without it, the quadrant shows its empty box. #187 to #189 add them.
 CARD_SCRIPT = r"""window.LabCard = (() => {
   const QUADS = [__QUADS__];
-  // The methods notes of the quadrant fills (profile.FILLS): each gives the HTML of its <li>, or "".
+  // The methods notes of the quadrant fills (profile.FILLS): each gives the HTML of its <li> items, or "".
   const NOTES = [__NOTES__];
   const MAX = __MAX_SIGNALS__;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
@@ -228,7 +232,7 @@ CARD_SCRIPT = r"""window.LabCard = (() => {
   // The tooltip card of a card root. In the modal: #lab-tt, in the dialog (the top layer). On the Players page:
   // #lab-tt-page, outside the closed dialog, so that it can show.
   out.tip = root => document.getElementById(root.closest("dialog") ? "lab-tt" : "lab-tt-page");
-  // The tooltip card (DESIGN.md "Tooltips"): the context line, the key number and its label, and up to 3 rows. The card
+  // The tooltip card (DESIGN.md "Tooltips"): the context line, the key number and its label, then the rows. The card
   // goes beside the mark, never over it, and stays 8px inside the viewport.
   const showTip = (tip, spec, mark) => {
     const add = (parent, tag, cls, s) => {
@@ -245,7 +249,7 @@ CARD_SCRIPT = r"""window.LabCard = (() => {
     add(key, "span", "lab-tt-lab", spec.label);
     if (spec.rows && spec.rows.length) {
       const dl = add(tip, "dl", "lab-tt-rows");
-      spec.rows.slice(0, 3).forEach(([a, b]) => { add(dl, "dt", null, a); add(dl, "dd", null, b); });
+      spec.rows.forEach(([a, b]) => { add(dl, "dt", null, a); add(dl, "dd", null, b); });
     }
     tip.hidden = false;
     const w = tip.offsetWidth, h = tip.offsetHeight, gap = 12, pad = 8;

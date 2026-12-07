@@ -1,15 +1,15 @@
 """The Players page at /players/ and the shared player file (#186). It writes output/players/index.html,
 output/players/players.json and the font in output/players/fonts/.
 
-The page is a 4-quadrant report card of one player, not a scrolling page. A search box picks the player and the URL
-hash keeps the pick (/players/#<slug>). The card comes from core/profile.py, the same card as the player modal of the
+The page is a report card of one player with 3 quadrants, not a scrolling page. A search box picks the player and the
+URL hash keeps the pick (/players/#<slug>). The card comes from core/profile.py, the same card as the player modal of the
 Roster, Free agents and Trades pages. The page reads the shared player file, profile.DATA_FILE, as the modal does.
 The player file holds the players of players/data.py: each rostered player of the league, and each free agent with a
 projected value or 5 or more games. Each player has the "role" field of players/role.py (#187), and the rests_b2b
 and proj_val fields of the playoffs page (players/data.py, #213).
-add_quadrants() adds the data of the Value quadrant (players/value.py, #189), the spread of the Categories quadrant
-(players/spread.py) and the Luck quadrant (players/luck.py) to each player. They read data/box_scores.csv, the rotation
-log and the NBA.com stats files.
+add_quadrants() adds the data of the Value quadrant (players/value.py, #189) to each player. It also adds the
+spread (players/spread.py) and the luck (players/luck.py) of the Categories and Luck quadrant. They read
+data/box_scores.csv, the rotation log and the NBA.com stats files.
 The planning run (adds/plan.py) calls write_site() and publishes the folder at /players/ with its own folders.
 The trade run does not write the page, because it reads no free-agent list. Its publish keeps /players/.
 The meta of the player file holds season_replacement, the replacement value of the Season value of the run (#223).
@@ -128,7 +128,7 @@ def add_quadrants(records, cfg, scale, replacement):
     spread.attach(records, games, overrides, cfg)
     try:
         table = luck.read_luck(cfg)
-    except Exception as error:  # noqa: BLE001 - an optional quadrant: a bad stats file gives no luck
+    except Exception as error:  # noqa: BLE001 - luck is optional: a bad stats file gives no luck
         print(f"Warning: the player cards have no luck ({type(error).__name__}: {error}).")
         table = None
     luck_meta = luck.attach(records, table, overrides, cfg)
@@ -186,7 +186,7 @@ def write_site(rostered, own_team, cfg, made, options=(), replacement=None, scal
     return site.write_page(out / "index.html", render(cfg, content["meta"])), (path,)
 
 
-# The top line and the card. At 1440 x 900, the top line, the header and the 4 quadrants fit with no page scroll.
+# The top line and the card. At 1440 x 900, the top line, the header and the 3 quadrants fit with no page scroll.
 STYLE = """/* The Players page (issue 186): a top line with the search, then the player card. */
 .pp { padding: 12px max(24px, env(safe-area-inset-right)) 16px max(24px, env(safe-area-inset-left));
   font: 400 13px/1.35 var(--lab-face); color: var(--lab-ink); }
