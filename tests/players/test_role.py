@@ -6,11 +6,11 @@ import pytest
 
 from fantasyhoops.core import common, profile
 from fantasyhoops.core.common import load_config
-from fantasyhoops.core.rotation import competitive_minutes, game_competitive_minutes, player_games
+from fantasyhoops.core.rotation import read_fouls
 from fantasyhoops.players import data, role
 
 ROLE = {"window": 3, "band_min": 3, "flag_min": 5, "prior_games": 4, "band_sd": 2}
-ROT = {"close_margin": 5, "close_minutes": 5, "decided_sigma": 0.313, "decided_win_chance": 0.99}
+ROT = {"close_margin": 5, "close_minutes": 5, "decided_sigma": 0.313, "decided_win_chance": 0.99, "garbage_lead": 10}
 CFG = {"players": {"role": ROLE}, "rotation": ROT}
 # The minutes of Ace Bailey in his first 5 games (the approved sample) and a league spread of 5.37.
 ACE = [24.3, 21.7, 29.2, 34.1, 39.5]
@@ -26,7 +26,7 @@ def cfg(**role_settings):
     return out
 
 
-def rows(minutes, close=None, usg=None):
+def rows(minutes):
     """A table of player games for role_record(), one game each 2 days from 2026-10-21."""
     n = len(minutes)
     return pd.DataFrame(
@@ -35,10 +35,12 @@ def rows(minutes, close=None, usg=None):
             "opponent": ["MEM"] * n,
             "started": [True] * n,
             "minutes": minutes,
-            "close_game": close or [False] * n,
-            "competitive_minutes": [m - 1 for m in minutes],
-            "game_competitive": [40.0] * n,
-            "usg": usg or [20.0] * n,
+            "close_game": [False] * n,
+            "closed": [False] * n,
+            "end": [2880.0] * n,
+            "on": [[0, int(m * 60)] for m in minutes],
+            "garbage": [None] * n,
+            "fouls": [None] * n,
         }
     )
 
@@ -50,11 +52,19 @@ def test_config_holds_the_agent_defaults():
     assert role.settings(load_config()) == ROLE
 
 
+def rolled(minutes, settings=CFG):
+    """The rolling averages and the range exits of all games."""
+    roll = role.rolling(minutes, role.settings(settings)["window"])
+    found = role.exits(roll, role.band(minutes, SPREAD, settings), len(minutes), settings)
+    return [None if v is None else round(v, 2) for v in roll], found
+
+
 def test_a_window_setting_changes_the_rolling_line_and_the_band():
     three = role.role_record(rows(ACE), SPREAD, CFG)
     two = role.role_record(rows(ACE), SPREAD, cfg(window=2))
-    assert three["roll"] == [None, None, 25.07, 28.33, 34.27]
-    assert two["roll"] == [None, 23.0, 25.45, 31.65, 36.8] and two["window"] == 2
+    assert rolled(ACE)[0] == [None, None, 25.07, 28.33, 34.27] and three["last"] == 34.27
+    assert rolled(ACE, cfg(window=2))[0] == [None, 23.0, 25.45, 31.65, 36.8]
+    assert two["last"] == 36.8 and two["window"] == 2
     # A 2-game average has more noise, so the band is wider: the half width grows by the square root of 3 / 2.
     assert (two["hi"] - two["lo"]) / (three["hi"] - three["lo"]) == pytest.approx(math.sqrt(3 / 2), abs=1e-3)
 
@@ -65,8 +75,8 @@ def test_a_band_minimum_setting_changes_the_games_that_a_band_needs():
 
 
 def test_a_flag_minimum_setting_changes_the_games_that_a_flag_needs():
-    assert role.role_record(rows(UP), SPREAD, CFG)["exits"] == [(10, "up")]
-    assert role.role_record(rows(UP), SPREAD, cfg(flag_min=12))["exits"] == []
+    assert role.role_record(rows(UP), SPREAD, CFG)["exit"] == "up"
+    assert role.role_record(rows(UP), SPREAD, cfg(flag_min=12))["exit"] is None
 
 
 # The band and the flag on a fixture series
@@ -88,45 +98,32 @@ def test_a_rolling_point_outside_the_band_is_a_range_exit():
     found = role.role_record(rows(BACK), SPREAD, CFG)
     low, high = found["lo"], found["hi"]
     assert (low, high) == pytest.approx((16.84, 34.16), abs=0.01)
-    assert found["roll"][8] == 12.0 and found["exits"] == [(8, "down")]
-    assert all(low <= v <= high for i, v in enumerate(found["roll"]) if v is not None and i != 8)
-    assert role.role_record(rows(UP), SPREAD, CFG)["exits"] == [(10, "up")]
+    roll, exits = rolled(BACK)
+    assert roll[8] == 12.0 and exits == [(8, "down")]
+    assert all(low <= v <= high for i, v in enumerate(roll) if v is not None and i != 8)
+    assert rolled(UP)[1] == [(10, "up")]
 
 
 def test_under_3_games_no_band_and_the_state_line_of_thin_data():
     found = role.role_record(rows(ACE[:2]), SPREAD, CFG)
-    assert found["lo"] is None and found["hi"] is None and found["exits"] == []
-    assert found["roll"] == [None, None]
-    assert found["state"] == ["Too few games for a range:", "2 of 3."]
+    assert found["lo"] is None and found["hi"] is None and found["exit"] is None and found["last"] is None
+    assert role.state(2, None, CFG) == ("Too few games for a range:", "2 of 3.")
 
 
 @pytest.mark.parametrize("games", [3, 4])
 def test_with_3_or_4_games_the_band_shows_but_no_flag(games):
     far = [10.0, 10.0, 40.0, 40.0][:games]  # the last rolling point is far from the mean
     found = role.role_record(rows(far), 0.1, CFG)
-    assert found["lo"] is not None and found["exits"] == []
-    assert found["state"][0] == "Too few games for a flag:"
-    assert found["state"][1].startswith(f"{games} of 5. Range = mean ± ")
+    assert found["lo"] is not None and found["exit"] is None
+    lead, rest = role.state(games, (found["lo"], found["hi"]), CFG)
+    assert lead == "Too few games for a flag:" and rest.startswith(f"{games} of 5. Range = mean ± ")
     assert role.band_exit({"role": found}) is None
 
 
 def test_from_5_games_the_state_line_gives_the_range():
-    assert role.role_record(rows(ACE), SPREAD, CFG)["state"] == [
-        "",
-        "Range = mean ± 7.3, mostly the league prior at 5 games.",
-    ]
-    assert role.role_record(rows(ACE * 2), SPREAD, CFG)["state"][1].endswith("at 10 games.")
-
-
-# The share of the competitive minutes
-
-
-def test_the_share_is_his_competitive_minutes_over_those_of_his_games():
-    found = role.role_record(rows([11.0, 21.0, 31.0, 41.0]), SPREAD, CFG)  # 10 to 40 of 40 competitive minutes
-    assert found["share"] == 62.5 and found["share_last"] == 75.0
-    assert role.role_record(rows([11.0, 21.0]), SPREAD, CFG)["share_last"] is None  # fewer games than the window
-    no_length = rows([11.0]).assign(game_competitive=float("nan"))
-    assert role.role_record(no_length, SPREAD, CFG)["share"] is None
+    ranges = [role.band(m, SPREAD, CFG) for m in (ACE, ACE * 2)]
+    assert role.state(5, ranges[0], CFG) == ("", "Range = mean ± 7.3, mostly the league prior at 5 games.")
+    assert role.state(10, ranges[1], CFG)[1].endswith("at 10 games.")
 
 
 # The signal
@@ -143,7 +140,7 @@ def test_a_range_exit_of_the_last_game_gives_a_minutes_signal_on_the_role_quadra
     assert "below the range" in role.band_exit({"role": down}).text
     # An exit in an earlier game only, or no role: no signal.
     back = role.role_record(rows(BACK), SPREAD, CFG)
-    assert back["exits"] and role.band_exit({"role": back}) is None
+    assert rolled(BACK)[1] and role.band_exit({"role": back}) is None
     assert role.band_exit({"role": None}) is None
 
 
@@ -157,7 +154,7 @@ def test_the_band_exit_is_a_signal_rule_of_the_player_records():
     assert records[0]["signals"][0]["quadrant"] == "role" and "role" in profile.QUADRANT_KEYS
 
 
-# The labels agree with #183 (usage) and #184 (competitive minutes)
+# The lanes (#280)
 
 
 def stint(game, player, start, end, starter=False):
@@ -193,45 +190,61 @@ def fixture_games():
             {"game_id": "2", "sec": 2800, "home_score": 90, "away_score": 88},
         ]
     )
-    box = pd.DataFrame(
+    fouls = pd.DataFrame(
         [
-            {"game_id": "1", "player_id": "p1", "usg": 24.4},
-            {"game_id": "2", "player_id": "p1", "usg": 18.1},
-            {"game_id": "1", "player_id": "p2", "usg": 15.0},
+            {"game_id": "2", "player_id": "p1", "period": 4, "clock": "8:20", "sec": 2380.0, "foul": 2},
+            {"game_id": "2", "player_id": "p1", "period": 1, "clock": "10:00", "sec": 120.0, "foul": 1},
         ]
     )
-    return stints, scores, box
+    return stints, scores, fouls
 
 
-def test_the_usage_and_close_game_labels_agree_with_the_box_scores_and_the_competitive_minutes():
-    stints, scores, box = fixture_games()
-    table = role.game_table(stints, scores, box, CFG)
-    p1 = table[table.player_id == "p1"]
-    comp = competitive_minutes(stints, scores, CFG).set_index(["game_id", "player_id"]).competitive_minutes
-    games = player_games(stints, scores, CFG).set_index(["game_id", "player_id"])
-    found = role.role_record(p1, 5.0, CFG)
-    assert [g["comp"] for g in found["games"]] == [comp["1", "p1"], comp["2", "p1"]]
-    assert found["games"][0]["comp"] < found["games"][0]["min"]  # game 1 was decided
-    whole = game_competitive_minutes(stints, scores, CFG).set_index("game_id").game_competitive
-    assert [g["gcomp"] for g in found["games"]] == [whole["1"], whole["2"]]
-    assert found["games"][0]["comp"] == found["games"][0]["gcomp"]  # he played all of game 1
-    assert [g["usg"] for g in found["games"]] == [24.4, 18.1]
-    assert found["usg"] == pytest.approx((24.4 + 18.1) / 2, abs=0.06)
-    assert found["usg_last"] is None  # 2 games: too few for a 3-game usage
-    # Close-game minutes: the mean minutes of his close games (player_games() close_game), and of the other games.
-    assert games.close_game.to_dict() == {("1", "p1"): False, ("1", "p2"): False, ("2", "p1"): True, ("2", "p2"): True}
-    assert (found["close_n"], found["close_min"], found["other_min"]) == (1, 40.0, 48.0)
-    # A game with no box row has no usage.
-    p2 = role.role_record(table[table.player_id == "p2"], 5.0, CFG)
-    assert [g["usg"] for g in p2["games"]] == [15.0, None]
+def test_a_lane_has_the_floor_time_the_close_the_garbage_time_and_the_fouls():
+    table = role.game_table(*fixture_games(), CFG)
+    blowout, close = role.role_record(table[table.player_id == "p1"], 5.0, CFG)["games"]
+    assert blowout == {
+        "d": "Oct 22",
+        "opp": "AAA",
+        "min": 48.0,
+        "start": True,
+        "close": False,
+        "closed": False,
+        "end": 2880,
+        "on": [0, 2880],
+        "garbage": 1182.5,  # 30 up is decided with 28:17 left
+    }
+    # 8:00 left: he leaves game 2, so he has 0 of the last 5 minutes. The fouls are in time order.
+    assert (close["close"], close["closed"], close["on"]) == (True, False, [0, 2400])
+    assert close["fouls"] == [120, 2380] and "garbage" not in close
+    # p2 has no foul in a game with foul data, so he has an empty list. Game 1 has no foul data.
+    first, second = role.role_record(table[table.player_id == "p2"], 5.0, CFG)["games"]
+    assert "fouls" not in first and second["fouls"] == []
+    assert second["closed"] is True and second["start"] is False
+
+
+def test_two_stints_with_no_time_between_them_are_one():
+    stints = pd.DataFrame({"in_sec": [720, 0, 1500.5], "out_sec": [900.0, 720.0, 1600.0]})
+    assert role.floor_time(stints) == [0, 900, 1500.5, 1600]
+
+
+def test_the_record_has_the_last_10_games_and_the_count_of_all_games():
+    found = role.role_record(rows(UP), SPREAD, CFG)
+    assert found["n"] == 11 and len(found["games"]) == 10 == role.SHOWN
+    assert found["games"][-1]["min"] == 40.0 and found["games"][0]["d"] == "Oct 23"
+
+
+def test_with_no_foul_file_no_game_has_foul_data(tmp_path):
+    stints, scores, _ = fixture_games()
+    table = role.game_table(stints, scores, read_fouls(tmp_path / "rotation_fouls.csv"), CFG)
+    found = role.role_record(table[table.player_id == "p1"], 5.0, CFG)
+    assert not any("fouls" in g for g in found["games"])
 
 
 def test_the_roles_have_the_yahoo_name_key_of_an_override():
-    stints, scores, box = fixture_games()
     overrides = pd.DataFrame(
         [{"player_id": "", "name": "", "espn_name": "Fixture One", "yahoo_name": "Yahoo One", "team": ""}]
     )
-    found = role.roles(role.game_table(stints, scores, box, CFG), overrides, CFG)
+    found = role.roles(role.game_table(*fixture_games(), CFG), overrides, CFG)
     assert set(found) == {"yahoo one", "fixture two"}
     assert len(found["yahoo one"]["games"]) == 2
 
@@ -242,13 +255,15 @@ def test_with_no_data_files_there_are_no_roles(monkeypatch, tmp_path):
 
 
 def test_the_roles_of_the_saved_data():
-    """The real data files, when they exist: each role has a game for each logged game of the player."""
+    """The real data files, when they exist: each role has the lanes of his last games."""
     if not (common.DATA / "rotation_log.csv").exists() or not (common.DATA / "rotation_scores.csv").exists():
         pytest.skip("no rotation log in data/")
     found = role.read_roles(load_config(), data.read_overrides())
     assert found
     for r in found.values():
-        assert len(r["games"]) == len(r["roll"]) and all(g["min"] is not None for g in r["games"])
+        assert len(r["games"]) == min(r["n"], role.SHOWN)
+        for g in r["games"]:
+            assert abs(sum(g["on"][1::2]) - sum(g["on"][::2]) - 60 * g["min"]) <= 4  # the minutes have 1 decimal
 
 
 def test_the_band_has_no_minutes_below_0():

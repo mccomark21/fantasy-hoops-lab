@@ -1,6 +1,6 @@
 # Players page and player modal
 
-The Players page at `/players/` is a report card for one player of the league. A player name on the Roster, Free agents and Trades pages opens the same card in a modal over the page. Issue #186 built the page, the header, the empty quadrants and the modal. Issues #187 to #189 filled the quadrants. Issue #274 changed Role and Categories, and replaced Comps with Luck.
+The Players page at `/players/` is a report card for one player of the league. A player name on the Roster, Free agents and Trades pages opens the same card in a modal over the page. Issue #186 built the page, the header, the empty quadrants and the modal. Issues #187 to #189 filled the quadrants. Issue #274 changed Role and Categories, and replaced Comps with Luck. Issue #280 put the rotation lanes in Role.
 
 ## The card
 
@@ -109,18 +109,20 @@ The planning run (`python -m fantasyhoops.adds.plan`) writes the page and the fi
 
 ## Role quadrant
 
-The Role quadrant (top left) shows how much of each game the player fills (#187, #274).
+The Role quadrant (top left) shows when the player is on the floor (#187, #280). The owner approved the rotation lanes on 2026-12-06. They replace the minutes glasses of #274.
 
-- Each game is a glass. The height of the glass is the competitive minutes of the game (`core/rotation.py` `game_competitive_minutes()`). The chart shows the last 10 games.
-- The solid fill is the competitive minutes that he played. The number in the glass is the percent. The light fill is his minutes while the game was decided. When his total minutes pass the rim, the glass overflows.
-- The head of the quadrant shows the share of the competitive minutes in all his games, with the change of the last 3 games. A game that he did not play does not count.
-- The state line shows the mean minutes in close games and in the other games, the 3-game average of the total minutes and the normal range.
-- The normal range is the season mean ± 2 × spread / √3. The spread mixes his own spread with the league spread, which counts as 4 games. The league spread pools the minutes of each logged player with 2 or more games.
-- When the last 3-game average is outside the normal range, the header shows a Minutes signal: up above the range, a warning below it. The chart does not draw the range.
-- With fewer than 3 games, there is no range. With 3 or 4 games, there is no signal. The state line says so.
-- The chart does not show the usage rate. The player file keeps it (`usg` and `usg_last` of the `role` field).
-- `config.toml` `[players.role]` holds the window (3), the games for a band (3), the games for a flag (5), the weight of the league spread (4 games) and the band width (2). The owner approved these defaults on 2026-10-30.
-- A tooltip card (`LabCard.bindTip()`) shows each game, with a crosshair: the date, the opponent, a start or the bench, a close game, the percent, the competitive minutes and the total minutes.
+- **Lane:** one row for each of his last 10 games played, the newest on top. A bar is his time on the floor, on the game clock. Each quarter has its own color. OT is neutral. The average minutes of each quarter show under its label.
+- **Head:** "Started X of 10 · Closed Y of Z close games · N min". With fewer than 10 games, the head gives the real number. With no close game, it says "No close games".
+- **Box:** the last 5 minutes of a close game. The row says "closed", or his minutes in the box. In an OT game, the box is in the last OT, and the note says so. The [glossary](../glossary.md) defines a close game and a close.
+- **Faint bar:** garbage time, as the glossary defines it. The note below the chart explains the bar. The chart has no label for it.
+- **Fouls:** each small number is a personal foul, over its time. Numbers 5 and 6 are bold. Two near numbers move apart. The note says which games have foul data. `data/rotation_fouls.csv` gives the fouls (`core/rotation.py` `player_fouls()`).
+- **Few games:** the chart has one row for each game. Under 5 games, the note says "Few games" and gives the number of games.
+- **Tooltip card** (`LabCard.bindTip()`): the date, the opponent, a start or the bench, a close game, the minutes, the minutes of each quarter and the garbage time. The last row is his fouls. With no foul data, it is his minutes in the last 5 minutes.
+- **Phone:** a panel less than 500 px wide gets its own drawing at its real width, so the text keeps its size.
+- **Minutes signal:** the header shows it when the last 3-game average of his minutes is outside the normal range. It is up above the range and a warning below it. It needs 5 games. The chart does not draw the range.
+- **Normal range:** the season mean ± 2 × spread / √3. The spread mixes his own spread with the league spread, which counts as 4 games. The league spread pools the minutes of each logged player with 2 or more games.
+- `config.toml` `[players.role]` holds the window (3), the games for a band (3), the games for a flag (5), the weight of the league spread (4 games) and the band width (2). The owner approved these defaults on 2026-10-30. `[rotation]` holds the settings of a close game and of garbage time.
+- The player file holds the lanes of the last 10 games only.
 
 ## Luck
 

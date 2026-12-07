@@ -61,12 +61,18 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-game { fill: var(--lamp-off); opacity: var(--lab-c-op-game); }
 .lab-c-band { fill: var(--zebra); }
 .lab-c-ref, .lab-c-track { stroke: var(--lab-rule); stroke-width: var(--lab-c-sw-rule); }
-.lab-c-glass { fill: var(--zebra); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second);
-  stroke-linejoin: round; stroke-linecap: round; }
-.lab-c-base { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-base); stroke-linecap: round; }
-.lab-c-fill { fill: var(--mark); }
-.lab-c-late { fill: var(--mark); opacity: var(--lab-c-op-late); }
-.lab-c-on { fill: var(--lab-stock); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
+.lab-c-qone { fill: var(--lab-q1); }
+.lab-c-qtwo { fill: var(--lab-q2); }
+.lab-c-qthree { fill: var(--lab-q3); }
+.lab-c-qfour { fill: var(--lab-q4); }
+.lab-c-ot { fill: var(--lamp-off); }
+.lab-c-under { fill: var(--lab-stock); }
+.lab-c-faint { opacity: var(--lab-c-op-faint); }
+.lab-c-break { stroke: var(--vrule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-bracket { fill: none; stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-foul { fill: var(--lab-ink); font-size: var(--lab-c-fs-foul); font-weight: var(--lab-c-fw-small); }
+.lab-c-trouble { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-trouble); }
+.lab-c-halo { paint-order: stroke; stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); stroke-linejoin: round; }
 .lab-c-rim { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-box { fill: var(--qcol); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
 .lab-c-whisker { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
@@ -87,8 +93,6 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-tier { stroke: var(--vrule); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-tier-key { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
 .lab-c-cut { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); }
-.lab-c-halo { paint-order: stroke; stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); stroke-linejoin: round; }
-.lab-c-bracket { fill: none; stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-use { fill: var(--lamp-off); opacity: var(--lab-c-op-use); }
 .lab-c-more { fill: var(--lamp-off); }
 .lab-c-one { opacity: var(--lab-c-op-one); }
@@ -142,7 +146,7 @@ def hero_dot(x, y, category=False):
 
 
 def secondary_line(points):
-    """A secondary line through points [(x, y)], for example the competitive minutes. One point or none gives ""."""
+    """A secondary line through points [(x, y)]. One point or none gives ""."""
     return _tag("path", "lab-c-second", d=_path(points)) if len(points) > 1 else ""
 
 

@@ -13,6 +13,7 @@ from fantasyhoops.players import page, role
 CFG = {
     "league": {"teams": 14},
     "players": {"role": {"window": 3, "band_min": 3, "flag_min": 5, "prior_games": 4, "band_sd": 2}},
+    "rotation": {"close_minutes": 5},
 }
 SPREAD = 5.37
 
@@ -24,41 +25,50 @@ globalThis.addEventListener = () => {};
 const src = require("fs").readFileSync(0, "utf8");
 const [code, roles] = src.split("@@ROLES@@");
 eval(code);
-console.log(JSON.stringify(JSON.parse(roles).map(r => ({ svg: LabCard.role.draw(r).svg, heads: LabCard.role.heads(r) }))));
+console.log(JSON.stringify(JSON.parse(roles).map(r => ({ svg: LabCard.role.draw(r, 574).svg,
+  slim: LabCard.role.draw(r, 336).svg, heads: LabCard.role.heads(r), state: LabCard.role.state(r) }))));
 """
 
 
-def series(minutes, close_every=0, gcomp=44.0):
-    n = len(minutes)
-    rows = pd.DataFrame(
-        {
-            "date": pd.date_range("2026-10-21", periods=n, freq="2D"),
-            "opponent": ["SA"] * n,
-            "started": [i % 2 == 0 for i in range(n)],
-            "minutes": minutes,
-            "close_game": [bool(close_every) and i % close_every == 0 for i in range(n)],
-            "competitive_minutes": [m - (i % 4) * 2.5 for i, m in enumerate(minutes)],
-            "game_competitive": [gcomp] * n,
-            "usg": [18.0 + i % 7 for i in range(n)],
-        }
-    )
+def game(on, close=False, closed=False, end=2880, garbage=None, fouls=None, start=True):
+    """One game of role.game_table(). on: his time on the floor, [in, out, in, out, ...] in seconds."""
+    return {
+        "opponent": "UTAH",
+        "started": start,
+        "minutes": round((sum(on[1::2]) - sum(on[::2])) / 60, 1),
+        "close_game": close,
+        "closed": closed,
+        "end": end,
+        "on": on,
+        "garbage": garbage,
+        "fouls": fouls,
+    }
+
+
+def series(*games):
+    """The role field of the games, one game each 2 days from 2026-10-21. The last game is the newest."""
+    rows = pd.DataFrame(games, dtype=object)
+    rows.insert(0, "date", pd.date_range("2026-10-21", periods=len(games), freq="2D"))
     return role.role_record(rows, SPREAD, CFG)
 
 
-ACE = [24.3, 21.7, 29.2, 34.1, 39.5]
+FULL = [0, 500, 900, 2160, 2400, 2880]
+CLOSED = game(FULL, close=True, closed=True)  # 37.3 minutes: 8.3, 9, 12 and 8
+LEFT = game([0, 600, 2160, 2622], close=True, start=False)  # 0.7 of the last 5 minutes
+BLOWOUT = game([0, 720, 2000, 2640], garbage=2400)  # 22.7 minutes, 4 of them in garbage time
+FOULS = game(FULL, fouls=[100, 101, 102, 2300, 2500, 2879])
+NO_FOULS = game(FULL, fouls=[])
+OT = game([0, 720, 2400, 3480], close=True, closed=True, end=3480)  # 2 overtimes
 ROLES = {
-    "one": series([31.0]),
-    "two": series(ACE[:2]),
-    "three": series(ACE[:3]),
-    "four": series([10.0, 10.0, 40.0, 40.0]),
-    "five": series(ACE, close_every=2),
-    "up": series([20.0] * 8 + [40.0] * 3, close_every=3),
-    "back": series([30.0] * 6 + [12.0] * 3 + [30.0] * 3),
-    "down": series([40.0] * 8 + [20.0] * 3),
-    "season": series([28 + 9 * ((i * 7) % 5 - 2) / 2 for i in range(82)], close_every=4),
-    "low": series([2.0, 3.0, 8.0]),
-    "overflow": series([30.0, 34.0], gcomp=31.5),
-    "no length": series([30.0], gcomp=float("nan")),
+    "one": series(BLOWOUT),
+    "two": series(CLOSED, LEFT),
+    "five": series(CLOSED, LEFT, BLOWOUT, NO_FOULS, FOULS),
+    "season": series(*[CLOSED, LEFT, BLOWOUT] * 4),
+    "ot": series(CLOSED, OT, BLOWOUT),
+    "only ot": series(OT),
+    "new fouls": series(*[CLOSED] * 5, *[FOULS] * 5),
+    "gap": series(*[FOULS] * 7, CLOSED, *[FOULS] * 2),
+    "all fouls": series(*[FOULS] * 10),
 }
 
 
@@ -86,57 +96,96 @@ def texts(svg):
     return [re.sub(r"<[^>]+>", "", t) for t in re.findall(r"<text\b[^>]*>(.*?)</text>", svg)]
 
 
+@pytest.mark.parametrize("drawing", ["svg", "slim"])
 @pytest.mark.parametrize("name", list(ROLES))
-def test_each_chart_passes_the_style_check_and_the_label_overlap_check(drawn, name):
-    svg = drawn[name]["svg"]
+def test_each_chart_passes_the_style_check_and_the_label_overlap_check(drawn, name, drawing):
+    svg = drawn[name][drawing]
     assert chart.style_problems(svg) == []
     assert chart.label_overlaps(svg) == []
 
 
-def percents(svg):
-    """(class, text) of the percent of each glass."""
-    return re.findall(r'<text class="(lab-c-(?:on|label))"[^>]*>(\d+%)</text>', svg)
+def rects(svg, cls):
+    """(x, y, width) of each rect with exactly the class text cls."""
+    found = re.findall(rf'<rect class="{cls}" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"', svg)
+    return [tuple(map(float, r)) for r in found]
 
 
-def test_each_game_is_a_glass_with_the_percent_that_he_played(drawn):
-    svg = drawn["five"]["svg"]
-    for cls in ("glass", "base", "fill", "hit"):
-        assert svg.count(f'class="lab-c-{cls}"') == 5, cls
-    assert svg.count('class="lab-c-late"') == 3  # games 2 to 4 have minutes after the decided point
-    assert svg.count('class="lab-c-cross"') == 1
-    # 24.3, 19.2, 24.2, 26.6 and 39.5 of 44 competitive minutes.
-    assert percents(svg) == [("lab-c-on", t) for t in ("55%", "44%", "55%", "60%", "90%")]
-    labels = texts(svg)
-    assert "game 44.0 min" in labels and "played 39.5" in labels
-    assert not any("USG" in t for t in labels)
-    assert [t for t in labels if t.startswith("Oct")] == ["Oct 21", "Oct 23", "Oct 25", "Oct 27", "Oct 29"]
-
-
-def test_in_a_low_fill_the_percent_sits_above_the_level(drawn):
-    assert percents(drawn["low"]["svg"]) == [("lab-c-label", "5%"), ("lab-c-label", "1%"), ("lab-c-label", "7%")]
-
-
-def test_total_minutes_above_the_rim_draw_an_overflow(drawn):
-    """Game 2: 34 minutes, 31.5 of them competitive, in a game with 31.5 competitive minutes."""
-    assert percents(drawn["overflow"]["svg"])[1] == ("lab-c-on", "100%")
-    assert drawn["overflow"]["svg"].count('class="lab-c-late"') == 1
-
-
-def test_a_game_with_no_length_has_no_percent(drawn):
-    assert percents(drawn["no length"]["svg"]) == [] and "Played <b>–</b>" in drawn["no length"]["heads"]
-
-
-def test_the_chart_shows_the_last_10_games(drawn):
+def test_each_game_is_a_lane_with_the_newest_on_top(drawn):
     svg = drawn["season"]["svg"]
-    assert svg.count('class="lab-c-glass"') == 10
     dates = [t for t in texts(svg) if re.match(r"[A-Z][a-z]{2} \d", t)]
-    assert dates[-1] == ROLES["season"]["games"][-1]["d"]
+    assert len(dates) == 10 == svg.count('class="lab-c-hit"') == svg.count('class="lab-c-track"')
+    assert dates == [g["d"] for g in reversed(ROLES["season"]["games"])]
+    assert drawn["one"]["svg"].count('class="lab-c-track"') == 1
 
 
-def test_the_head_gives_the_share_of_the_competitive_minutes(drawn):
-    five = ROLES["five"]
-    assert f"Played <b>{round(five['share'])}%</b> of competitive min ▲ +" in drawn["five"]["heads"]
-    assert "last 3" not in drawn["two"]["heads"] and "USG" not in drawn["five"]["heads"]
+def test_each_quarter_has_its_color_and_its_average_minutes(drawn):
+    svg = drawn["two"]["svg"]
+    # A stint from the second quarter to the end of the third is 2 bars. Each color has its key square too.
+    counts = [len(rects(svg, f"lab-c-{q}")) for q in ("qone", "qtwo", "qthree", "qfour")]
+    assert counts == [3, 2, 2, 3]
+    labels = texts(svg)
+    assert [labels[labels.index(q) + 1] for q in ("Q1", "Q2", "Q3", "Q4")] == ["9.2", "4.5", "6.0", "7.8"]
+    assert "OT" not in labels and "lab-c-ot" not in svg
+
+
+def test_the_box_marks_the_last_5_minutes_of_a_close_game(drawn):
+    svg = drawn["two"]["svg"]
+    assert len(rects(svg, "lab-c-bracket")) == 2
+    labels = texts(svg)
+    assert "last 5 min, close game" in labels and "closed" in labels and "0.7 of 5 min" in labels
+    assert "lab-c-bracket" not in drawn["one"]["svg"] and "last 5 min, close game" not in texts(drawn["one"]["svg"])
+
+
+def test_garbage_time_is_a_faint_bar_with_no_label_in_the_chart(drawn):
+    svg = drawn["one"]["svg"]
+    (faint,) = rects(svg, "lab-c-qfour lab-c-faint")
+    assert faint[2] == pytest.approx(384 * 240 / 2880, abs=0.01)  # 4 minutes of 48
+    assert not any("garbage" in t.lower() for t in texts(svg))
+    assert "Faint bar: garbage time." in drawn["one"]["state"]
+
+
+def test_each_foul_has_its_number_and_5_and_6_are_bold(drawn):
+    svg = drawn["five"]["svg"]
+    found = re.findall(r'<text class="lab-c-(foul|trouble) lab-c-halo" x="([\d.]+)"[^>]*>(\d)</text>', svg)
+    assert [(c, n) for c, _, n in found] == [("foul", n) for n in "1234"] + [("trouble", n) for n in "56"]
+    xs = [float(x) for _, x, _ in found]
+    assert all(b - a >= 8.9 for a, b in zip(xs, xs[1:]))  # 3 fouls in 3 seconds do not touch
+
+
+def test_the_note_says_which_games_have_foul_data(drawn):
+    key = "Small numbers: his fouls, in order."
+    assert drawn["two"]["state"].endswith("<br>No foul data for these games.")
+    assert drawn["five"]["state"].endswith(f"{key} <b>Foul data only for Oct 29 and Oct 27.</b>")
+    assert drawn["new fouls"]["state"].endswith(f"{key} <b>Foul data only from Oct 31 on.</b>")
+    assert drawn["gap"]["state"].endswith(f"{key} <b>No foul data for Nov 4.</b>")
+    assert drawn["all fouls"]["state"].endswith(key)
+
+
+def test_an_overtime_game_is_longer_and_has_its_box_in_the_last_overtime(drawn):
+    svg = drawn["ot"]["svg"]
+    assert "OT" in texts(svg) and len(rects(svg, "lab-c-ot")) == 1
+    boxes = sorted(rects(svg, "lab-c-bracket"))
+    plot = 384 / 3480
+    assert [b[0] for b in boxes] == pytest.approx([80 + 2580 * plot, 80 + 3180 * plot], abs=0.01)
+    assert "OT game: the box is in the last OT." in drawn["ot"]["state"]
+    assert "OT game" not in drawn["two"]["state"]
+    # With no close game in regulation, the bracket sits over the OT box.
+    assert f'd="M{80 + 3180 * plot:.2f}'.rstrip("0") in drawn["only ot"]["svg"]
+
+
+def test_the_head_gives_the_starts_the_closes_and_the_minutes(drawn):
+    def head(name):
+        return re.sub(r"<[^>]+>", "", drawn[name]["heads"])
+
+    assert head("season") == "Started 7 of 10 · Closed 3 of 6 close games · 25.6 min"
+    assert head("two") == "Started 1 of 2 · Closed 1 of 2 close games · 27.5 min"
+    assert head("one") == "Started 1 of 1 · No close games · 22.7 min"
+    assert "Closed <b>1 of 1</b> close game ·" in drawn["only ot"]["heads"]
+
+
+def test_under_5_games_the_note_gives_the_number_of_games(drawn):
+    assert drawn["two"]["state"].startswith("<b>Few games:</b> 2 played. The Minutes signal needs 5.<br>")
+    assert "Few games" not in drawn["five"]["state"]
 
 
 # The chart in the browser: the Players page and the modal
@@ -158,37 +207,31 @@ def record(name, found):
 
 
 def test_the_players_page_draws_the_role_quadrant_with_its_tooltip(modal_site):
-    records = [record("Ace Bailey", ROLES["five"]), record("No Games", None), record("Up Guy", ROLES["up"])]
+    records = [record("Ace Bailey", ROLES["five"]), record("No Games", None), record("Ot Guy", ROLES["ot"])]
     pg = modal_site.open("players", page.render(CFG, {"rostered": 0, "free_agents": 3}), records=records)
     pg.locator("#pc-q-role svg.lab-chart").wait_for()
     head = pg.locator("#pc-h-role").inner_text()
-    assert head.lower().startswith("role") and "of competitive min" in head and "USG" not in head
+    assert head.lower().startswith("role") and "Closed 1 of 2 close games" in head
     state = pg.locator("#pc-q-role .lab-c-state").inner_text()
-    assert state.startswith("Light fill: after the game was decided.") and "Close games 3 of 5: " in state
-    assert "Total min: 3-game 34.3, normal range " in state
+    assert state.startswith("Faint bar: garbage time. Closed: he played half or more of the boxed 5 minutes.")
     # The methods note has the Role line of METHODS.
-    assert "Role. A glass is the competitive minutes of a game" in pg.locator("#pp-card .lc-pop").text_content()
+    assert "Role. His last 10 games played. Garbage time:" in pg.locator("#pp-card .lc-pop").text_content()
     assert chart.style_problems(pg.content()) == [] and chart.label_overlaps(pg.content()) == []
-    # At 1440 x 900, the card still fits with no page scroll.
-    assert pg.evaluate("document.documentElement.scrollHeight") <= 900
-    # A mouse on a game column shows the shared tooltip card and the crosshair.
-    hit = pg.locator("#pc-q-role .lab-c-hit").nth(4)
+    # A mouse on a lane shows the shared tooltip card beside the lane.
+    hit = pg.locator("#pc-q-role .lab-c-hit").nth(3)
     hit.hover()
     tip = pg.locator("#lab-tt-page")
     assert tip.is_visible()
-    assert tip.locator(".lab-tt-ctx").inner_text() == "Oct 29 vs SA · start · close game"
-    assert tip.locator(".lab-tt-num").inner_text() == "90%"
-    assert tip.locator(".lab-tt-lab").inner_text() == "of competitive minutes"
-    assert tip.locator(".lab-tt-rows dt").all_inner_texts() == ["Competitive", "Total"]
-    assert tip.locator(".lab-tt-rows dd").all_inner_texts() == ["39.5 of 44.0 min", "39.5 min"]
-    assert pg.locator("#pc-q-role .lab-c-cross").get_attribute("visibility") == "visible"
-    tb, hb = tip.bounding_box(), hit.bounding_box()
-    assert tb["x"] + tb["width"] <= hb["x"] + hb["width"] / 2 or tb["x"] >= hb["x"] + hb["width"] / 2  # beside it
+    assert tip.locator(".lab-tt-ctx").inner_text() == "Oct 23 vs UTAH · bench · close game"
+    assert tip.locator(".lab-tt-num").inner_text() == "17.7"
+    assert tip.locator(".lab-tt-lab").inner_text() == "min"
+    assert tip.locator(".lab-tt-rows dt").all_inner_texts() == ["Q1 · Q2 · Q3 · Q4", "Garbage time", "Last 5 minutes"]
+    assert tip.locator(".lab-tt-rows dd").all_inner_texts() == ["10.0 · 0.0 · 0.0 · 7.7", "0.0 min", "0.7 min"]
     pg.mouse.move(5, 5)
     assert tip.is_hidden()
-    # Focus shows the card, and Esc hides it.
+    # Focus shows the card, and Esc hides it. A game with foul data gives the fouls.
     pg.locator("#pc-q-role .lab-c-hit").first.focus()
-    assert tip.locator(".lab-tt-rows dd").nth(1).inner_text() == "24.3 min"
+    assert tip.locator(".lab-tt-rows dd").nth(2).inner_text() == "6"
     assert pg.locator("#pc-q-role .lab-c-hit").first.get_attribute("aria-describedby") == "lab-tt-page"
     pg.keyboard.press("Escape")
     assert tip.is_hidden()
@@ -196,9 +239,26 @@ def test_the_players_page_draws_the_role_quadrant_with_its_tooltip(modal_site):
     pg.evaluate("location.hash = 'no-games'")
     pg.locator("#pc-q-role .lab-c-empty").wait_for()
     assert "No games in the rotation log" in pg.locator("#pc-q-role").inner_text()
-    pg.evaluate("location.hash = 'up-guy'")
+    # An overtime game: the tooltip card has room for the 5 numbers.
+    pg.evaluate("location.hash = 'ot-guy'")
     pg.locator("#pc-q-role svg.lab-chart").wait_for()
-    assert "Last 10 of 11 games." in pg.locator("#pc-q-role .lab-c-state").inner_text()
+    pg.locator("#pc-q-role .lab-c-hit").nth(1).hover()
+    assert tip.locator(".lab-tt-rows dd").first.inner_text() == "12.0 · 0.0 · 0.0 · 8.0 · 10.0"
+    assert tip.evaluate("t => t.scrollWidth <= t.clientWidth")
+
+
+def test_the_lanes_fit_the_window_and_a_phone_gets_its_own_drawing(modal_site):
+    text = page.render(CFG, {"rostered": 0, "free_agents": 1})
+    pg = modal_site.open("players", text, records=[record("Ace Bailey", ROLES["season"])])
+    svg = pg.locator("#pc-q-role svg.lab-chart")
+    svg.wait_for()
+    assert pg.evaluate("document.documentElement.scrollHeight") <= 900  # 1440 x 900 with no page scroll
+    assert svg.get_attribute("viewBox") == "0 0 580 264"
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_function("document.querySelector('#pc-q-role svg').viewBox.baseVal.width < 400")
+    width = pg.evaluate("document.querySelector('#pc-q-role svg').getBoundingClientRect().width")
+    assert width == pytest.approx(pg.evaluate("document.querySelector('#pc-q-role svg').viewBox.baseVal.width"), abs=1)
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 390
 
 
 def test_in_the_modal_the_first_esc_hides_the_tooltip_and_the_second_closes_the_modal(modal_site):
@@ -212,16 +272,11 @@ def test_in_the_modal_the_first_esc_hides_the_tooltip_and_the_second_closes_the_
     assert pg.locator("#lab-tt").is_visible()
     pg.keyboard.press("Escape")
     assert pg.locator("#lab-tt").is_hidden() and pg.evaluate("document.getElementById('lab-pmodal').open")
-    assert pg.locator("#lab-pm-q-role .lab-c-cross").get_attribute("visibility") == "hidden"
     pg.keyboard.press("Escape")
     pg.wait_for_function("!document.getElementById('lab-pmodal').open")
     assert chart.style_problems(pg.content()) == []
 
 
-def test_the_crosshair_function_is_shared_and_the_role_script_keeps_no_copy():
+def test_the_crosshair_function_is_shared():
     """LabCard.bindCrosshair() is the one crosshair function of the trend charts (core/profile.py)."""
-    modal = profile.modal()
-    assert modal.count("out.bindCrosshair = ") == 1 and profile.CARD_SCRIPT.count("out.bindCrosshair = ") == 1
-    role_script = profile_role.script()
-    assert "LC.bindCrosshair(" in role_script
-    assert not re.search(r"setAttribute\(\"visibility\"|bindCrosshair\s*=|hideCross|showCross", role_script)
+    assert profile.modal().count("out.bindCrosshair = ") == 1 == profile.CARD_SCRIPT.count("out.bindCrosshair = ")

@@ -16,6 +16,10 @@ colors:
   lab-green: "#17743a"
   lab-hot: "#cc1f2d"
   lab-cold: "#1273c4"
+  lab-q1: "#1fa090"
+  lab-q2: "#8572cc"
+  lab-q3: "#ad8f1c"
+  lab-q4: "#a4589a"
   mark: "#1d4f91"
   zebra: "#eff3f8"
   qcol: "#e0e8f4"
@@ -120,6 +124,7 @@ Each page reads like the back of a basketball card: white coated stock, royal-bl
 | `lab-green` | `#17743a` | `#6fd08c` | A lead in the matchup table of the adds page (#144). |
 | `lab-hot` | `#cc1f2d` | `#ee5a5f` | Running hot: actual above expected, on the player card (#279). |
 | `lab-cold` | `#1273c4` | `#3d93e6` | Running cold: actual below expected, on the player card (#279). |
+| `lab-q1` / `lab-q2` / `lab-q3` / `lab-q4` | `#1fa090` / `#8572cc` / `#ad8f1c` / `#a4589a` | `#0f9a89` / `#8a78d6` / `#a88a1c` / `#a4559a` | The quarters of the rotation lanes (#280). Use them only for bars, not for text. |
 | `mark` | `#1d4f91` | `#8fb3ff` | Heading rules, the page title, links, and the selected or sorted state. |
 | `zebra` | `#eff3f8` | `#142540` | Every second table row. |
 | `qcol` / `qcol-z` | `#e0e8f4` / `#dae3f1` | `#1c3254` / `#223a60` | A shaded cell: a quality day or a started game on the Roster page. `-z` is the shade on a zebra row. |
@@ -212,7 +217,7 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 - **Theme:** the page holds a light copy and a dark copy of each drawing. The CSS shows the copy of the current theme.
 
 ### Charts
-- **Source:** the "After + tooltips" look of `.impeccable/review/players-sample.html`. The owner approved the After marks on 2026-10-29, then its tooltips and label placement. The Before look of that file is not a rule. The reasons are in `docs/wiki/player-profile-design-2026-10-29.md`. On 2026-12-06, the owner approved the glasses, the box plots and the Luck zones (#274).
+- **Source:** the "After + tooltips" look of `.impeccable/review/players-sample.html`. The owner approved the After marks on 2026-10-29, then its tooltips and label placement. The Before look of that file is not a rule. The reasons are in `docs/wiki/player-profile-design-2026-10-29.md`. On 2026-12-06, the owner approved the box plots and the Luck zones (#274), then the rotation lanes (#280).
 - **Canvas:** an SVG with a 580px viewBox that scales to the width of its panel. All chart text has tabular figures.
 - **Panel head:** the h2 of a chart panel has a 1px `mark` rule below it, not 2px.
 - **No gridlines:** a value axis shows tick labels only, with about 4 ticks. A category row shows 0 and the end of its scale.
@@ -234,8 +239,10 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 | Normal-range band | a filled rect across the plot | `zebra` |
 | Reference line (replacement, top-30 level) | 1px stroke | `lab-rule` |
 | Category track | 1px stroke | `lab-rule` |
-| Glass (the competitive minutes of a game) | a tumbler with a 1.25px wall and a 3px base, open at the top | `lamp-off` on `zebra` |
-| Fill of a glass | solid: the competitive minutes that he played. 40% opacity: his minutes while the game was decided, and the overflow. | `mark` |
+| Rotation lane | a 1px track with 7px bars, one color for each quarter. OT is neutral. | `lab-rule`, `lab-q1` to `lab-q4`, `lamp-off` |
+| Garbage time in a lane | the bar at 35% opacity | the quarter color |
+| Quarter break | 1px stroke through the lanes | `vrule` |
+| Last 5 minutes of a close game | a 13px high outlined box, 1px stroke, with a bracket and a direct label over the first lane | `lab-mute` |
 | Box and whiskers | an 18px box, 1.25px strokes | `lamp-off`, `qcol` |
 | Median | 2px stroke, the height of the box | `lab-ink` |
 | Outlier game | 2.5px radius | `lamp-off` |
@@ -245,7 +252,7 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 - **Normal-range band:** the band has the label "normal range <low>–<high>" inside it.
 - **Reference lines:** each line has its name as an end label at the right.
 - **Tier bars:** one for each of the last 10 games. "hot" or "cold" names the large effects, on a 3px `lab-stock` halo. Above the cap, a `lab-stock` slash cuts the bar, and the label has the rank of the game. Red means only hot in this panel.
-- **Glasses:** one for each of the last 10 games. The percent sits in the solid fill, below its surface. In a low fill, it sits above the level.
+- **Rotation lanes:** one row for each of his last 10 games, 22px high, the newest on top. The quarter names are over the lanes, with the average minutes of each quarter below. The row gives his minutes at the right, then "closed" or his minutes in the box. The quarter breaks are the one exception to "No gridlines". A panel less than 500px wide gets its own drawing at its real width, so the text keeps its size.
 - **Category box plots:** one row per category, 38px high. The row shows the category name and its punt weight (×0.70) at the left, then the box plot. The average, the SD and the percentile show at the right.
 - **Luck rows:** one row per category, 31px high. The labels "◀ running cold" and "running hot ▶" name the two sides, so color is not the only sign.
 
@@ -260,12 +267,12 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 - **Card:** one shared card per page, fixed to the viewport. It is 168–260px wide, with a `lab-stock` ground, a 1px `lamp-off` border, 7px 10px 8px padding and 12px text with tabular figures.
 - **Line order:**
   1. The context line: 11px `lab-mute`, one line, cut with an ellipsis. For a game: "Oct 28 vs SA · start · close game" ("bench" when he did not start).
-  2. The key number: 20px, weight 800, width 85%. Next to it, an 11px `lab-mute` label ("of competitive minutes", "level · usage 22%", "± 3.1 a game").
+  2. The key number: 20px, weight 800, width 85%. Next to it, an 11px `lab-mute` label ("min", "level · usage 22%", "± 3.1 a game").
   3. Up to 3 rows below a 1px `lab-rule`: a `lab-mute` name at the left and the value at the right, with a 14px gap.
-- **Rows:** minutes: Competitive, Total. Value: Value · normal shooting, PTS · 3PM, Normal PTS · 3PM. Category: Middle half, Low to high, Projection. Luck: Actual, Expected, his chances.
+- **Rows:** minutes: the quarters, Garbage time, Fouls (or the last 5 minutes). Value: Value · normal shooting, PTS · 3PM, Normal PTS · 3PM. Category: Middle half, Low to high, Projection. Luck: Actual, Expected, his chances.
 - **Number formats:** minutes "31.4 min" (1 decimal). Value with a sign and 2 decimals ("+1.23", "−0.94", with a true minus sign). Usage "22.0%". Percentile as an ordinal ("62nd"). A missing value is "–". An average that needs more games is "needs 3 games".
 - **Edge flip:** the card goes 12px right of the mark, centered on it in height. If it does not fit, it goes 12px left. If neither side fits, it goes 12px above, centered, else 12px below. The card stays 8px inside the viewport. It never covers the mark.
-- **Crosshair:** on a trend chart, a 1px `lamp-off` vertical line runs through the game column for the full plot height while the card shows. The category chart and the Luck chart have no crosshair.
+- **Crosshair:** on a trend chart, a 1px `lamp-off` vertical line runs through the game column for the full plot height while the card shows. The category chart and the Luck chart have no crosshair. The rotation lanes have none.
 - **Focus:** each game column, category row and Luck row is a tab stop. Focus shows the card. A focused chart target gets a 1px `lamp-off` outline. Each target has an aria-label with the full card text and `aria-describedby` on the card.
 - **Mouse, tap and close:** a mouse shows the card on enter and hides it on leave. A tap shows the card and keeps it open. A tap outside a target, a scroll or Escape hides it.
 - **Corners:** square, as the Shapes rule says. On 2026-10-29, the owner chose square corners over the 3px corners of the sample card.
@@ -276,20 +283,22 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 | Tick labels, end labels of secondary marks and reference lines, band label, dates, weights, expected values | 10.5px | 400 | `lab-mute` |
 | The hero end label ("3-game 31.4"), category names, per-game values | 11px | 700 | `lab-ink` |
 | "hot" and "cold" on a tier bar | 11px | 800 | `lab-hot` or `lab-cold` |
-| The percent on the fill of a glass | 11px | 800 | `lab-stock` |
+| Foul numbers 1 to 4 | 10px | 400 | `lab-ink` with a 3px `lab-stock` halo |
+| Foul numbers 5 and 6 | 11px | 900 | `lab-ink` with a 3px `lab-stock` halo |
 | The difference and the percentile of a Luck row, from 1 SD | 11px | 800 | `lab-hot` or `lab-cold` |
 | State line under the chart | 11px | 400, lead words 800 in `lab-ink` | `lab-mute` |
 
 #### Thin data
 - **Under 3 games:** no band. The state line reads "**Too few games for a range:** <n> of 3."
 - **3 or 4 games:** the band shows. No range exit and no signal shows. The state line reads "**Too few games for a flag:** <n> of 5." and gives the width of the range.
+- **Rotation lanes:** one row for each game that he has. Under 5 games, the state line adds "**Few games:** <n> played. The Minutes signal needs 5." With no foul data, it says "No foul data for these games."
 - **One hero point:** the chart draws the hero dot only, with no line.
 - **Under 5 games on the category chart:** no box and no SD. Each game is a small dot. The state line reads "**Too few games for a box:** <n> of 5. Each small dot is a game."
 - **Value chart:** under 5 games, the head reads "Last 5: needs 5 games". Under 10, the line above the chart reads "**Too few games to compare:** <n> of 10."
 - **No data for a chart:** a dashed 1.5px `lamp-off` box with centered `lab-mute` text that says what is missing, for example "No projection: no category ranks."
 
 #### Named Rules
-**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight. The Value chart and the Luck chart have no `mark` hero. Their marks follow "The Hot and Cold Rule". In the Luck chart, gray is within 1 SD.
+**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight. The Value chart and the Luck chart have no `mark` hero. Their marks follow "The Hot and Cold Rule". In the Luck chart, gray is within 1 SD. The rotation lanes have no `mark` hero. Their bars use the 4 quarter colors.
 
 **The Ink Only Rule.** A chart has no gridlines, no frames and no legends. Each mark in it is data, a reference line, or a direct label.
 

@@ -9,10 +9,10 @@ A close game: at some moment in the last close_minutes of the fourth quarter or 
 the margin is close_margin points or fewer.
 A close: the player plays at least half (CLOSE_SHARE) of the last close_minutes of the final period of a close game.
 The final period is the fourth quarter or the last overtime period.
-Competitive minutes: the minutes of a player while the game is not decided. A game is decided while the lead is
-the lead needed or more. Lead needed = z x decided_sigma x the square root of the seconds left, with z from
-decided_win_chance. In regulation, the seconds left go to the end of the fourth quarter. In an overtime period,
-they go to the end of that period.
+A game is decided while the lead is the lead needed or more. Lead needed = z x decided_sigma x the square root of
+the seconds left, with z from decided_win_chance. In regulation, the seconds left go to the end of the fourth
+quarter. In an overtime period, they go to the end of that period.
+Garbage time: the final stretch of a decided game (garbage_start()).
 The settings are in [rotation] in config.toml.
 """
 
@@ -137,6 +137,17 @@ def lead_needed(sec_left, cfg):
     return NormalDist().inv_cdf(rot["decided_win_chance"]) * rot["decided_sigma"] * sec_left**0.5
 
 
+def _leads(game_scores):
+    """[(second, lead)] of one game: the lead from that second to the next entry. The first entry is at 0.0."""
+    rows = game_scores.sort_values("sec", kind="stable")
+    out = [(0.0, 0)]
+    for sec, home, away in zip(rows.sec, rows.home_score, rows.away_score):
+        if sec == out[-1][0]:
+            out.pop()  # the last play at the same second gives the score
+        out.append((float(sec), abs(home - away)))
+    return out
+
+
 def decided_spans(game_scores, game_end, cfg):
     """The (start, end) seconds of each span in which the game is decided. game_scores: the score rows of one game.
 
@@ -146,14 +157,7 @@ def decided_spans(game_scores, game_end, cfg):
     rot = cfg["rotation"]
     scale = NormalDist().inv_cdf(rot["decided_win_chance"]) * rot["decided_sigma"]
     regulation = QUARTERS * QUARTER
-    rows = game_scores.sort_values("sec", kind="stable")
-    times, leads = [0.0], [0]
-    for sec, home, away in zip(rows.sec, rows.home_score, rows.away_score):
-        if sec == times[-1]:
-            leads[-1] = abs(home - away)  # the last play at the same second gives the score
-        else:
-            times.append(float(sec))
-            leads.append(abs(home - away))
+    times, leads = zip(*_leads(game_scores))
     # The ends of the time blocks: the end of regulation, then the end of each overtime period.
     ends = [regulation]
     while ends[-1] < game_end:
@@ -178,37 +182,23 @@ def decided_spans(game_scores, game_end, cfg):
     return spans
 
 
-def game_competitive_minutes(stints, scores, cfg):
-    """One row for each game: game_id, game_competitive.
+def garbage_start(game_scores, game_end, cfg):
+    """The second at which the garbage time of a game starts, or None. game_scores: the score rows of one game.
 
-    The length of the game in minutes, minus the decided spans. A player can play all of them at most. A regulation
-    game that is never decided gives 48.
+    Garbage time goes to the end of the game. From its start, the game stays decided (decided_spans()) and the lead
+    never returns to close_margin or less. The lead at the start is garbage_lead or more.
     """
-    by_game = {game_id: game for game_id, game in scores.groupby("game_id")}
-    empty = scores.iloc[0:0]
-    rows = []
-    for game_id, end in stints.groupby("game_id").out_sec.max().items():
-        decided = sum(b - a for a, b in decided_spans(by_game.get(game_id, empty), end, cfg))
-        rows.append({"game_id": game_id, "game_competitive": round((end - decided) / 60, 1)})
-    return pd.DataFrame(rows, columns=["game_id", "game_competitive"])
-
-
-def competitive_minutes(stints, scores, cfg):
-    """One row for each player in each game that he played: game_id, player_id, competitive_minutes.
-
-    The minutes of his stints, minus the minutes in the decided spans of the game. Merge on player_games().
-    """
-    by_game = {game_id: game for game_id, game in scores.groupby("game_id")}
-    empty = scores.iloc[0:0]
-    rows = []
-    for game_id, game in stints.groupby("game_id"):
-        spans = decided_spans(by_game.get(game_id, empty), game.out_sec.max(), cfg)
-        for player_id, own in game.groupby("player_id"):
-            sec = 0.0
-            for in_sec, out_sec in zip(own.in_sec, own.out_sec):
-                sec += out_sec - in_sec
-                sec -= sum(max(0.0, min(out_sec, b) - max(in_sec, a)) for a, b in spans)
-            rows.append({"game_id": game_id, "player_id": player_id, "competitive_minutes": sec / 60})
-    out = pd.DataFrame(rows, columns=["game_id", "player_id", "competitive_minutes"])
-    out["competitive_minutes"] = out.competitive_minutes.round(1)  # the same rounding as the minutes of player_games()
-    return out
+    rot = cfg["rotation"]
+    spans = decided_spans(game_scores, game_end, cfg)
+    if not spans or spans[-1][1] < game_end:
+        return None
+    start = spans[-1][0]
+    leads = _leads(game_scores)
+    stops = [sec for sec, _ in leads[1:]] + [game_end]
+    for (_, lead), stop in zip(leads, stops):
+        if lead <= rot["close_margin"]:
+            start = max(start, stop)
+    for (sec, lead), stop in zip(leads, stops):
+        if stop > start and lead >= rot["garbage_lead"]:
+            return max(sec, start)
+    return None

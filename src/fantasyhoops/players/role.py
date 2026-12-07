@@ -1,17 +1,15 @@
-"""The data of the Role quadrant of the player card (#187): the minutes trend of each player, game by game.
+"""The data of the Role quadrant of the player card (#187, #280): the rotation lanes and the Minutes signal.
 
-For each player game: the total minutes, the competitive minutes (core/rotation.py competitive_minutes(), #184),
-the competitive minutes of the game (game_competitive_minutes()), a start or the bench, a close game and the usage
-rate (data/box_scores.csv, #183).
-The share is his competitive minutes / the competitive minutes of the games that he played.
-For the minutes: a rolling average and a band of the normal range. The band is the season mean
-plus or minus band_sd x spread / the square root of window. The spread mixes the sample spread of his own games with
-the league spread (league_spread()), which counts as prior_games games. A range exit is a rolling point outside the
-band. The settings are in [players.role] in config.toml: window, band_min (the games that a band needs), flag_min
-(the games that a range exit and its signal need), prior_games and band_sd.
+The lanes are his last SHOWN games played. Each game has his time on the floor, his fouls, a start or the bench, a
+close game, a close (core/rotation.py player_games()) and the start of the garbage time (garbage_start()).
+The Minutes signal uses the minutes of all his games: a rolling average and a band of the normal range. The band is
+the season mean plus or minus band_sd x spread / the square root of window. The spread mixes the sample spread of his
+own games with the league spread (league_spread()), which counts as prior_games games. A range exit is a rolling
+point outside the band. The settings are in [players.role] in config.toml: window, band_min (the games that a band
+needs), flag_min (the games that a range exit and its signal need), prior_games and band_sd.
 band_exit() is the signal rule of the quadrant (players/data.py SIGNAL_RULES).
 core/profile_role.py draws the chart in the browser from the "role" field of a player record.
-The module reads data/rotation_log.csv, data/rotation_scores.csv and data/box_scores.csv in read_roles().
+The module reads data/rotation_log.csv, data/rotation_scores.csv and data/rotation_fouls.csv in read_roles().
 It writes no files.
 """
 
@@ -22,16 +20,11 @@ import pandas as pd
 from fantasyhoops.core import common
 from fantasyhoops.core.common import name_key
 from fantasyhoops.core.identity import yahoo_keys
-from fantasyhoops.core.rotation import (
-    competitive_minutes,
-    game_competitive_minutes,
-    player_games,
-    read_log,
-    read_scores,
-)
+from fantasyhoops.core.rotation import garbage_start, player_fouls, player_games, read_fouls, read_log, read_scores
 
 QUADRANT = "role"  # the quadrant key of profile.QUADRANTS
 SIGNAL_KIND = "Minutes"  # the kind of the band-exit signal chip
+SHOWN = 10  # the lanes: his last games played
 
 
 def settings(cfg, section="role"):
@@ -109,26 +102,58 @@ def state(games, low_high, cfg, section="role"):
     return "", f"Range = mean ± {half} at {games} games."
 
 
-def _mean(values):
-    return sum(values) / len(values) if values else None
-
-
 def _r(value, digits=1):
-    return None if value is None or (isinstance(value, float) and math.isnan(value)) else round(float(value), digits)
+    return None if value is None else round(float(value), digits)
 
 
-def share(rows):
-    """100 x his competitive minutes / the competitive minutes of the games of rows. None with no such minutes."""
-    known = rows[rows.competitive_minutes.notna() & rows.game_competitive.notna()]
-    total = known.game_competitive.sum()
-    return float(100 * known.competitive_minutes.sum() / total) if total > 0 else None
+def _sec(value):
+    """Seconds with 1 decimal at most. A whole number is an int, so the player file stays small."""
+    value = round(float(value), 1)
+    return int(value) if value.is_integer() else value
+
+
+def floor_time(stints):
+    """His time on the floor in one game as a flat list: [in, out, in, out, ...], in seconds from the start.
+
+    Two stints with no time between them are one, also across a period break.
+    """
+    out = []
+    for start, stop in sorted(zip(stints.in_sec, stints.out_sec)):
+        if out and out[-1] == start:
+            out[-1] = stop
+        else:
+            out += [start, stop]
+    return [_sec(v) for v in out]
+
+
+def lane(r):
+    """One game of the lanes from a row of game_table(). min: his minutes. end: the length of the game in seconds.
+
+    on: floor_time(). garbage: the second at which the garbage time starts. fouls: the second of each foul.
+    A game with no garbage time has no garbage key. A game with no foul data has no fouls key.
+    """
+    out = {
+        "d": f"{r.date:%b} {r.date.day}",
+        "opp": r.opponent,
+        "min": _r(r.minutes),
+        "start": bool(r.started),
+        "close": bool(r.close_game),
+        "closed": bool(r.closed),
+        "end": _sec(r.end),
+        "on": r.on,
+    }
+    if r.garbage is not None:
+        out["garbage"] = _sec(r.garbage)
+    if r.fouls is not None:
+        out["fouls"] = r.fouls
+    return out
 
 
 def role_record(rows, prior_sd, cfg):
-    """The "role" field of a player record from his player games, in date order. None with no game.
+    """The "role" field of a player record from his player games (game_table()), in date order. None with no game.
 
-    rows: a table with date, opponent, started, minutes, close_game, competitive_minutes,
-    game_competitive and usg (NaN: no usage).
+    n: all his games. games: the lanes of the last SHOWN games, the oldest first. last, lo, hi and exit: the last
+    rolling average, the normal range and the range exit of that average ("up", "down" or None).
     """
     if rows.empty:
         return None
@@ -136,57 +161,39 @@ def role_record(rows, prior_sd, cfg):
     minutes = [float(m) for m in rows.minutes]
     roll = rolling(minutes, s["window"])
     low_high = band(minutes, prior_sd, cfg)
-    usages = [float(u) for u in rows.usg if not pd.isna(u)]
-    usg = _mean(usages)
-    usg_last = _mean(usages[-s["window"] :]) if len(usages) >= s["window"] else None
-    close = [m for m, c in zip(minutes, rows.close_game) if c]
-    other = [m for m, c in zip(minutes, rows.close_game) if not c]
-    lead, rest = state(len(minutes), low_high, cfg)
     return {
+        "n": len(minutes),
         "window": s["window"],
-        "games": [
-            {
-                "d": f"{r.date:%b} {r.date.day}",
-                "opp": r.opponent,
-                "min": _r(r.minutes),
-                "comp": _r(r.competitive_minutes),
-                "gcomp": _r(r.game_competitive),
-                "usg": _r(r.usg),
-                "start": bool(r.started),
-                "close": bool(r.close_game),
-            }
-            for r in rows.itertuples()
-        ],
-        "roll": [_r(v, 2) for v in roll],
-        "lo": _r(max(0.0, low_high[0]), 2) if low_high else None,  # the chart shows no minutes below 0
+        "flag_min": s["flag_min"],
+        "late": cfg["rotation"]["close_minutes"],
+        "games": [lane(r) for r in rows.tail(SHOWN).itertuples()],
+        "last": _r(roll[-1], 2),
+        "lo": _r(max(0.0, low_high[0]), 2) if low_high else None,  # no minutes below 0
         "hi": _r(low_high[1], 2) if low_high else None,
-        "exits": exits(roll, low_high, len(minutes), cfg),
-        "share": _r(share(rows)),
-        "share_last": _r(share(rows.tail(s["window"]))) if len(rows) >= s["window"] else None,
-        "usg": _r(usg),
-        "usg_last": _r(usg_last),
-        "close_n": len(close),
-        "close_min": _r(_mean(close)),
-        "other_min": _r(_mean(other)),
-        "state": [lead, rest],
+        "exit": dict(exits(roll, low_high, len(minutes), cfg)).get(len(minutes) - 1),
     }
 
 
-def game_table(stints, scores, box, cfg):
-    """The player games of the Role quadrant: player_games() with competitive_minutes and usg, by date.
+def game_table(stints, scores, fouls, cfg):
+    """The player games of the Role quadrant, by date: player_games() with the columns end, on, garbage and fouls.
 
-    box: data/box_scores.csv as a table (game_id, player_id, usg), or None. A game with no box row has no usage.
+    fouls: read_fouls(). Only the last SHOWN games of each player have on, garbage and fouls. The others have None.
     """
-    games = player_games(stints, scores, cfg).merge(
-        competitive_minutes(stints, scores, cfg), on=["game_id", "player_id"], how="left"
-    )
-    games = games.merge(game_competitive_minutes(stints, scores, cfg), on="game_id", how="left")
-    if box is None or box.empty:
-        games["usg"] = float("nan")
-    else:
-        usg = box[["game_id", "player_id", "usg"]].drop_duplicates(["game_id", "player_id"])
-        games = games.merge(usg, on=["game_id", "player_id"], how="left")
-    return games.sort_values(["date", "game_id"], kind="stable").reset_index(drop=True)
+    games = player_games(stints, scores, cfg).sort_values(["date", "game_id"], kind="stable").reset_index(drop=True)
+    ends = stints.groupby("game_id").out_sec.max().to_dict()
+    shown = games.groupby("player_id").tail(SHOWN)
+    scores_of, fouls_of = (dict(list(t.groupby("game_id"))) for t in (scores, fouls))
+    stints_of = dict(list(stints.groupby(["game_id", "player_id"])))
+    garbage = {g: garbage_start(scores_of.get(g, scores.iloc[:0]), ends[g], cfg) for g in shown.game_id.unique()}
+    found = {}
+    for i, game, player in zip(shown.index, shown.game_id, shown.player_id):
+        own = player_fouls(fouls_of.get(game, fouls.iloc[:0]), game, player)
+        own = None if own is None else [_sec(f["sec"]) for f in own]
+        found[i] = (floor_time(stints_of[game, player]), garbage[game], own)
+    games["end"] = games.game_id.map(ends)
+    for k, name in enumerate(("on", "garbage", "fouls")):
+        games[name] = pd.Series([found[i][k] if i in found else None for i in games.index], dtype=object)
+    return games
 
 
 def roles(games, overrides, cfg):
@@ -211,15 +218,14 @@ def roles(games, overrides, cfg):
 
 
 def read_roles(cfg, overrides):
-    """roles() of the data files. No rotation log or no score file gives {}. No box-score file: no usage."""
-    log, scores, box = (common.DATA / n for n in ("rotation_log.csv", "rotation_scores.csv", "box_scores.csv"))
+    """roles() of the data files. No rotation log or no score file gives {}. No foul file: no game has foul data."""
+    log, scores, fouls = (common.DATA / f"rotation_{n}.csv" for n in ("log", "scores", "fouls"))
     if not log.exists() or not scores.exists():
         return {}
     stints = read_log(log)
     if stints.empty:
         return {}
-    table = pd.read_csv(box, dtype={"game_id": str, "player_id": str}) if box.exists() else None
-    return roles(game_table(stints, read_scores(scores), table, cfg), overrides, cfg)
+    return roles(game_table(stints, read_scores(scores), read_fouls(fouls), cfg), overrides, cfg)
 
 
 def band_exit(record):
@@ -230,10 +236,9 @@ def band_exit(record):
     from fantasyhoops.players.data import Signal
 
     role = record.get("role")
-    if not role or not role["exits"] or role["exits"][-1][0] != len(role["games"]) - 1:
+    if not role or not role["exit"]:
         return None
-    up = role["exits"][-1][1] == "up"
-    last = role["roll"][-1]
+    up = role["exit"] == "up"
     where = "above" if up else "below"
-    text = f"{role['window']}-game {last:.1f} min, {where} the range {role['lo']:.1f}–{role['hi']:.1f}"
+    text = f"{role['window']}-game {role['last']:.1f} min, {where} the range {role['lo']:.1f}–{role['hi']:.1f}"
     return Signal(SIGNAL_KIND, QUADRANT, up, text)
