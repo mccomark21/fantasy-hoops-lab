@@ -30,6 +30,7 @@ LIGHT = {
     "lab-stock": "#ffffff",  # the page ground
     "lab-ink": "#14171c",  # the text
     "lab-mute": "#5b6270",  # the secondary text
+    "lab-base": "#9aa2b0",  # a bar of the Value chart at normal shooting (#281)
     "lab-rule": "#e7e9ee",  # the row rules
     "lab-blue": "#1d4f91",  # the menu ground and the solid blocks
     "lab-blue-deep": "#163f75",  # the hover of a menu item
@@ -53,6 +54,7 @@ DARK = {
     "lab-stock": "#0e1a2e",
     "lab-ink": "#eef2f8",
     "lab-mute": "#a7b2c4",
+    "lab-base": "#7d8eab",
     "lab-rule": "#23334d",
     "lab-blue": "#16305a",
     "lab-blue-deep": "#1f3f73",
@@ -96,6 +98,8 @@ CHART_STROKES = {
     "ring": 2,  # the lab-stock ring around a hero dot
     "base": 3,  # the base of a glass of the Role chart
     "stem": 3,  # the stem of a Luck row, from expected to the dot
+    "halo": 3,  # the lab-stock edge of a label on a Value bar, and the slash of a capped bar
+    "lost": 1.5,  # the outline of the value that cold shooting lost
     "second": 1.25,  # the secondary line, the wall of a glass, a box and a whisker
     "rule": 1,  # a reference line, a category track and the crosshair
     "empty": 1.5,  # the dashed box of a chart with no data
@@ -105,12 +109,11 @@ CHART_MARKERS = {
     "outlier": 2.5,  # the radius of an outlier game of a box plot
     "hero": 4,  # the radius of the hero dot of a trend chart and of the average of a box plot
     "now": 5,  # the radius of the hero dot of a category row
-    "tri-w": 9,  # the width of a dud or spike triangle
-    "tri-h": 7.5,  # the height of a dud or spike triangle
 }
 CHART_OPACITIES = {
     "second": 0.8,  # the secondary line
     "game": 0.9,  # a game dot: 3:1 or more on lab-stock and on zebra in both themes (#185)
+    "use": 0.35,  # a usage bar of the Value chart
     "late": 0.4,  # the minutes after a game was decided, in a glass of the Role chart
     "one": 0.1,  # the Luck zone from 1 to 2 SD. The zones do not overlap.
     "two": 0.21,  # the Luck zone from 2 to 2.5 SD

@@ -35,13 +35,29 @@ The Categories quadrant (#188, #274) shows the spread of his games in each weigh
 
 ## Value
 
-The Value quadrant (#189, `players/value.py`) shows the value of each ESPN game of the player in `data/box_scores.csv`.
+The Value quadrant (#189, #281, `players/value.py`, `players/tiers.py`, `core/card_value.py`) answers two questions. At what level does the player play now? How much of it is hot or cold shooting? The owner approved the look on 2026-12-06.
 
-- **Game value:** the per-game value of his box-score line minus the replacement value of the planning run (the per-game Season value of the replacement free agent, #222). So 0 is the replacement free agent, as for Val.
-- **Dud:** a game below 0. **Spike:** a game at the top-30 level or more. The top-30 level is the Val of the player at rank 30 by Val on the page. Duds are red down triangles, spikes are up triangles.
-- **Hero line:** the 3-game average. **Band:** the normal range, the mean of his games ± 2 × SD ÷ √3. The SD mixes his own spread with the league spread, which counts as 4 games. A band needs 3 games, and a range exit ("▲ out" or "▼ out") needs 5. These values are in `[players.value]` of `config.toml` (agent defaults, not yet approved by the owner).
-- The quadrant head gives the dud rate and the spike rate, for example "Duds 2 of 5 (40%)". Under 5 games, the state line adds "One game moves a rate <n> points."
+- **Game value:** the per-game value of his box-score line minus the replacement value of the planning run (the per-game Season value of the replacement free agent, #222). So 0 is the replacement free agent, as for Val. The games come from `data/box_scores.csv`.
+- **Normal shooting:** his real 2-point, 3-point and free throw attempts of the game at his normal rates. The other stats do not change.
+- **Normal rate:** (w × p0 + M) ÷ (w + A). p0 and w are the baseline rate and its weight of the luck model ("Luck" below). M and A are the makes and the attempts of his other games this season. A hot game does not raise its own normal rate.
+- **Bars:** one for each of his last 10 games played. Gray is the value at normal shooting. Red is the value that hot shooting added. Blue is the value that cold shooting lost. A black tick (white in the dark theme) marks the game. The color gets stronger from 0.5 to 2.5 of value.
+- **Words:** "hot" or "cold" marks each effect of 2.0 or more, and the largest effect of 1.0 or more.
+- **Tier lines:** Top 10, Top 30, Top 60, Top 100 and replacement. A line is the season average game value of the player at that rank, among the players with 10 or more games.
+- **Early season:** with fewer than 150 such players, the minimum falls from 10 games to 5 at the lowest. With fewer than 150 players with 5 games, the chart has no tier lines and no ranks, and the state line says so.
+- **Cap:** above +9, the scale is compressed. A bar above the cap has a slash and the rank of the game.
+- **Usage:** the bars below the games show his usage rate, against a line at his usual usage (his season average, weighted by minutes). A dark part is above the line. A number is bold from 3 points above it.
+- **Head:** "Last 5: playing like #15 · #49 with normal shooting · season #26".
+  1. The place of his last 5 average among the season averages of the other players.
+  2. The same place at normal shooting, for him and for the other players.
+  3. His season rank.
+- **Why:** his season (with the last 5) against his last 5. Minutes or usage points that change by less than 2 are "flat". Shooting is "hot" or "cold" when it moves the last 5 average by 1.0 or more. The other stats (REB, AST, STL and BLK a minute) are "up" or "down" from 1.0 of value.
+- **Few games:** with fewer than 5 games, the head says "needs 5 games". With fewer than 10, the Why line says "Too few games to compare", and there is no season rank.
+- **No baseline:** a player with no shots in the past season starts at the league rate, and the state line says so. With no `data/nba_stats.csv`, the bars are gray only, and the state line says "No shooting baseline".
+- **No usage:** a game with no usage rate (0 minutes) has no usage bar and the text "–".
+- **Dud:** a game below 0. **Spike:** a game at the top-30 level or more. The top-30 level is the Val of the player at rank 30 by Val on the page. The chart does not mark them. The header signal uses them.
 - **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is a warning.
+- **Phone:** a panel less than 500 px wide gets its own drawing, so the chart text keeps its size.
+- The cutoffs are in `[players.value]` of `config.toml`.
 - A run with no Val has no value chart. A player with no game in the box scores has none either.
 
 ## The Luck quadrant

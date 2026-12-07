@@ -114,16 +114,19 @@ class ModalSite:
     def __init__(self, root, url, page):
         self.root, self.url, self.page = root, url, page
 
-    def open(self, folder, text, records=None, hash=""):
+    def open(self, folder, text, records=None, hash="", value_meta=None):
         """Write text as /<folder>/index.html and the player file at /players/. Open the page. Return the page.
 
         records: the players of the file. None: a record for each name link of text (player_records_of()).
+        value_meta: the meta of the Value quadrant (players/value.py attach()), or None.
         """
         from fantasyhoops.core import profile
         from fantasyhoops.players.page import player_file
 
         found = player_records_of(text) if records is None else records
-        content = json.dumps(player_file(found, date(2026, 10, 30), "Projections_2026-10-12.csv"))
+        content = player_file(found, date(2026, 10, 30), "Projections_2026-10-12.csv")
+        content["meta"]["value"] = value_meta
+        content = json.dumps(content)
         for name, data in ((f"{folder}/index.html", text), (f"players/{profile.DATA_FILE}", content)):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)

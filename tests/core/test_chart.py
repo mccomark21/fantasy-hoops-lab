@@ -29,8 +29,9 @@ def mix(color, ground, alpha):
 
 def test_the_tokens_have_the_sizes_of_the_design_md_token_gaps():
     strokes = {"hero": 2, "ring": 2, "base": 3, "stem": 3, "second": 1.25, "rule": 1, "empty": 1.5}
+    strokes |= {"halo": 3, "lost": 1.5}
     assert tokens.CHART_STROKES == strokes
-    assert tokens.CHART_MARKERS == {"game": 3.5, "outlier": 2.5, "hero": 4, "now": 5, "tri-w": 9, "tri-h": 7.5}
+    assert tokens.CHART_MARKERS == {"game": 3.5, "outlier": 2.5, "hero": 4, "now": 5}
     assert tokens.CHART_OPACITIES["second"] == 0.8 and tokens.CHART_OPACITIES["late"] == 0.4
     assert [tokens.CHART_OPACITIES[k] for k in ("one", "two", "far")] == [0.1, 0.21, 0.34]
     assert tokens.CHART_TEXT == {"small": 10.5, "label": 11}
@@ -107,16 +108,6 @@ def test_the_secondary_line_and_the_game_dot():
     assert attrs(chart.game_dot(5, 6)) == {"class": "lab-c-game", "cx": "5", "cy": "6", "r": "3.5"}
 
 
-def test_the_dud_points_down_and_the_spike_points_up_at_9_by_7_5():
-    for helper, cls, tip_y in ((chart.dud, "lab-c-dud", 104.5), (chart.spike, "lab-c-spike", 95.5)):
-        a = attrs(helper(100, 100))
-        assert a["class"] == cls
-        pts = [tuple(map(float, p.split(","))) for p in a["d"].strip("MZ").split("L")]
-        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-        assert max(xs) - min(xs) == 9 and max(ys) - min(ys) == 7.5
-        assert pts[2] == (100, tip_y)
-
-
 def test_the_band_the_lines_and_the_crosshair():
     assert attrs(chart.band(1, 2, 3, 4)) == {"class": "lab-c-band", "x": "1", "y": "2", "width": "3", "height": "4"}
     assert attrs(chart.ref_line(0, 5, 100, 5)) == {"class": "lab-c-ref", "x1": "0", "y1": "5", "x2": "100", "y2": "5"}
@@ -126,7 +117,7 @@ def test_the_band_the_lines_and_the_crosshair():
 
 def test_the_label_and_the_chart_svg():
     assert chart.label(3, 4, "a<b") == '<text class="lab-c-tick" x="3" y="4">a&lt;b</text>'
-    assert 'class="lab-c-exit"' in chart.label(3, 4, "▲ out", "exit", "middle")
+    assert 'class="lab-c-label"' in chart.label(3, 4, "x", "label", "middle")
     assert 'text-anchor="middle"' in chart.label(3, 4, "x", anchor="middle")
     svg = chart.chart_svg(580, 268, chart.game_dot(1, 2), "Minutes")
     assert svg.startswith('<svg class="lab-chart" viewBox="0 0 580 268" role="img" aria-label="Minutes">')
@@ -139,8 +130,6 @@ def test_a_chart_of_the_helpers_passes_the_style_check():
             chart.ref_line(30, 90, 476, 90),
             chart.secondary_line([(60, 50), (120, 55)]),
             chart.game_dot(60, 60),
-            chart.dud(120, 80),
-            chart.spike(180, 30),
             chart.hero_line([(60, 60), (120, 58)]),
             chart.hero_dot(120, 58),
             chart.track(30, 476, 100),

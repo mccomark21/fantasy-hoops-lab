@@ -22,7 +22,7 @@ from fantasyhoops.adds.value import REPLACEMENT_RANK
 from fantasyhoops.core import common, profile
 from fantasyhoops.core import publish as site
 from fantasyhoops.core.season_value import basis_text
-from fantasyhoops.players import categories, data, luck, role, spread, value
+from fantasyhoops.players import categories, data, luck, role, spread, tiers, value
 
 CURRENT = "players"  # the page in the site menu and its folder on the site (publish.TOOLS)
 
@@ -115,11 +115,16 @@ def add_quadrants(records, cfg, scale, replacement):
     Return (the Value meta or None, the Luck meta or None). The signal rules of the quadrants read these blocks, so
     data.signals() runs again after them.
     scale: the category scale of the run (value.projection_scale()). None: no value chart.
-    A stats file that the luck module cannot read prints a warning, and no player has luck.
+    A stats file that a module cannot read prints a warning. Then no player has luck or normal shooting.
     """
     overrides = data.read_overrides()
     games = value.read_games(cfg, overrides)
-    meta = value.attach(records, games, overrides, scale, replacement, cfg)
+    try:
+        base = tiers.shot_baselines(cfg, overrides)
+    except Exception as error:  # noqa: BLE001 - a bad stats file gives value bars with no normal shooting
+        print(f"Warning: the value charts have no normal shooting ({type(error).__name__}: {error}).")
+        base = None
+    meta = value.attach(records, games, overrides, scale, replacement, cfg, base)
     spread.attach(records, games, overrides, cfg)
     try:
         table = luck.read_luck(cfg)

@@ -3,9 +3,10 @@ import re
 from datetime import date
 
 import pandas as pd
+import pytest
 
 from fantasyhoops.adds.readers import Player
-from fantasyhoops.core import chart, common, profile
+from fantasyhoops.core import chart, common, profile, tokens
 from fantasyhoops.core import publish as site
 from fantasyhoops.players import categories, data, page, value
 from fantasyhoops.players.data import Played, Projected
@@ -307,9 +308,9 @@ def test_the_quadrants_add_the_value_block_and_the_consistency_signal(monkeypatc
     found = [{"slug": profile.slug(n), "name": n, "val": 1.0 + i, "signals": []} for i, n in enumerate(names)]
     meta, luck_meta = page.add_quadrants(found, QUAD_CFG, SCALE, 0.0)
     assert luck_meta is None and found[0]["luck"] is None  # no data/nba_stats.csv
-    assert meta["spike"] == 1.0 and meta["window"] == 3  # 7 Vals: the top-30 level is the last one
+    assert meta["spike"] == 1.0 and meta["pool_games"] is None  # 7 Vals: the top-30 level is the last one
     ace = found[0]
-    assert ace["value"]["n"] == 5 and ace["value"]["svg"].startswith('<svg class="lab-chart"')
+    assert ace["value"]["n"] == 5 and len(ace["value"]["games"]) == 5 and ace["value"]["past"] is None
     assert ace["signals"] == [{"kind": "Consistency", "quadrant": "value", "up": True, "text": "Spikes: 5 of 5 games"}]
 
 
@@ -333,59 +334,170 @@ def test_a_bad_stats_file_gives_a_warning_and_no_luck(monkeypatch, tmp_path, cap
     assert found[0]["luck"] is None and "Warning: the player cards have no luck" in capsys.readouterr().out
 
 
-def quadrant_records():
-    """The records() players and 2 more, each with a Value block. Ace Bailey has 4 games, the others 5."""
-    from tests.players.test_value import ACE, ACE_SD, games
-    from tests.players.test_value import CFG as VALUE_CFG
+VALUE_META = {
+    **common.load_config()["players"]["value"],
+    "spike": 4.0,
+    "tiers": [[10, 7.19], [30, 4.81], [60, 3.42], [100, 1.78]],
+    "pool_games": 10,
+    "pool": 367,
+    "past_season": "2025-26",
+}
+# (the value, the value at normal shooting, the rank) of the 10 games. Game 7 is above the cap.
+BARS = [(3.8, 3.5, 55), (0.8, 2.2, 130), (-4.0, -3.2, 305), (1.3, 1.8, 113), (-2.3, -3.6, 237)]
+BARS += [(3.2, 0.5, 65), (11.5, 8.9, 3), (5.5, 4.6, 18), (-0.2, 0.8, 161), (6.1, 2.7, 17)]
+WHY = {"min": [20.3, 28.5], "usg": [23.2, 23.4], "shooting": "hot", "other": "down"}
 
+
+def value_record(bars=BARS, **changes):
+    """The "value" block of a player with bars as his last games, in the shape of players/tiers.py tier_block()."""
+    games = [
+        {"d": f"Nov {i + 1}", "opp": "SA", "start": i % 2 == 0, "close": i == 1, "v": v, "x": x, "place": place}
+        | {"pts": 20, "tpm": 2, "xpts": None if x is None else 18.4, "xtpm": None if x is None else 1.6}
+        | {"usg": 29.0 if i == 3 else 22.0}
+        for i, (v, x, place) in enumerate(bars)
+    ]
+    block = {"n": 18, "duds": 3, "spikes": 5, "consistency_min": 10, "rate_flag": 0.4, "games": games, "l5": 5.22}
+    block |= {"last": 15, "normal": 49, "season": 26, "heat": "hot", "usual": 23.2, "why": WHY, "past": True}
+    return block | changes
+
+
+def quadrant_records():
+    """The records() players and 2 more, each with a Value block."""
     extra = [("bo-two", "Bo Two"), ("cy-three", "Cy Three")]
     out = records() + [
         {"slug": s, "name": n, "team": "BOS", "pos": "PG", "owner": None, "mine": False, "val": 0.5, "games": 5}
         for s, n in extra
     ]
-    for i, r in enumerate(out):
-        n = 4 if i == 0 else 5
-        r["value"] = value.value_block(games(n), ACE[:n], ACE_SD, 4.0, VALUE_CFG)
+    for r in out:
+        r["value"] = value_record()
     return out
 
 
-def test_the_value_quadrant_draws_the_sample_look_with_tooltips(modal_site):
-    pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 4}), records=quadrant_records())
+def open_value(site, meta=VALUE_META, **changes):
+    """(The Players page, its Value quadrant) for a player with value_record(**changes)."""
+    found = quadrant_records()
+    found[0]["value"] = value_record(**changes)
+    text = page.render(CFG, {"rostered": 1, "free_agents": 4})
+    pg = site.open("players", text, records=found, value_meta=meta)
     pg.locator("#pc-name").wait_for()
-    value_q = pg.locator("#pc-q-value")
-    assert value_q.locator("h3 .lc-lab").inner_text() == "Duds 1 of 4 (25%) · Spikes 1 of 4 (25%)"
-    assert value_q.locator("svg.lab-chart").count() == 1
-    state = value_q.locator(".lab-c-state").inner_text()
-    assert state.startswith("Too few games for a flag: 4 of 5.") and state.endswith("One game moves a rate 25 points.")
+    return pg, pg.locator("#pc-q-value")
+
+
+def svg_texts(quadrant):
+    return quadrant.locator("svg text").evaluate_all("ns => ns.map(n => n.textContent)")
+
+
+def test_the_value_quadrant_draws_the_tier_bars(modal_site):
+    pg, q = open_value(modal_site)
+    assert (
+        q.locator("h3 .lc-lab").inner_text() == "Last 5: playing like #15 · #49 with normal shooting (hot) · season #26"
+    )
+    assert q.locator(".lc-why").inner_text() == "Why: minutes 20 → 29 · usage flat · shooting hot · other stats down"
+    texts = svg_texts(q)
+    assert {"Top 10", "Top 30", "Top 60", "Top 100", "replacement", "usual 23%", "usage %"} <= set(texts)
+    assert "last 5 games: average #15 (dashed line)" in texts
+    # A word from an effect of 2.0, and on the largest effect. The bar above the cap has its rank and a slash.
+    assert [t for t in texts if t.startswith(("hot", "cold"))] == ["hot #3", "hot", "hot", "cold"]
+    assert q.locator(".lab-c-cut").count() == 1 and "Slash:" in q.locator(".lab-c-state").last.inner_text()
+    assert q.locator(".lab-c-normal").count() == q.locator(".lab-c-actual").count() == 10
+    assert q.locator("rect.lab-c-hot").count() == 6 and q.locator(".lab-c-lost").count() == 4
     content = pg.content()
     assert chart.style_problems(content) == [] and chart.label_overlaps(content) == []
-    # A mouse on a game column shows the card right of the mark, and the crosshair.
-    value_q.locator(".lab-c-hit").nth(1).hover()
+
+
+def test_a_bar_below_replacement_hangs_from_the_replacement_line(modal_site):
+    _, q = open_value(modal_site)
+    line = float(q.locator(".lab-c-tier").last.get_attribute("y1"))
+    gray = q.locator(".lab-c-normal").evaluate_all(
+        "ns => ns.map(n => [+n.getAttribute('y'), +n.getAttribute('height')])"
+    )
+    tick = q.locator(".lab-c-actual").evaluate_all("ns => ns.map(n => +n.getAttribute('y1'))")
+    assert gray[2][0] == pytest.approx(line, abs=0.02) and tick[2] > line  # a game at -4.0
+    assert gray[0][0] < line and gray[0][0] + gray[0][1] == pytest.approx(line, abs=0.02)  # a game at +3.8
+    assert gray[8][1] == 0  # normal shooting above 0, the game below 0: the lost part crosses the line
+    assert tick[6] < tick[9] < tick[0] < line < tick[8] < tick[4] < tick[2]
+
+
+@pytest.mark.parametrize("theme, colors", [("light", tokens.LIGHT), ("dark", tokens.DARK)])
+def test_red_is_only_hot_in_the_value_quadrant(modal_site, theme, colors):
+    pg, q = open_value(modal_site)
+    pg.evaluate("t => { document.documentElement.dataset.theme = t; }", theme)
+
+    def rgb(name):
+        return f"rgb({', '.join(str(int(colors[name][i : i + 2], 16)) for i in (1, 3, 5))})"
+
+    red = q.locator("*").evaluate_all(
+        "(ns, c) => [...new Set(ns.filter(n => c.includes(getComputedStyle(n)[n.closest('svg') ? 'fill' : 'color'])).map(n => n.textContent || n.getAttribute('class')))]",
+        [rgb("lab-hot"), rgb("lab-red")],
+    )
+    assert sorted(red) == ["Red ▲", "hot", "lab-c-hot"]
+    ground = "n => getComputedStyle(n.closest('.lab-card')).backgroundColor"
+    assert q.evaluate(ground) == rgb("lab-stock")  # lab-cold text has 4.5:1 on lab-stock
+    assert q.locator(".lab-c-halo").first.evaluate("n => getComputedStyle(n).stroke") == rgb("lab-stock")
+
+
+def test_a_game_column_shows_the_tooltip_card_and_the_crosshair(modal_site):
+    pg, q = open_value(modal_site)
+    q.locator(".lab-c-hit").nth(1).hover()
     tip = pg.locator("#lab-tt-page")
     tip.wait_for(state="visible")
-    assert tip.locator(".lab-tt-ctx").inner_text() == "Oct 21 vs SA · bench"
-    assert tip.locator(".lab-tt-num").inner_text() == "−3.37"
-    assert tip.locator(".lab-tt-lab").inner_text() == "value · dud"
-    assert tip.locator("dt").all_inner_texts() == ["PTS · REB · AST", "3PM · STL · BLK", "3-game avg"]
-    assert value_q.locator(".lab-c-cross").get_attribute("visibility") == "visible"
-    hit, card = value_q.locator(".lab-c-hit").nth(1).bounding_box(), tip.bounding_box()
-    assert card["x"] > hit["x"] + hit["width"] / 2
+    assert tip.locator(".lab-tt-ctx").inner_text() == "Nov 2 vs SA · bench · close game"
+    assert tip.locator(".lab-tt-num").inner_text() == "#130"
+    assert tip.locator(".lab-tt-lab").inner_text() == "level · usage 22%"
+    assert tip.locator("dt").all_inner_texts() == ["Value · normal shooting", "PTS · 3PM", "Normal PTS · 3PM"]
+    assert tip.locator("dd").all_inner_texts() == ["+0.80 · +2.20", "20 · 2", "18.4 · 1.6"]
+    assert q.locator(".lab-c-cross").get_attribute("visibility") == "visible"
     pg.mouse.move(5, 5)
     tip.wait_for(state="hidden")
-    assert value_q.locator(".lab-c-cross").get_attribute("visibility") == "hidden"
+    assert q.locator(".lab-c-cross").get_attribute("visibility") == "hidden"
     # The keyboard: each game column is a tab stop with the card text as its aria-label.
-    first = value_q.locator(".lab-c-hit").first
+    first = q.locator(".lab-c-hit").first
     assert first.get_attribute("tabindex") == "0" and first.get_attribute("aria-describedby") == "lab-tt-page"
-    assert first.get_attribute("aria-label").startswith("Oct 20 vs SA · start. value +1.95. PTS · REB · AST 12 · 5 · 3")
+    assert first.get_attribute("aria-label").startswith("Nov 1 vs SA · start. #55 level · usage 22%. Value · normal")
     first.focus()
     tip.wait_for(state="visible")
     pg.keyboard.press("Escape")
     tip.wait_for(state="hidden")
 
 
+def test_a_player_with_few_games_gets_a_clear_state(modal_site):
+    few = {"n": 3, "l5": None, "last": None, "normal": None, "season": None, "heat": None, "why": None}
+    _, q = open_value(modal_site, bars=BARS[:3], **few)
+    assert q.locator("h3 .lc-lab").inner_text() == "Last 5: needs 5 games"
+    assert q.locator(".lc-why").inner_text() == "Too few games to compare: 3 of 10."
+    assert q.locator(".lab-c-hit").count() == 3 and q.locator(".lab-c-bracket").count() == 0
+
+
+def test_no_baseline_no_past_shots_and_no_usage_get_a_clear_state(modal_site):
+    plain = [(v, None, place) for v, _, place in BARS]
+    why = {**WHY, "usg": [None, None], "shooting": None}
+    _, q = open_value(modal_site, bars=plain, normal=None, heat=None, past=None, usual=None, why=why)
+    assert q.locator("h3 .lc-lab").inner_text() == "Last 5: playing like #15 · season #26"
+    assert q.locator(".lc-why").inner_text() == "Why: minutes 20 → 29 · usage – · shooting – · other stats down"
+    assert "No shooting baseline:" in q.locator(".lab-c-state").last.inner_text()
+    assert q.locator("rect.lab-c-hot, .lab-c-lost").count() == 0
+    assert not [t for t in svg_texts(q) if t.startswith("usual")]
+    _, q = open_value(modal_site, past=False)
+    assert (
+        "No 2025-26 shots: his normal shooting starts at the league rate."
+        in q.locator(".lab-c-state").last.inner_text()
+    )
+
+
+def test_early_in_the_season_the_chart_has_no_tier_lines_and_says_so(modal_site):
+    early = {**VALUE_META, "tiers": [], "pool_games": None, "pool": 0}
+    bars = [(v, x, None) for v, x, _ in BARS[:6]]
+    none = {"last": None, "normal": None, "season": None, "why": None}
+    _, q = open_value(modal_site, meta=early, bars=bars, n=6, **none)
+    assert q.locator("h3 .lc-lab").inner_text() == "Last 5: average +5.22"
+    assert q.locator(".lc-why").inner_text() == "Too early in the season for ranks."
+    state = q.locator(".lab-c-state").last.inner_text()
+    assert "Too early for tier lines: they need 150 players with 5 games." in state
+    assert "replacement" in svg_texts(q) and not [t for t in svg_texts(q) if t.startswith("Top")]
+
+
 def test_the_value_quadrant_fits_in_the_modal_and_the_page_at_1440_by_900(modal_site):
-    pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 4}), records=quadrant_records())
-    pg.locator("#pc-name").wait_for()
+    pg, _ = open_value(modal_site)
     assert pg.evaluate("document.documentElement.scrollHeight") <= 900
     pg.goto(modal_site.url + "players/#player=ace-bailey")
     pg.locator("#lab-pm-name").wait_for()
@@ -393,12 +505,25 @@ def test_the_value_quadrant_fits_in_the_modal_and_the_page_at_1440_by_900(modal_
         "(() => { const d = document.getElementById('lab-pmodal'); return [d.scrollHeight, d.clientHeight]; })()"
     )
     assert fit[0] <= fit[1], fit
-    pg.locator("#lab-pm-card .lab-c-hit").first.hover()
+    pg.locator("#lab-pm-q-value .lab-c-hit").first.hover()
     pg.locator("#lab-tt").wait_for(state="visible")
     pg.keyboard.press("Escape")  # the first Escape hides the card, and the modal stays open
     pg.locator("#lab-tt").wait_for(state="hidden")
     assert pg.evaluate("document.getElementById('lab-pmodal').open")
-    assert pg.locator("#lab-pm-card .lab-c-cross").get_attribute("visibility") == "hidden"
+    assert pg.locator("#lab-pm-q-value .lab-c-cross").get_attribute("visibility") == "hidden"
+
+
+def test_a_phone_gets_its_own_drawing_with_text_at_full_size(modal_site):
+    pg, q = open_value(modal_site)
+    pg.set_viewport_size({"width": 390, "height": 844})
+    pg.wait_for_function("document.querySelector('#pc-q-value svg').viewBox.baseVal.width < 500")
+    svg = q.locator("svg")
+    width = svg.evaluate("n => n.viewBox.baseVal.width")
+    assert svg.bounding_box()["width"] == pytest.approx(width, abs=1)  # 1 SVG unit is 1px
+    assert "repl." in svg_texts(q) and "last 5: avg #15 (dashed)" in svg_texts(q)
+    assert q.locator("h3 .lc-lab").count() == 1
+    assert pg.evaluate("document.documentElement.scrollWidth") <= 390
+    assert chart.label_overlaps(svg.evaluate("n => n.outerHTML")) == []
 
 
 def test_a_player_with_no_block_gets_the_empty_boxes(modal_site):

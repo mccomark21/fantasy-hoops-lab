@@ -27,8 +27,8 @@ END_GAP = 13  # the smallest gap between two end labels
 END_DX = 8  # the end labels sit this far right of the plot
 END_INSET = 4  # the end labels stay this far inside the top and the bottom of the plot
 PLOT_INSET = 2  # a placed label stays this far inside the plot
-SIDE_DX = 7  # a dud, spike or range exit label: the distance to the right or the left of the mark
-SIDE_DY = 8  # a dud, spike or range exit label: the distance above or below the mark
+SIDE_DX = 7  # a label at a mark: the distance to the right or the left of the mark
+SIDE_DY = 8  # a label at a mark: the distance above or below the mark
 BAND_INSET = 4  # the band label: the distance from the edges of the band
 
 
@@ -59,8 +59,6 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-second { fill: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); stroke-linejoin: round;
   opacity: var(--lab-c-op-second); }
 .lab-c-game { fill: var(--lamp-off); opacity: var(--lab-c-op-game); }
-.lab-c-dud { fill: var(--lab-red); }
-.lab-c-spike { fill: var(--lab-ink); }
 .lab-c-band { fill: var(--zebra); }
 .lab-c-ref, .lab-c-track { stroke: var(--lab-rule); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-glass { fill: var(--zebra); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second);
@@ -81,6 +79,18 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-hot-line { stroke: var(--lab-hot); stroke-width: var(--lab-c-sw-stem); }
 .lab-c-near-line { stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-stem); }
 .lab-c-cold-text, .lab-c-hot-text { font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
+.lab-c-normal { fill: var(--lab-base); }
+.lab-c-lost { fill: var(--lab-cold); stroke: var(--lab-cold); stroke-width: var(--lab-c-sw-lost); }
+.lab-c-up { fill: var(--lab-stock); }
+.lab-c-actual { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-mean { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tier { stroke: var(--vrule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tier-key { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-cut { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); }
+.lab-c-halo { paint-order: stroke; stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); stroke-linejoin: round; }
+.lab-c-bracket { fill: none; stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-use { fill: var(--lamp-off); opacity: var(--lab-c-op-use); }
+.lab-c-more { fill: var(--lamp-off); }
 .lab-c-one { opacity: var(--lab-c-op-one); }
 .lab-c-two { opacity: var(--lab-c-op-two); }
 .lab-c-far { opacity: var(--lab-c-op-far); }
@@ -90,7 +100,6 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-hit:focus-visible { outline: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-tick { fill: var(--lab-mute); font-size: var(--lab-c-fs-small); font-weight: var(--lab-c-fw-small); }
 .lab-c-label { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-label); }
-.lab-c-exit { fill: var(--lab-red); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
 .lab-c-state { color: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
 .lab-c-state b { color: var(--lab-ink); font-weight: var(--lab-c-fw-exit); }
 .lab-c-empty { border: var(--lab-c-sw-empty) dashed var(--lamp-off); color: var(--lab-mute); text-align: center; }"""
@@ -142,27 +151,6 @@ def game_dot(x, y):
     return _tag("circle", "lab-c-game", cx=x, cy=y, r=tokens.CHART_MARKERS["game"])
 
 
-def _triangle(x, y, down):
-    """A triangle of CHART_MARKERS tri-w by tri-h around (x, y), as in the approved sample.
-
-    The tip is half the width from y. The base is the rest of the height from y, on the other side.
-    """
-    half = tokens.CHART_MARKERS["tri-w"] / 2
-    base = tokens.CHART_MARKERS["tri-h"] - half
-    sign = 1 if down else -1
-    return _path([(x - half, y - sign * base), (x + half, y - sign * base), (x, y + sign * half)]) + "Z"
-
-
-def dud(x, y):
-    """A dud: a down triangle in lab-red."""
-    return _tag("path", "lab-c-dud", d=_triangle(x, y, down=True))
-
-
-def spike(x, y):
-    """A spike: an up triangle in lab-ink."""
-    return _tag("path", "lab-c-spike", d=_triangle(x, y, down=False))
-
-
 def band(x, y, width, height):
     """The normal-range band: a filled rect across the plot."""
     return _tag("rect", "lab-c-band", x=x, y=y, width=width, height=height)
@@ -184,7 +172,7 @@ def crosshair(x, top, bottom):
 
 
 def label(x, y, text, kind="tick", anchor="start"):
-    """A chart text at baseline y. kind: "tick" (10.5px, lab-mute), "label" (11px, lab-ink) or "exit" (lab-red)."""
+    """A chart text at baseline y. kind: "tick" (10.5px, lab-mute) or "label" (11px, lab-ink)."""
     extra = "" if anchor == "start" else f' text-anchor="{anchor}"'
     return f'<text class="lab-c-{kind}" x="{_n(x)}" y="{_n(y)}"{extra}>{html.escape(text)}</text>'
 
@@ -253,7 +241,7 @@ def end_labels(ys, top, bottom):
 
 
 def point_label(text, cx, cy, boxes, plot):
-    """The place of a dud, spike or range exit label at the mark (cx, cy), or None if no side is clear.
+    """The place of a label at the mark (cx, cy), or None if no side is clear.
 
     The sides, in order: SIDE_DX right, SIDE_DX left, SIDE_DY above, SIDE_DY below. plot: the Box of the plot.
     The label stays PLOT_INSET inside the plot and overlaps none of boxes. The label box goes into boxes.

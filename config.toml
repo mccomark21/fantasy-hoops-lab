@@ -322,19 +322,29 @@ gap_games = 5                   # and this number of games or more
 # be here. The owner picked ast, reb and threes on 2026-11-20. STL and BLK can come later.
 expected = ["ast", "reb", "threes"]
 
-# The Value quadrant of the player card (#189, players/value.py): the value of each game. Agent defaults of
-# 2026-10-29. The owner did not approve them yet. The band (normal range) = the season mean ± band_sd x spread / the
-# square root of window. The spread mixes his own spread with the league spread, which counts as prior_games games.
+# The Value quadrant of the player card (#189, #281, players/value.py and players/tiers.py): the value of each game.
+# The numbers of the tier bars come from the sample that the owner approved on 2026-12-06. tier_games_low and
+# tier_players are agent defaults of 2026-12-06. The owner did not approve them yet.
 [players.value]
-window = 3                 # games in the rolling average (the hero line)
-band_min = 3               # the band needs this number of games
-flag_min = 5               # a range exit ("▲ out", "▼ out") needs this number of games
-prior_games = 4            # the weight of the league spread, in games
-band_sd = 2                # the half width of the band, in spreads of a window average
 # The Consistency signal: duds or spikes in 40% or more of the games, from this number of games (owner, 2026-10-30).
 consistency_min_games = 10
 rate_flag = 0.4            # the Consistency signal: the share of duds or of spikes in his games
 spike_rank = 30            # a spike: a game at the Val of the player at this rank by Val, or more (the top-30 level)
+chart_games = 10           # the bars: his last games played
+recent = 5                 # the games of "Last 5"
+tier_ranks = [10, 30, 60, 100]  # the tier lines: the season average of the player at each rank
+tier_key = 30              # the tier line with the stronger look
+tier_games = 10            # a player counts in the ranks from this number of games
+tier_games_low = 5         # early in the season, the number falls to this at the lowest
+tier_players = 150         # the ranks need this number of players with enough games
+heat_cut = 1.0             # "hot" or "cold": shooting moves a value by this or more
+word_cut = 2.0             # a bar with this effect or more has the word. Below it, only the largest effect has it.
+color_from = 0.5           # the color of a bar gets stronger from this effect
+color_full = 2.5           # the color of a bar is the strongest from this effect
+flat_cut = 2               # Why: minutes or usage points that change by less are "flat"
+other_cut = 1.0            # Why: the other stats are "up" or "down" from this change of value
+usage_cut = 3              # a game this many usage points above his usual usage has a bold number
+cap = 9                    # the value scale is compressed above this value
 
 # Luck (#254, players/luck.py): his makes this season against the makes that his chances expect, as a z for each
 # category and an overall luck. The baseline rate is his rate of the past season, shrunk toward the league rate with
