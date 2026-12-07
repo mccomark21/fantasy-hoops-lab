@@ -468,7 +468,7 @@ def test_a_player_with_few_games_gets_a_clear_state(modal_site):
     assert q.locator(".lab-c-hit").count() == 3 and q.locator(".lab-c-bracket").count() == 0
 
 
-def test_no_baseline_no_past_shots_and_no_usage_get_a_clear_state(modal_site):
+def test_no_baseline_and_no_usage_get_a_clear_state(modal_site):
     plain = [(v, None, place) for v, _, place in BARS]
     why = {**WHY, "usg": [None, None], "shooting": None}
     _, q = open_value(modal_site, bars=plain, normal=None, heat=None, past=None, usual=None, why=why)
@@ -477,6 +477,9 @@ def test_no_baseline_no_past_shots_and_no_usage_get_a_clear_state(modal_site):
     assert "No shooting baseline:" in q.locator(".lab-c-state").last.inner_text()
     assert q.locator("rect.lab-c-hot, .lab-c-lost").count() == 0
     assert not [t for t in svg_texts(q) if t.startswith("usual")]
+
+
+def test_no_shots_in_the_past_season_get_a_clear_state(modal_site):
     _, q = open_value(modal_site, past=False)
     assert (
         "No 2025-26 shots: his normal shooting starts at the league rate."
