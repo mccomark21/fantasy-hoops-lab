@@ -99,10 +99,43 @@ def test_player_games_give_starts_minutes_and_closes():
     pg = player_games(stints, rows, CFG).set_index(["game_id", "player_id"])
     assert (pg.loc[("1", "h1"), "started"], pg.loc[("1", "h1"), "minutes"]) == (True, 48.0)
     assert (pg.loc[("1", "h2"), "started"], pg.loc[("1", "h2"), "minutes"]) == (False, 2.0)
-    assert pg.loc[("1", "h2"), "closed"] and pg.loc[("1", "a1"), "closed"]
-    assert not pg.loc[("1", "h3"), "closed"]  # he left 2 minutes before the end
+    assert pg.loc[("1", "h1"), "closed"] and pg.loc[("1", "a1"), "closed"]
+    assert pg.loc[("1", "h3"), "closed"]  # he played 3 of the last 5 minutes
+    assert not pg.loc[("1", "h2"), "closed"]  # he played 2 of the last 5 minutes
     assert pg.loc[("1", "h1"), "close_game"] and not pg.loc[("2", "h1"), "close_game"]
     assert not pg.xs("2").closed.any()  # no closes in a blowout
+
+
+def closers(stints, end=END):
+    """The player IDs with a close in game 1, a game that is tied 1 second before the end of each period from Q4."""
+    ties = [(sec - 1, 100, 100) for sec in range(END, end + 1, 300)]
+    pg = player_games(pd.DataFrame(stints), scores("1", ties), CFG)
+    assert pg.close_game.all()
+    return set(pg[pg.closed].player_id)
+
+
+def test_a_close_needs_half_of_the_last_5_minutes_and_not_the_buzzer():
+    stints = [
+        stint("1", "HHH", "AAA", "late_sub", END - 8, END),  # on the floor at the buzzer for 8 seconds
+        stint("1", "HHH", "AAA", "left_early", 2160, END - 8),  # leaves 8 seconds before the buzzer
+        stint("1", "HHH", "AAA", "half", END - 150, END),
+        stint("1", "HHH", "AAA", "under_half", END - 149, END),
+        stint("1", "HHH", "AAA", "two_stints", 2160, WINDOW + 100),  # 100 + 50 seconds in the window
+        stint("1", "HHH", "AAA", "two_stints", END - 50, END),
+        stint("1", "HHH", "AAA", "before", 2160, WINDOW),  # 7 minutes of Q4, all before the window
+    ]
+    assert closers(stints) == {"left_early", "half", "two_stints"}
+
+
+def test_a_close_in_an_overtime_game_uses_the_last_overtime_period():
+    end = END + 600  # two overtime periods
+    stints = [
+        stint("1", "HHH", "AAA", "q4", 2160, END),
+        stint("1", "HHH", "AAA", "ot1", END, END + 300, period=5),
+        stint("1", "HHH", "AAA", "ot2", END + 300, end - 100, period=6),  # 200 seconds, then he leaves
+        stint("1", "HHH", "AAA", "ot2_sub", end - 100, end, period=6),
+    ]
+    assert closers(stints, end) == {"ot2"}
 
 
 def test_team_games_count_the_close_games():

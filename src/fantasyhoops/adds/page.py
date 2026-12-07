@@ -354,7 +354,8 @@ def role_legend(roles, minutes_rise, flags=None):
     return (
         '<p class="legend">Min: his mean minutes in his last 5 games (L5) and in the last 14 days (14d), with the '
         "change. Starts: his starts / his games in the last 14 days. Closes: his closes / the close games of his "
-        "team in the last 14 days. A close: he is on the floor at the end of a close game. "
+        "team in the last 14 days. A close: he plays at least half of the last 5:00 of the fourth quarter, or of the "
+        "last overtime period, of a close game. "
         f"The ESPN play-by-play gives these numbers.{rise} "
         "They do not change Val.</p>\n"
     )

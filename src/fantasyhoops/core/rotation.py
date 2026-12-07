@@ -5,7 +5,9 @@ Inputs:
   data/rotation_log.csv     - one row for each stint (a check-in to the next check-out in one period)
   data/rotation_scores.csv  - one row for each play that changes the score
 A close game: at some moment in the last close_minutes of the fourth quarter or of an overtime period,
-the margin is close_margin points or fewer. A close: the player is on the floor at the end of a close game.
+the margin is close_margin points or fewer.
+A close: the player plays at least half (CLOSE_SHARE) of the last close_minutes of the final period of a close game.
+The final period is the fourth quarter or the last overtime period.
 Competitive minutes: the minutes of a player while the game is not decided. A game is decided while the lead is
 the lead needed or more. Lead needed = z x decided_sigma x the square root of the seconds left, with z from
 decided_win_chance. In regulation, the seconds left go to the end of the fourth quarter. In an overtime period,
@@ -25,6 +27,7 @@ BOX_SCORES = DATA / "box_scores.csv"  # fetch/rotation.py writes it. This module
 QUARTER = 720  # seconds
 OVERTIME = 300
 QUARTERS = 4
+CLOSE_SHARE = 0.5  # the part of the last close_minutes that a player must play for a close (#278)
 
 
 def period_bounds(period):
@@ -72,20 +75,24 @@ def player_games(stints, scores, cfg):
     """One row for each player in each game that he played.
 
     Columns: game_id, date, team, opponent, player_id, player, started, minutes, close_game, closed.
-    closed is True when the game is a close game and the player is on the floor at the end of it.
+    closed is True when the game is a close game and the player plays at least CLOSE_SHARE of the last close_minutes
+    of its final period. He does not have to be on the floor at the end.
     """
-    stints = stints.assign(sec=stints.out_sec - stints.in_sec)
-    end = stints.groupby("game_id").out_sec.transform("max")
-    stints = stints.assign(at_end=stints.out_sec == end)
+    window = cfg["rotation"]["close_minutes"] * 60
+    begin = stints.groupby("game_id").out_sec.transform("max") - window
+    stints = stints.assign(
+        sec=stints.out_sec - stints.in_sec,
+        late=(stints.out_sec - stints.in_sec.clip(lower=begin)).clip(lower=0),  # his seconds in the window
+    )
     games = stints.groupby(["game_id", "date", "team", "opponent", "player_id", "player"], as_index=False).agg(
-        started=("starter", "any"), sec=("sec", "sum"), at_end=("at_end", "any")
+        started=("starter", "any"), sec=("sec", "sum"), late=("late", "sum")
     )
     games = games.merge(
         close_games(stints, scores, cfg).rename(columns={"close": "close_game"}), on="game_id", how="left"
     )
     games["close_game"] = games.close_game.fillna(False).astype(bool)
     games["minutes"] = (games.pop("sec") / 60).round(1)
-    games["closed"] = games.close_game & games.pop("at_end")
+    games["closed"] = games.close_game & (games.pop("late") >= CLOSE_SHARE * window)
     return games[
         ["game_id", "date", "team", "opponent", "player_id", "player", "started", "minutes", "close_game", "closed"]
     ]
