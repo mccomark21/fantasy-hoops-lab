@@ -27,8 +27,13 @@ On 2026-12-07, the owner asked to combine the Categories and Luck panels of the 
 - The brief said that `act` equals `avg`, from a check of two players. The builder found that this was wrong.
 - An agent ran a script of another session from the shared `/tmp` folder. The script failed before it wrote a file. Use a scratch folder of the session.
 
+## Merge and publish
+
+On 2026-12-07, the owner asked to ship the panel and to refresh the site. PR #288 merged as `mccomark21/fantasy-hoops-lab@fbf35bc`, and the publish of that day included it. The release PR #285 stayed with the owner.
+
 ## Open on 2026-12-07
 
+- 6 tests of `tests/adds/test_plan.py` failed on a machine with the real `data/` folder, at `499536c` and with the change of #288. Their test config has no `rotation` section, but the code under test read the real data. CI has no `data/`, so it passed.
 - `docs/images/players.png` showed the old card until the next publish.
 - The sample page and its source are untracked, in `.impeccable/review/` (`cats-luck-combined.html`, `cats-luck-source/`).
 
