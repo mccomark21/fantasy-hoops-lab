@@ -210,7 +210,7 @@ def test_pts_needs_80_shots_and_the_shot_columns():
     assert not none["pts_ready"] and math.isnan(none["pts_makes_pg"])
 
 
-# The Luck quadrant of the player card
+# The luck of the player card
 
 
 def test_the_verdict_words():

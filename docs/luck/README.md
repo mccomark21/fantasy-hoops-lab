@@ -30,11 +30,11 @@ The run makes no Luck page in these cases. The site then keeps the old page.
 | Exp/g | Expected makes a game: chances × the baseline rate. |
 | z | (makes − expected makes) / the spread of chance. A dash: not ready. |
 
-- Each z shows its sign in the text (+ or −). A z of 2 or more from 0 is bold. The page uses no color for good or bad. The Luck quadrant of the player card does.
+- Each z shows its sign in the text (+ or −). A z of 2 or more from 0 is bold. The page uses no color for good or bad. The Categories and Luck quadrant of the player card does.
 - A player name links to his card on the Players page when the player file has him.
 
 ## Code
 
 - `luck/page.py`: `page_rows()`, `render()` and `write_site()`. The filter and the sort are a short inline script.
-- `players/luck.py`: the luck math. `by_name_key()` gives the luck row of a player by `name_key()`, and `z_text()` gives the text of a z. The Luck page, the Luck column of the Free agents page (#255) and the Luck quadrant of the player card (#274) use the same rows, so they show the same value for one player.
+- `players/luck.py`: the luck math. `by_name_key()` gives the luck row of a player by `name_key()`, and `z_text()` gives the text of a z. The Luck page, the Luck column of the Free agents page (#255) and the Categories and Luck quadrant of the player card (#274) use the same rows, so they show the same value for one player.
 - `tests/luck/test_page.py`: the rows, the owners, the page HTML and, in Chromium, the filter and the sort.

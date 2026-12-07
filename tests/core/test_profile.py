@@ -137,9 +137,8 @@ def test_the_modal_shows_the_header_and_no_signals_text_and_at_most_3_signal_chi
     assert head.locator(".lc-sub").inner_text() == "– · FA" and head.locator(".lc-kv dd").inner_text().startswith("–")
     assert [t.text_content() for t in pg.locator("#lab-pmodal .lc-q h3").all()] == [
         "Role",
-        "Categories",
+        "Categories and Luck",
         "Value",
-        "Luck",
     ]
     pg.goto(modal_site.url + "roster/#player=no-such-player")
     pg.locator("#lab-pm-card .lc-msg").wait_for()

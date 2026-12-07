@@ -102,10 +102,10 @@ SKYLINE_DARK = {
 # The chart sizes of the DESIGN.md "Charts" section (#185). core/chart.py writes them as CSS custom properties and
 # gives the marker sizes to its SVG helpers. All values are in px, except the opacities and the font weights.
 CHART_STROKES = {
-    "hero": 2,  # the hero line
+    "hero": 2,  # the hero line, the median of a box plot and the expected value of a category
     "ring": 2,  # the lab-stock ring around a hero dot
     "halo": 3,  # the lab-stock edge of a foul number and of a label on a Value bar, and the slash of a capped bar
-    "stem": 3,  # the stem of a Luck row, from expected to the dot
+    "stem": 3,  # the stem of a luck strip, from expected to the dot
     "lost": 1.5,  # the outline of the value that cold shooting lost
     "second": 1.25,  # the secondary line, a box and a whisker
     "rule": 1,  # a reference line, a category track and the crosshair
@@ -114,8 +114,9 @@ CHART_STROKES = {
 CHART_MARKERS = {
     "game": 3.5,  # the radius of a game dot
     "outlier": 2.5,  # the radius of an outlier game of a box plot
-    "hero": 4,  # the radius of the hero dot of a trend chart and of the average of a box plot
+    "hero": 4,  # the radius of the hero dot of a trend chart
     "now": 5,  # the radius of the hero dot of a category row
+    "avg": 6,  # the radius of the average of a box plot and of the dot of a luck strip
 }
 CHART_OPACITIES = {
     "second": 0.8,  # the secondary line
@@ -126,8 +127,9 @@ CHART_OPACITIES = {
     "two": 0.21,  # the Luck zone from 2 to 2.5 SD
     "far": 0.34,  # the Luck zone above 2.5 SD
 }
-# The font sizes of the chart text. 10px (a foul number) and 10.5px are outside the type ramp.
-CHART_TEXT = {"foul": 10, "small": 10.5, "label": 11}
+# The font sizes of the chart text. 10px (a foul number) and 10.5px are outside the type ramp. "value", "pct" and "cat"
+# are the numbers, the percentile and the name of a category row.
+CHART_TEXT = {"foul": 10, "small": 10.5, "label": 11, "value": 12, "pct": 14, "cat": 18}
 CHART_WEIGHTS = {"small": 400, "label": 700, "exit": 800, "trouble": 900}  # the font weights of the chart text
 # The opacities of the Schedule Skyline (#235): a zero-gain rung and its team chips.
 SKYLINE_OPACITIES = {"quiet": 0.45, "quiet-chip": 0.55, "tick": 0.5}

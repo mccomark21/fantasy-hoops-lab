@@ -171,13 +171,15 @@ def records():
     return out
 
 
-def test_at_1440_by_900_the_header_and_the_4_quadrants_fit_with_no_page_scroll(modal_site):
+def test_at_1440_by_900_the_header_and_the_3_quadrants_fit_with_no_page_scroll(modal_site):
     pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 2}), records=records())
     pg.locator("#pc-name").wait_for()
     assert pg.evaluate("location.hash") == "#ace-bailey"  # no hash: the first player
     assert pg.evaluate("document.documentElement.scrollHeight") <= 900
     quads = [q.bounding_box() for q in pg.locator("#pp-card .lc-q").all()]
-    assert len(quads) == 4 and quads[0]["y"] == quads[1]["y"] and quads[0]["x"] < quads[1]["x"]
+    role, cats, worth = quads  # Categories and Luck: the right column, the full height of Role plus Value
+    assert role["x"] == worth["x"] < cats["x"] and role["y"] == cats["y"] < worth["y"]
+    assert cats["y"] + cats["height"] == pytest.approx(worth["y"] + worth["height"], abs=1)
     assert max(q["y"] + q["height"] for q in quads) <= 900
     assert chart.style_problems(pg.content()) == []
 
@@ -536,7 +538,10 @@ def test_a_player_with_no_block_gets_the_empty_boxes(modal_site):
     pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 2}), records=found)
     pg.locator("#pc-name").wait_for()
     assert pg.locator("#pc-q-value .lab-c-empty").inner_text() == value.NO_GAMES
-    assert pg.locator("#pc-q-luck .lab-c-empty").inner_text() == "No NBA.com stats for this player: no luck."
+    assert pg.locator("#pc-q-cats .lc-verdict").inner_text().split("\n") == [
+        "No luck yet",
+        "No NBA.com stats for this player.",
+    ]
 
 
 def test_the_player_file_keeps_the_season_replacement_for_the_trade_run(monkeypatch, tmp_path):

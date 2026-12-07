@@ -1,37 +1,59 @@
 # Players page and player modal
 
-The Players page at `/players/` is a report card for one player of the league. A player name on the Roster, Free agents and Trades pages opens the same card in a modal over the page. Issue #186 built the page, the header, the empty quadrants and the modal. Issues #187 to #189 filled the quadrants. Issue #274 changed Role and Categories, and replaced Comps with Luck. Issue #280 put the rotation lanes in Role.
+The Players page at `/players/` is a report card for one player of the league. A player name on the Roster, Free agents and Trades pages opens the same card in a modal over the page. Issue #186 built the page, the header, the empty quadrants and the modal. Issues #187 to #189 filled the quadrants. Issue #274 changed Role and Categories, and replaced Comps with Luck. Issue #280 put the rotation lanes in Role. On 2026-12-07, the owner chose one quadrant for Categories and Luck.
 
 ## The card
 
-The card has a header and 4 quadrants. It is not a scrolling page: at 1440 x 900, the header and the 4 quadrants fit with no page scroll. Below 800 px wide, the quadrants stack.
+The card has a header and 3 quadrants. It is not a scrolling page: at 1440 x 900, the header and the 3 quadrants fit with no page scroll. Below 800 px wide, the quadrants stack in the order Role, Categories and Luck, Value.
 
 - **Header:** the NBA team band, the name, the positions, the owner (or FA), Val and up to 3 signal chips.
   - Val is the Val of the Free agents page (owner decision of 2026-10-30). Since #222 (2026-11-01) it is the Season value of the [glossary](../glossary.md) (`core/season_value.py`): the custom value of the newest Basketball Monster projection (#248), above the replacement free agent of the planning run (0 = the free agent at rank 15 by Season value). The players of the free-agent lists and of the rostered list of the run get a Val. A player in no Yahoo list of the run, or with no season line, has no Val ("–"). The count line of the page and the Methods list of the card state this basis (`meta.val_basis` of the player file). The basis names the date of the projections file and warns when the file is older than `[season_value] stale_days` (7) days. The owner downloads the file by hand.
-  - A signal comes from a rule of a quadrant, for example a band exit, a projection gap or consistency. Each chip links to its quadrant. A warning chip is neutral, not red (#279). Its ▼ and its text show the warning. With no signal, the header says "No signals: playing to projection". The rules are in `SIGNAL_RULES` in `players/data.py`. The Categories quadrant gives the projection-gap rule (#188). The Role quadrant gives the band-exit rule, the Minutes signal (#187). The Value quadrant gives the Consistency signal (#189).
-- **Quadrants:** Role (top left), Categories (top right), Value (bottom left) and Luck (bottom right). A quadrant with no chart shows a dashed box that says what is missing.
+  - A signal comes from a rule of a quadrant, for example a band exit, a projection gap or consistency. Each chip links to its quadrant. A warning chip is neutral, not red (#279). Its ▼ and its text show the warning. With no signal, the header says "No signals: playing to projection". The rules are in `SIGNAL_RULES` in `players/data.py`. The Categories and Luck quadrant gives the projection-gap rule (#188). The Role quadrant gives the band-exit rule, the Minutes signal (#187). The Value quadrant gives the Consistency signal (#189).
+- **Quadrants:** Role (top left), Value (bottom left), and Categories and Luck (the right column, the full height of Role plus Value). A quadrant with no chart shows a dashed box that says what is missing.
 - **Methods:** the "i" icon in the header opens the methods and data notes.
 
-## The Categories quadrant
+## The Categories and Luck quadrant
 
-The Categories quadrant (#188, #274) shows the spread of his games in each weighted category (PTS, REB, AST, 3PM, BLK, STL) as a horizontal box plot (`players/spread.py`, `players/categories.py`, `core/card_cats.py`).
+The Categories and Luck quadrant (#188, #274, `core/card_cats.py`) answers these questions for each weighted category (PTS, REB, AST, 3PM, BLK, STL). How good is he, and how much does he move from game to game? Does he do better or worse than his chances expect? On 2026-12-07, the owner chose this design ("Spread and expected"). It replaces the Categories quadrant and the Luck quadrant. The luck numbers are those of the luck model ("Luck" below).
 
-- **Box plot:** the box is the middle half of his games. The line in the box is the median. A whisker ends at his last game within 1.5 box widths of the box. A small dot is a game outside the whiskers. The games come from `data/box_scores.csv`.
-- **Average:** the blue dot. An average to the right of the median shows that a few large games raise it.
+### The verdict line
+
+- **Verdict:** "As expected" when the overall luck is less than 1 from 0. From 1, "Slightly overperforming" or "Slightly underperforming". From 2, the verdict has no "Slightly".
+- **Luck percentile and rank:** his place among all players with an overall luck. 99th is the luckiest and 1st is the unluckiest. The rank counts from the nearer end, for example "2nd unluckiest of 366 players".
+- **No luck:** the verdict is "No luck yet", with the reason.
+
+### A category row
+
+- **Left:** the category, the percentile of his season line ("now" below) with a small bar, and the punt weight from `[weights]` (for example ×0.70).
+- **Box plot:** the box is the middle half of his games. The line in the box is the median. A whisker ends at his last game within 1.5 box widths of the box. A small dot is a game outside the whiskers. The games come from `data/box_scores.csv` (`players/spread.py`).
+- **Average:** the large dot, with the text "average ± SD" above it. An average to the right of the median shows that a few large games raise it.
 - **Scale:** linear from 0, with the same end for each player (`TOP` in `players/spread.py`). A game above the end sits at the end.
-- **Columns:** the average, the SD and the percentile (pct) of his season line.
-- **Thin data:** a box and an SD need 5 games. With fewer games, each game is a small dot.
+- **Expected:** the gray tick below the box is the expected value. The bar from the tick to the average is the part from luck. It is red (`lab-hot`) for actual above expected, blue (`lab-cold`) for actual below expected, and gray within 1 SD (#279).
+- **Luck strip (right):** the dot is the luck z, on one scale for all categories. The center line is the expected value. The zones change at 1, 2 and 2.5 SD from expected (`ZONES`). They do not overlap. A z beyond 3.5 sits at the end. The text below gives the difference per game, with "hot" or "cold" from 1 SD.
+- **Tooltip card:** a mouse, a tap or the focus on a row shows the average, the SD, the expected value with the difference, the luck z with its percentile, his chances a game, the middle half, the low to high and the projection. A category that is not ready says "not ready" and what it needs. The methods note gives the overall luck z.
+- **Two sources:** the average of a ready category comes from NBA.com (`act`), so average − expected is the difference. The box and the SD come from ESPN. When the two averages differ, a note gives the ESPN average. A category that is not ready shows the ESPN average. When the two sources have a different number of games, the head, the note and the tooltip card give both.
+- **Width:** the chart draws at the real width of its panel, so the text keeps its size (11 px or more). A new width draws it again.
+
+### Thin data
+
+- **Not ready:** the row has no expected value and no strip. It says "no luck yet", and gives the chances (or the games) that he has and that it needs.
+- **Under 5 games:** a box and an SD need 5 games. With fewer games, each game is a small dot.
+- **No games:** a row with no luck has no marks. The percentile ranks his projection.
+- **No projection:** the quadrant shows the verdict line and the box "No projection: no category ranks." If he has luck, the box links to the Luck page.
+- With no `data/nba_stats.csv`, no player has luck. A stats file that the module cannot read prints a warning, and no player has luck.
+
+### Swing, percentile and signal
+
 - **Swing:** his SD / the usual SD of a player with his average. It needs 10 games. The state line names a category with a swing of 1.4 or more, or 0.7 or less. Nearer to 1, the swing is mostly noise.
-- **now** (the pct column): his season line, shrunk toward a target, ranked among the shrunk lines of the pool.
-- **proj** (in the tooltip card): the per-game projection of the player, ranked among the projections of the pool.
+- **now** (the percentile of the row): his season line, shrunk toward a target, ranked among the shrunk lines of the pool.
+- **proj** (for the Projection gap): the per-game projection of the player, ranked among the projections of the pool.
 - **Pool:** the valuation pool of `core/valuation.py`, the top 140 players by projected value (14 teams x 10 spots). A pool player with no game has his target as his shrunk line.
 - **Shrinkage:** now = (n x season + k x target) / (n + k). n is the number of games that he played in `data/box_scores.csv`. k is in `[players.categories] shrink` of `config.toml`: PTS, REB, AST 4. 3PM, BLK 10. STL 15. The owner approved these values on 2026-10-30.
 - **Target** (#253): for AST, REB and 3PM, the expected makes per game of the luck model ("Luck" below) when the category is ready there. Else the target is the projection per game. PTS, STL and BLK always use the projection (owner decision of 2026-11-20). `[players.categories] expected` in `config.toml` lists the categories that use the expected value. A stats file that the module cannot read prints a warning, and each target is then the projection. A player with no NBA.com row uses the projection. With no `data/nba_stats.csv`, each target is the projection.
 - **Percentile:** 100 x (pool players below + half of the pool players equal) / 140.
-- **Row:** the category, its punt weight from `[weights]` (for example ×0.70), the box plot and the columns. A mouse, a tap or the focus on a row shows its tooltip card: the average, the SD, the middle half, the low to high and the projection.
 - **Projection gap:** a header signal when a category has 5 or more games and a gap of 25 or more percentile points between now and proj (`gap_games` and `gap_points`). The largest gap gives the chip, for example "REB above projection: percentile 63 vs 25".
-- A player with no projection shows the box "No projection: no category ranks."
-- The methods note (the "i" icon) gives the pool and the k values.
+- A real change of skill also moves the luck. Results spread wider than chance alone.
+- The methods note (the "i" icon) gives the pool, the k values and the luck rules.
 
 ## Value
 
@@ -54,25 +76,12 @@ The Value quadrant (#189, #281, `players/value.py`, `players/tiers.py`, `core/ca
 - **Few games:** with fewer than 5 games, the head says "needs 5 games". With fewer than 10, the Why line says "Too few games to compare", and there is no season rank.
 - **No baseline:** a player with no shots in the past season starts at the league rate, and the state line says so. With no `data/nba_stats.csv`, the bars are gray only, and the state line says "No shooting baseline".
 - **No usage:** a game with no usage rate has no usage bar and the text "–".
-- **0 minutes:** a box-score row with 0 minutes is not a game played. The Role, Value and Categories quadrants and the Consistency and Minutes signals leave it out (`played_rows()` in `players/categories.py`, decision of 2026-12-06).
+- **0 minutes:** a box-score row with 0 minutes is not a game played. The quadrants and the Consistency and Minutes signals leave it out (`played_rows()` in `players/categories.py`, decision of 2026-12-06).
 - **Dud:** a game below 0. **Spike:** a game at the top-30 level or more. The top-30 level is the Val of the player at rank 30 by Val on the page. The chart does not mark them. The header signal uses them.
 - **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is a warning.
 - **Phone:** a panel less than 500 px wide gets its own drawing, so the chart text keeps its size.
 - The cutoffs are in `[players.value]` of `config.toml`.
 - A run with no Val has no value chart. A player with no game in the box scores has none either.
-
-## The Luck quadrant
-
-The Luck quadrant (#274, `core/card_luck.py`) answers one question: does the player do better or worse than his chances expect? The numbers are those of the luck model ("Luck" below).
-
-- **Verdict:** "As expected" when the overall luck is less than 1 from 0. From 1, "Slightly overperforming" or "Slightly underperforming". From 2, the verdict has no "Slightly".
-- **Percentile and rank:** his place among all players with an overall luck. 99th is the luckiest and 1st is the unluckiest. The rank counts from the nearer end, for example "2nd unluckiest of 366 players".
-- **Row:** one for each category. The dot is the luck z. The center line is the expected value. The columns show the actual, the expected and the difference per game, and the percentile of the z in that category.
-- **Zones:** the zones change at 1, 2 and 2.5 SD from expected (`ZONES`). They do not overlap. The middle is gray. The outer zones are red (`lab-hot`) for actual above expected and blue (`lab-cold`) for actual below expected (#279). The labels are "running hot" and "running cold".
-- **Color:** a dot is gray when its z is less than 1 from 0. From 1, it is red (hot) or blue (cold).
-- A category that is not ready has no dot. Its row shows the chances that he has and the chances that it needs.
-- A real change of skill also moves the luck. Results spread wider than chance alone.
-- With no `data/nba_stats.csv`, no player has luck. A stats file that the module cannot read prints a warning, and no player has luck.
 
 ## The players
 
@@ -166,12 +175,11 @@ A player name on the Roster, Free agents and Trades pages is a link. The Adds pl
 - `players/data.py`: the player rule, Val, the games and the signal rules.
 - `players/role.py`: the data of the Role quadrant and its signal rule. `core/profile_role.py`: the Role chart in the browser.
 - `players/page.py`: the Players page and the player file.
-- `players/categories.py`: the percentiles of the Categories quadrant and its signal rule. `core/card_cats.py`: the chart of the quadrant (`LabCard.fill.cats`).
-- `profile.FILLS` lists the quadrant fills. Each fill module has `STYLE`, `script()` (it sets `LabCard.fill.<quadrant>`) and `METHODS` (its line of the methods note). A quadrant adds one entry.
+- `players/categories.py`: the percentiles of the Categories and Luck quadrant and its signal rule. `core/card_cats.py`: the chart of the quadrant (`LabCard.fill.cats`). Its quadrant key is `cats`.
+- `profile.FILLS` lists the quadrant fills. Each fill module has `STYLE`, `script()` (it sets `LabCard.fill.<quadrant>`) and `METHODS` (its lines of the methods note). A quadrant adds one entry.
 - `LabCard.bindTip(target, root, spec, markAt)` in `core/profile.py` is the one tooltip function of the fills. It shows the tooltip card of DESIGN.md "Tooltips" on a mouse, a tap or the focus.
 - `LabCard.bindCrosshair(target, cross, x)` in `core/profile.py` is the one crosshair function of the trend charts. It shows the `lab-c-cross` line of a game column with the show and hide rules of `bindTip()`.
-- `players/luck.py`: the luck z of each category and the overall luck. It reads `data/nba_stats.csv` and `data/nba_stats_2025-26.csv`.
-- `core/card_luck.py`: the chart of the Luck quadrant. `attach()` of `players/luck.py` gives its data.
-- `players/spread.py`: the box plots, the averages and the swings of the Categories quadrant.
+- `players/luck.py`: the luck z of each category and the overall luck. It reads `data/nba_stats.csv` and `data/nba_stats_2025-26.csv`. `attach()` gives the luck data of the card.
+- `players/spread.py`: the box plots, the averages and the swings of the Categories and Luck quadrant.
 - `players/value.py`: the data and the chart of the Value quadrant. `core/card_value.py`: its browser script, styles and tooltips.
 - The card uses the shared chart style of `core/chart.py` (DESIGN.md "Charts").

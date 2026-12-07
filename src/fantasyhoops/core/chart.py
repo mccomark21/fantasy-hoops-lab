@@ -74,9 +74,12 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-trouble { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-trouble); }
 .lab-c-halo { paint-order: stroke; stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); stroke-linejoin: round; }
 .lab-c-rim { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
-.lab-c-box { fill: var(--qcol); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-box { fill: var(--lab-rule); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
 .lab-c-whisker { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
 .lab-c-median { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-avg { fill: var(--lab-ink); stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
+.lab-c-expected { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-value { fill: var(--lab-ink); font-size: var(--lab-c-fs-value); font-weight: var(--lab-c-fw-label); }
 .lab-c-even { fill: var(--lab-rule); }
 .lab-c-cold, .lab-c-cold-text { fill: var(--lab-cold); }
 .lab-c-hot, .lab-c-hot-text { fill: var(--lab-hot); }
@@ -85,6 +88,7 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-hot-line { stroke: var(--lab-hot); stroke-width: var(--lab-c-sw-stem); }
 .lab-c-near-line { stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-stem); }
 .lab-c-cold-text, .lab-c-hot-text { font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
+.lab-c-value.lab-c-cold-text, .lab-c-value.lab-c-hot-text { font-size: var(--lab-c-fs-value); }
 .lab-c-normal { fill: var(--lab-base); }
 .lab-c-lost { fill: var(--lab-cold); stroke: var(--lab-cold); stroke-width: var(--lab-c-sw-lost); }
 .lab-c-up { fill: var(--lab-stock); }
@@ -104,6 +108,10 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-hit:focus-visible { outline: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-tick { fill: var(--lab-mute); font-size: var(--lab-c-fs-small); font-weight: var(--lab-c-fw-small); }
 .lab-c-label { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-label); }
+.lab-c-note { fill: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
+.lab-c-pct { fill: var(--lab-ink); font-size: var(--lab-c-fs-pct); font-weight: var(--lab-c-fw-exit); }
+.lab-c-cat { fill: var(--lab-ink); font-size: var(--lab-c-fs-cat); font-weight: var(--lab-c-fw-trouble);
+  font-stretch: condensed; }
 .lab-c-state { color: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
 .lab-c-state b { color: var(--lab-ink); font-weight: var(--lab-c-fw-exit); }
 .lab-c-empty { border: var(--lab-c-sw-empty) dashed var(--lamp-off); color: var(--lab-mute); text-align: center; }"""

@@ -114,11 +114,12 @@ class ModalSite:
     def __init__(self, root, url, page):
         self.root, self.url, self.page = root, url, page
 
-    def open(self, folder, text, records=None, hash="", value_meta=None):
+    def open(self, folder, text, records=None, hash="", value_meta=None, luck_meta=None):
         """Write text as /<folder>/index.html and the player file at /players/. Open the page. Return the page.
 
         records: the players of the file. None: a record for each name link of text (player_records_of()).
         value_meta: the meta of the Value quadrant (players/value.py attach()), or None.
+        luck_meta: the luck meta (players/luck.py attach()), or None.
         """
         from fantasyhoops.core import profile
         from fantasyhoops.players.page import player_file
@@ -126,6 +127,7 @@ class ModalSite:
         found = player_records_of(text) if records is None else records
         content = player_file(found, date(2026, 10, 30), "Projections_2026-10-12.csv")
         content["meta"]["value"] = value_meta
+        content["meta"]["luck"] = luck_meta
         content = json.dumps(content)
         for name, data in ((f"{folder}/index.html", text), (f"players/{profile.DATA_FILE}", content)):
             path = self.root / name
@@ -189,7 +191,7 @@ def check_modal(pg):
     open_it()
     assert pg.evaluate("location.hash") == f"#player={slug}"
     assert pg.locator("#lab-pm-name").inner_text().lower() == name.lower()
-    assert pg.locator("#lab-pmodal .lc-q").count() == 4
+    assert pg.locator("#lab-pmodal .lc-q").count() == 3
     assert pg.locator("#lab-pm-full").get_attribute("href") == f"../players/#{slug}"
     assert pg.evaluate("document.activeElement.id") == "lab-pm-close"
     # The focus stays in the modal: Shift+Tab from the first control goes to the last, Tab from the last to the first.
