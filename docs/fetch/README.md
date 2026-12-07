@@ -90,7 +90,7 @@ The file has one row for each personal foul. Technical fouls do not count.
 
 A game has foul data if the file has one or more rows for it. A game with no rows has no foul data. It does not mean a game with no fouls.
 
-Only the games that the collector adds from #277 on get foul data. `--box-scores` writes no fouls. `--rebuild` writes the fouls again only for the games that already have foul rows.
+Only the games that the collector adds from #277 on get foul data. `--box-scores` writes no fouls. `--rebuild` writes the fouls again only for the games that already have foul rows. If ESPN gives no fouls for such a game, `--rebuild` keeps the old rows and prints a message.
 
 To read the fouls of a player in a game, call `player_fouls(read_fouls(), game_id, player_id)` from `core/rotation.py`. It gives `None` for no foul data and `[]` for no fouls.
 

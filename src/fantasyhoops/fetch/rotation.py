@@ -450,6 +450,14 @@ def _append(path, columns, rows):
         writer.writerows(rows)
 
 
+def _print_foul_gaps(game_id, gaps):
+    """Print the foul_gaps() of one game."""
+    if gaps:
+        print(f"{game_id}: the foul rows of {len(gaps)} players do not match the box score:")
+    for g in gaps:
+        print(f"  {g['team']} {g['player']}: log {g['log_fouls']}, box {g['box_fouls']}")
+
+
 def read_game(get, game_id):
     """Download the ESPN game summary of one game. Gives (stints, scores, box, fouls).
 
@@ -490,11 +498,14 @@ def update(get=get_json, today=None, log=LOG, scores=SCORES, box_scores=BOX_SCOR
             if foul_rows and game_id not in fouled:
                 _append(fouls, FOUL_COLUMNS, foul_rows)
                 fouled.add(game_id)
+            # The next run skips a game in the log. So print its foul gaps before the log write, not at the end of the run.
+            game_gaps = foul_gaps(foul_rows, box)
+            _print_foul_gaps(game_id, game_gaps)
+            bad_fouls += [{"game_id": game_id, **g} for g in game_gaps]
             _append(log, LOG_COLUMNS, stints)
             done.add(game_id)
             new.append(game_id)
             gaps += [{"game_id": game_id, **g} for g in minute_gaps(stints, box, tolerance)]
-            bad_fouls += [{"game_id": game_id, **g} for g in foul_gaps(foul_rows, box)]
             print(f"{day} {game_id}: {len(stints)} stints")
     return {"games": new, "gaps": gaps, "foul_gaps": bad_fouls, "tolerance": tolerance}
 
@@ -525,6 +536,7 @@ def rebuild(get=get_json, log=LOG, scores=SCORES, box_scores=BOX_SCORES, fouls=F
     """Read each game in the log again and write the files again. Gives the same dict as update().
 
     The run writes the fouls again only for the games that have foul rows. The other games get no foul rows (#277).
+    If ESPN gives no fouls for a game that has foul rows, the run keeps the old rows.
     Run it after a change to game_stints() or game_fouls(). The run writes new files next to the old ones,
     and replaces the old files only at the end.
     """
@@ -534,7 +546,11 @@ def rebuild(get=get_json, log=LOG, scores=SCORES, box_scores=BOX_SCORES, fouls=F
     games = _log_games(log)
     new_log, new_scores = log.with_suffix(".csv.new"), scores.with_suffix(".csv.new")
     new_box, new_fouls = box_scores.with_suffix(".csv.new"), fouls.with_suffix(".csv.new")
-    fouled = file_games(fouls)
+    old_fouls = defaultdict(list)
+    if fouls.exists():
+        with open(fouls, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                old_fouls[row["game_id"]].append(row)
     for path in (new_log, new_scores, new_box, new_fouls):
         path.unlink(missing_ok=True)
     gaps, bad_fouls = [], []
@@ -544,9 +560,14 @@ def rebuild(get=get_json, log=LOG, scores=SCORES, box_scores=BOX_SCORES, fouls=F
         _append(new_scores, SCORE_COLUMNS, score_rows)
         _append(new_box, BOX_COLUMNS, game_box)
         _append(new_log, LOG_COLUMNS, stints)
-        if game_id in fouled:
+        if game_id in old_fouls:
+            if not foul_rows:
+                foul_rows = old_fouls[game_id]
+                print(f"{game_id}: ESPN gives no fouls. The run keeps the {len(foul_rows)} saved foul rows.")
             _append(new_fouls, FOUL_COLUMNS, foul_rows)
-            bad_fouls += [{"game_id": game_id, **g} for g in foul_gaps(foul_rows, box)]
+            game_gaps = foul_gaps(foul_rows, box)
+            _print_foul_gaps(game_id, game_gaps)
+            bad_fouls += [{"game_id": game_id, **g} for g in game_gaps]
         gaps += [{"game_id": game_id, **g} for g in minute_gaps(stints, box, tolerance)]
         print(f"{game_id}: {len(stints)} stints")
     new_scores.replace(scores)
@@ -568,10 +589,6 @@ def main(again=False, box_only=False):
         print(f"{len(result['gaps'])} players are more than {result['tolerance']} minutes from the box score:")
         for g in result["gaps"]:
             print(f"  {g['game_id']} {g['team']} {g['player']}: log {g['log_minutes']}, box {g['box_minutes']}")
-    if result["foul_gaps"]:
-        print(f"The foul rows of {len(result['foul_gaps'])} players do not match the box score:")
-        for g in result["foul_gaps"]:
-            print(f"  {g['game_id']} {g['team']} {g['player']}: log {g['log_fouls']}, box {g['box_fouls']}")
 
 
 if __name__ == "__main__":

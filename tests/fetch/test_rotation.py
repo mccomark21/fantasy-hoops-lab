@@ -2,6 +2,8 @@ import csv
 import json
 from pathlib import Path
 
+import pytest
+
 from fantasyhoops.core.rotation import player_fouls, read_fouls
 from fantasyhoops.fetch import rotation
 from fantasyhoops.fetch.rotation import clock_seconds, finished_games, game_stints, minute_gaps, season_dates, update
@@ -508,3 +510,52 @@ def test_update_does_not_write_the_fouls_twice(tmp_path, monkeypatch):
     rotation._append(paths["fouls"], rotation.FOUL_COLUMNS, fouls_of(game))
     update(lambda url: board if "scoreboard" in url else game, today="2026-10-21", **paths)
     assert len(read_csv(paths["fouls"])) == 1 and len(read_csv(paths["log"])) > 0
+
+
+def test_foul_gaps_print_before_a_later_game_fails(tmp_path, monkeypatch, capsys):
+    """The next run skips the first game. So its message must print in this run."""
+    monkeypatch.setattr(
+        rotation, "load_config", lambda: {"league": {"espn_season": 2027}, "rotation": {"minute_tolerance": 1.5}}
+    )
+    final = {"season": {"year": 2027, "type": 2}, "status": {"type": {"completed": True}}}
+    board = {
+        "leagues": [{"calendar": ["2026-10-21T07:00Z"]}],
+        "events": [{"id": "401909088", **final}, {"id": "401909858", **final}],
+    }
+    no_fouls = load("summary_401909088.json")
+    no_fouls["plays"] = [p for p in no_fouls["plays"] if not rotation._is_personal_foul(p)]
+    paths = {k: tmp_path / f"{k}.csv" for k in ("log", "scores", "box_scores", "fouls")}
+    write, printed = rotation._append, []
+
+    def append(path, columns, rows):
+        if path == paths["log"]:
+            printed.append(capsys.readouterr().out)  # the output before the log write
+        write(path, columns, rows)
+
+    def get(url):
+        if "scoreboard" in url:
+            return board
+        if url.endswith("=401909858"):
+            raise OSError("download failed")
+        return no_fouls
+
+    monkeypatch.setattr(rotation, "_append", append)
+    with pytest.raises(OSError):
+        update(get, today="2026-10-21", **paths)
+    assert rotation.logged_games(paths["log"])[0] == {"401909088"}
+    assert len(printed) == 1
+    assert "401909088: the foul rows of" in printed[0] and "BOS Paul George: log 0, box 5" in printed[0]
+
+
+def test_rebuild_keeps_the_saved_fouls_when_espn_gives_none(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(rotation, "load_config", lambda: {"rotation": {"minute_tolerance": 1.5}})
+    game = load("summary_401909088.json")
+    paths = {k: tmp_path / f"{k}.csv" for k in ("log", "scores", "box_scores", "fouls")}
+    rotation._append(paths["log"], rotation.LOG_COLUMNS, game_stints(game)[0])
+    rotation._append(paths["fouls"], rotation.FOUL_COLUMNS, fouls_of(game))
+    saved = read_csv(paths["fouls"])
+    game["plays"] = [p for p in game["plays"] if not rotation._is_personal_foul(p)]
+    result = rotation.rebuild(lambda url: game, **paths)
+    assert len(saved) == 48 and read_csv(paths["fouls"]) == saved
+    assert result["foul_gaps"] == []
+    assert "401909088: ESPN gives no fouls. The run keeps the 48 saved foul rows." in capsys.readouterr().out
