@@ -37,4 +37,8 @@ On 2026-12-07, the owner asked to ship the panel and to refresh the site. PR #28
 - `docs/images/players.png` showed the old card until the next publish.
 - The sample page and its source are untracked, in `.impeccable/review/` (`cats-luck-combined.html`, `cats-luck-source/`).
 
+## Update on 2026-12-07
+
+PR #289 fixed the 6 tests. It merged as `mccomark21/fantasy-hoops-lab@c6dee2f`.
+
 Related: [Player card redesign of 2026-12-06](player-card-redesign-2026-12-06.md). This work answers its open item on the small text of Categories and Luck at 390px.
