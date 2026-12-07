@@ -11,7 +11,9 @@ from fantasyhoops.core.rotation import (
     game_competitive_minutes,
     lead_needed,
     period_bounds,
+    player_fouls,
     player_games,
+    read_fouls,
     read_log,
     read_scores,
     team_games,
@@ -53,6 +55,22 @@ def scores(game_id, rows):
 
 def is_close(score_rows, last=END):
     return bool(close_games(pd.DataFrame(game("1", last)), scores("1", score_rows), CFG).close.iloc[0])
+
+
+def test_player_fouls_gives_no_data_and_no_fouls_as_different_values(tmp_path):
+    path = tmp_path / "rotation_fouls.csv"
+    assert player_fouls(read_fouls(path), "1", "11") is None  # no file yet
+    path.write_text(
+        "game_id,player_id,player,period,clock,sec,foul\n1,11,A,1,8:11,229.0,1\n1,11,A,4,45.3,2834.7,2\n",
+        encoding="utf-8",
+    )
+    fouls = read_fouls(path)
+    assert player_fouls(fouls, "1", "11") == [
+        {"period": 1, "clock": "8:11", "sec": 229.0, "foul": 1},
+        {"period": 4, "clock": "45.3", "sec": 2834.7, "foul": 2},
+    ]
+    assert player_fouls(fouls, "1", "12") == []
+    assert player_fouls(fouls, "2", "11") is None
 
 
 def test_period_bounds():

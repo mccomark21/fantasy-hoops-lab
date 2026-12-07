@@ -2,6 +2,9 @@ import csv
 import json
 from pathlib import Path
 
+import pytest
+
+from fantasyhoops.core.rotation import player_fouls, read_fouls
 from fantasyhoops.fetch import rotation
 from fantasyhoops.fetch.rotation import clock_seconds, finished_games, game_stints, minute_gaps, season_dates, update
 
@@ -241,7 +244,9 @@ def test_update_reads_each_game_once(tmp_path, monkeypatch):
         return board if "scoreboard" in url else tiny_game()
 
     log, scores, box = tmp_path / "rotation_log.csv", tmp_path / "rotation_scores.csv", tmp_path / "box_scores.csv"
-    first = update(get, today="2026-10-21", log=log, scores=scores, box_scores=box)
+    first = update(
+        get, today="2026-10-21", log=log, scores=scores, box_scores=box, fouls=tmp_path / "rotation_fouls.csv"
+    )
     assert first["games"] == ["900"] and first["gaps"] == []
     assert sum("summary" in u for u in asked) == 1
     rows = read_csv(log)
@@ -249,7 +254,9 @@ def test_update_reads_each_game_once(tmp_path, monkeypatch):
     assert len(read_csv(box)) == 12  # one row for each player on the box score, b6 too
 
     asked.clear()
-    second = update(get, today="2026-10-21", log=log, scores=scores, box_scores=box)
+    second = update(
+        get, today="2026-10-21", log=log, scores=scores, box_scores=box, fouls=tmp_path / "rotation_fouls.csv"
+    )
     assert second["games"] == [] and not any("summary" in u for u in asked)
     assert len(read_csv(log)) == len(rows) and len(read_csv(box)) == 12
 
@@ -267,7 +274,7 @@ def test_rebuild_writes_each_logged_game_again(tmp_path, monkeypatch):
         asked.append(url)
         return tiny_game()
 
-    result = rotation.rebuild(get, log=log, scores=scores, box_scores=box)
+    result = rotation.rebuild(get, log=log, scores=scores, box_scores=box, fouls=tmp_path / "rotation_fouls.csv")
     assert result["games"] == ["900"] and asked == [f"{rotation.API}/summary?event=900"]
     assert len(read_csv(log)) == len(stints) and len(read_csv(scores)) == len(score_rows)
     assert [float(r["out_sec"]) for r in read_csv(log)] == [s["out_sec"] for s in stints]
@@ -324,7 +331,7 @@ def test_saved_box_minutes_match_the_rotation_log(tmp_path, monkeypatch):
         return board if "scoreboard" in url else load("summary_401909088.json")
 
     log, scores, box = tmp_path / "rotation_log.csv", tmp_path / "rotation_scores.csv", tmp_path / "box_scores.csv"
-    update(get, today="2026-10-20", log=log, scores=scores, box_scores=box)
+    update(get, today="2026-10-20", log=log, scores=scores, box_scores=box, fouls=tmp_path / "rotation_fouls.csv")
     minutes = {}
     for s in read_csv(log):
         key = (s["game_id"], s["player_id"])
@@ -374,6 +381,7 @@ def test_a_game_that_fails_changes_no_file(tmp_path, monkeypatch):
             log=tmp_path / "log.csv",
             scores=tmp_path / "scores.csv",
             box_scores=tmp_path / "box.csv",
+            fouls=tmp_path / "fouls.csv",
         )
     except ValueError:
         pass
@@ -395,6 +403,159 @@ def test_update_does_not_write_a_box_score_twice(tmp_path, monkeypatch):
     def get(url):
         return board if "scoreboard" in url else tiny_game()
 
-    update(get, today="2026-10-21", log=tmp_path / "log.csv", scores=tmp_path / "scores.csv", box_scores=box)
+    update(
+        get,
+        today="2026-10-21",
+        log=tmp_path / "log.csv",
+        scores=tmp_path / "scores.csv",
+        box_scores=box,
+        fouls=tmp_path / "rotation_fouls.csv",
+    )
     assert len(read_csv(box)) == 12
     assert len(read_csv(tmp_path / "log.csv")) > 0
+
+
+def fouls_of(game):
+    return rotation.game_fouls(game, rotation.box_score(game))
+
+
+def test_fouls_match_the_box_score_of_real_games():
+    for name, total in (("summary_401909088.json", 48), ("summary_401909858.json", 36)):
+        _, _, box = game_stints(load(name))
+        rows = fouls_of(load(name))
+        assert len(rows) == total
+        assert rotation.foul_gaps(rows, box) == []
+        assert len(rotation.foul_gaps(rows[1:], box)) == 1
+
+
+def test_fouls_have_a_running_number_and_skip_technical_fouls():
+    plays = [
+        play(10, 1, "8:11", "Offensive Charge", ["a1"]),
+        play(11, 1, "8:11", "Offensive Foul Turnover", ["a1"]),
+        play(12, 1, "7:00", "Technical Foul", ["a1"]),
+        play(13, 1, "7:00", "Double Technical Foul", ["a1", "b1"]),
+        play(14, 1, "7:00", "Defensive 3-Seconds Technical", ["a1"]),
+        play(15, 1, "6:00", "Flagrant Foul Type 1", ["b2"]),
+        play(16, 1, "6:00", "Free Throw - Flagrant 1 of 2", ["a1"]),
+        play(17, 1, "45.3", "Double Personal Foul", ["a1", "b1"]),
+        play(18, 1, "30.0", "Personal Foul", ["not in the box score"]),
+    ]
+    rows = fouls_of(game_with_period_1(plays))
+    assert rows[0] == {
+        "game_id": "900",
+        "player_id": "a1",
+        "player": "A1",
+        "period": 1,
+        "clock": "8:11",
+        "sec": 229,
+        "foul": 1,
+    }
+    assert [(r["player_id"], r["sec"], r["foul"]) for r in rows[1:]] == [
+        ("b2", 360, 1),
+        ("a1", 674.7, 2),
+        ("b1", 674.7, 1),
+    ]
+
+
+def test_only_new_games_get_fouls(tmp_path, monkeypatch):
+    """Game 900 is in the log from before #277. Game 401909088 is new. A rebuild adds no fouls for game 900."""
+    monkeypatch.setattr(
+        rotation, "load_config", lambda: {"league": {"espn_season": 2027}, "rotation": {"minute_tolerance": 1.5}}
+    )
+    final = {"season": {"year": 2027, "type": 2}, "status": {"type": {"completed": True}}}
+    board = {
+        "leagues": [{"calendar": ["2026-10-21T07:00Z"]}],
+        "events": [{"id": "900", **final}, {"id": "401909088", **final}],
+    }
+    old_game = game_with_period_1([play(10, 1, "8:11", "Personal Foul", ["a1"])])
+    asked = []
+
+    def get(url):
+        asked.append(url)
+        if "scoreboard" in url:
+            return board
+        return old_game if url.endswith("=900") else load("summary_401909088.json")
+
+    paths = {k: tmp_path / f"{k}.csv" for k in ("log", "scores", "box_scores", "fouls")}
+    rotation._append(paths["log"], rotation.LOG_COLUMNS, game_stints(old_game)[0])
+    result = update(get, today="2026-10-21", **paths)
+    assert result["games"] == ["401909088"] and result["foul_gaps"] == []
+    assert [u for u in asked if "summary" in u] == [f"{rotation.API}/summary?event=401909088"]
+    saved = read_csv(paths["fouls"])
+    assert len(saved) == 48 and {r["game_id"] for r in saved} == {"401909088"}
+
+    fouls = read_fouls(paths["fouls"])
+    box = rotation.box_score(load("summary_401909088.json"))
+    ids = {b["player"]: pid for pid, b in box.items()}
+    assert [f["foul"] for f in player_fouls(fouls, "401909088", ids["Paul George"])] == [1, 2, 3, 4, 5]
+    no_fouls = next(pid for pid, b in box.items() if b["played"] and b["stats"]["pf"] == 0)
+    assert player_fouls(fouls, "401909088", no_fouls) == []
+    assert player_fouls(fouls, "900", "a1") is None
+
+    rotation.rebuild(get, **paths)
+    assert read_csv(paths["fouls"]) == saved
+
+
+def test_update_does_not_write_the_fouls_twice(tmp_path, monkeypatch):
+    """A run that stopped before the log wrote the fouls. The next run reads the game again."""
+    monkeypatch.setattr(
+        rotation, "load_config", lambda: {"league": {"espn_season": 2027}, "rotation": {"minute_tolerance": 1.5}}
+    )
+    board = {
+        "leagues": [{"calendar": ["2026-10-21T07:00Z"]}],
+        "events": [{"id": "900", "season": {"year": 2027, "type": 2}, "status": {"type": {"completed": True}}}],
+    }
+    game = game_with_period_1([play(10, 1, "8:11", "Personal Foul", ["a1"])])
+    paths = {k: tmp_path / f"{k}.csv" for k in ("log", "scores", "box_scores", "fouls")}
+    rotation._append(paths["fouls"], rotation.FOUL_COLUMNS, fouls_of(game))
+    update(lambda url: board if "scoreboard" in url else game, today="2026-10-21", **paths)
+    assert len(read_csv(paths["fouls"])) == 1 and len(read_csv(paths["log"])) > 0
+
+
+def test_foul_gaps_print_before_a_later_game_fails(tmp_path, monkeypatch, capsys):
+    """The next run skips the first game. So its message must print in this run."""
+    monkeypatch.setattr(
+        rotation, "load_config", lambda: {"league": {"espn_season": 2027}, "rotation": {"minute_tolerance": 1.5}}
+    )
+    final = {"season": {"year": 2027, "type": 2}, "status": {"type": {"completed": True}}}
+    board = {
+        "leagues": [{"calendar": ["2026-10-21T07:00Z"]}],
+        "events": [{"id": "401909088", **final}, {"id": "401909858", **final}],
+    }
+    no_fouls = load("summary_401909088.json")
+    no_fouls["plays"] = [p for p in no_fouls["plays"] if not rotation._is_personal_foul(p)]
+    paths = {k: tmp_path / f"{k}.csv" for k in ("log", "scores", "box_scores", "fouls")}
+    write, printed = rotation._append, []
+
+    def append(path, columns, rows):
+        if path == paths["log"]:
+            printed.append(capsys.readouterr().out)  # the output before the log write
+        write(path, columns, rows)
+
+    def get(url):
+        if "scoreboard" in url:
+            return board
+        if url.endswith("=401909858"):
+            raise OSError("download failed")
+        return no_fouls
+
+    monkeypatch.setattr(rotation, "_append", append)
+    with pytest.raises(OSError):
+        update(get, today="2026-10-21", **paths)
+    assert rotation.logged_games(paths["log"])[0] == {"401909088"}
+    assert len(printed) == 1
+    assert "401909088: the foul rows of" in printed[0] and "BOS Paul George: log 0, box 5" in printed[0]
+
+
+def test_rebuild_keeps_the_saved_fouls_when_espn_gives_none(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(rotation, "load_config", lambda: {"rotation": {"minute_tolerance": 1.5}})
+    game = load("summary_401909088.json")
+    paths = {k: tmp_path / f"{k}.csv" for k in ("log", "scores", "box_scores", "fouls")}
+    rotation._append(paths["log"], rotation.LOG_COLUMNS, game_stints(game)[0])
+    rotation._append(paths["fouls"], rotation.FOUL_COLUMNS, fouls_of(game))
+    saved = read_csv(paths["fouls"])
+    game["plays"] = [p for p in game["plays"] if not rotation._is_personal_foul(p)]
+    result = rotation.rebuild(lambda url: game, **paths)
+    assert len(saved) == 48 and read_csv(paths["fouls"]) == saved
+    assert result["foul_gaps"] == []
+    assert "401909088: ESPN gives no fouls. The run keeps the 48 saved foul rows." in capsys.readouterr().out

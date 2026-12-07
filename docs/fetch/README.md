@@ -72,3 +72,26 @@ On 2026-11-20, the league rate of rebounds for each rebound chance was 0.695 in 
 | AST | 0.558 | 0.553 |
 | REB | 0.695 | 0.543 |
 | 3PM | 0.360 | 0.354 |
+
+## Personal fouls
+
+`python -m fantasyhoops.fetch.rotation` also writes `data/rotation_fouls.csv` (#277). The rows come from the ESPN game summary that the collector already downloads for the rotation log. The collector makes no added request.
+
+The file has one row for each personal foul. Technical fouls do not count.
+
+| Column | Contents |
+| --- | --- |
+| `game_id` | The ESPN event ID |
+| `player_id`, `player` | The ESPN ID and the name of the player who made the foul |
+| `period` | The period. 5 is the first overtime period. |
+| `clock` | The time left in the period, as ESPN gives it: `8:11`, or `45.3` in the last minute |
+| `sec` | The seconds from the start of the game, as `in_sec` and `out_sec` in the rotation log |
+| `foul` | The foul number of the player in the game: 1 for his first foul |
+
+A game has foul data if the file has one or more rows for it. A game with no rows has no foul data. It does not mean a game with no fouls.
+
+Only the games that the collector adds from #277 on get foul data. `--box-scores` writes no fouls. `--rebuild` writes the fouls again only for the games that already have foul rows. If ESPN gives no fouls for such a game, `--rebuild` keeps the old rows and prints a message.
+
+To read the fouls of a player in a game, call `player_fouls(read_fouls(), game_id, player_id)` from `core/rotation.py`. It gives `None` for no foul data and `[]` for no fouls.
+
+The collector prints each player whose foul rows do not match the fouls on his box score. A new ESPN play type can cause this.

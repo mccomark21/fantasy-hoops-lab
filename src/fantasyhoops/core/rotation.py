@@ -4,6 +4,7 @@ fetch/rotation.py writes the log. This module writes no file.
 Inputs:
   data/rotation_log.csv     - one row for each stint (a check-in to the next check-out in one period)
   data/rotation_scores.csv  - one row for each play that changes the score
+  data/rotation_fouls.csv   - one row for each personal foul. The games that the log had before #277 have no rows.
 A close game: at some moment in the last close_minutes of the fourth quarter or of an overtime period,
 the margin is close_margin points or fewer.
 A close: the player plays at least half (CLOSE_SHARE) of the last close_minutes of the final period of a close game.
@@ -24,6 +25,7 @@ from fantasyhoops.core.common import DATA
 LOG = DATA / "rotation_log.csv"
 SCORES = DATA / "rotation_scores.csv"
 BOX_SCORES = DATA / "box_scores.csv"  # fetch/rotation.py writes it. This module does not read it.
+FOULS = DATA / "rotation_fouls.csv"
 QUARTER = 720  # seconds
 OVERTIME = 300
 QUARTERS = 4
@@ -45,6 +47,27 @@ def read_log(path=LOG):
 def read_scores(path=SCORES):
     """The score changes. A run that stopped can write a game two times. This function removes the duplicate rows."""
     return pd.read_csv(path, dtype={"game_id": str}).drop_duplicates()
+
+
+def read_fouls(path=FOULS):
+    """The personal fouls. A missing file gives an empty table, so each game then has no foul data."""
+    if not path.exists():
+        return pd.DataFrame(columns=["game_id", "player_id", "player", "period", "clock", "sec", "foul"])
+    return pd.read_csv(path, dtype={"game_id": str, "player_id": str, "clock": str})
+
+
+def player_fouls(fouls, game_id, player_id):
+    """The personal fouls of one player in one game, in time order. fouls is from read_fouls().
+
+    Gives None if the game has no foul data. Gives [] if the game has foul data and the player has no fouls.
+    Each foul is {"period", "clock", "sec", "foul"}. clock is the time left in the period, as ESPN gives it.
+    sec is the seconds from the start of the game, as in_sec in the log. foul is 1 for his first foul.
+    """
+    game = fouls[fouls.game_id == game_id]
+    if game.empty:
+        return None
+    own = game[game.player_id == player_id].sort_values("foul")
+    return own[["period", "clock", "sec", "foul"]].to_dict("records")
 
 
 def close_games(stints, scores, cfg):
