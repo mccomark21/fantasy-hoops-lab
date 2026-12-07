@@ -61,7 +61,7 @@ def projected_lines(projections, overrides, cfg):
 
 
 def played_rows(box):
-    """The rows of box (data/box_scores.csv) that are a game played, for the Categories and the Value quadrants.
+    """The rows of box (data/box_scores.csv) that are a game played, for the Role, Categories and Value quadrants.
 
     A row with 0 minutes is not a game played (decision of 2026-12-06, #281). ESPN also gives such a row to a player
     who was not on the floor, for example for his old team after a trade. A row with no minutes value counts.

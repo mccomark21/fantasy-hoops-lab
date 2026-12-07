@@ -28,13 +28,13 @@ def mix(color, ground, alpha):
 
 
 def test_the_tokens_have_the_sizes_of_the_design_md_token_gaps():
-    strokes = {"hero": 2, "ring": 2, "base": 3, "stem": 3, "second": 1.25, "rule": 1, "empty": 1.5}
+    strokes = {"hero": 2, "ring": 2, "stem": 3, "second": 1.25, "rule": 1, "empty": 1.5}
     strokes |= {"halo": 3, "lost": 1.5}
     assert tokens.CHART_STROKES == strokes
     assert tokens.CHART_MARKERS == {"game": 3.5, "outlier": 2.5, "hero": 4, "now": 5}
-    assert tokens.CHART_OPACITIES["second"] == 0.8 and tokens.CHART_OPACITIES["late"] == 0.4
+    assert tokens.CHART_OPACITIES["second"] == 0.8 and tokens.CHART_OPACITIES["faint"] == 0.35
     assert [tokens.CHART_OPACITIES[k] for k in ("one", "two", "far")] == [0.1, 0.21, 0.34]
-    assert tokens.CHART_TEXT == {"small": 10.5, "label": 11}
+    assert tokens.CHART_TEXT == {"foul": 10, "small": 10.5, "label": 11}
 
 
 @pytest.mark.parametrize("theme", [tokens.LIGHT, tokens.DARK])
@@ -43,6 +43,12 @@ def test_a_game_dot_has_3_to_1_on_its_ground(theme, ground):
     """A game dot sits on the page (lab-stock) or on the normal-range band (zebra)."""
     dot = mix(theme["lamp-off"], theme[ground], tokens.CHART_OPACITIES["game"])
     assert tokens.contrast(dot, theme[ground]) >= 3
+
+
+@pytest.mark.parametrize("theme", [tokens.LIGHT, tokens.DARK])
+def test_each_quarter_color_has_3_to_1_on_the_page(theme):
+    colors = [theme[f"lab-q{q}"] for q in (1, 2, 3, 4)]
+    assert len(set(colors)) == 4 and all(tokens.contrast(c, theme["lab-stock"]) >= 3 for c in colors)
 
 
 # The CSS

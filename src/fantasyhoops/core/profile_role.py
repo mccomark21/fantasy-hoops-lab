@@ -1,21 +1,20 @@
-"""The Role quadrant of the player card: a glass of competitive minutes for each game.
+"""The Role quadrant of the player card: the rotation lanes of his last games (#280).
 
 SCRIPT adds LabCard.fill.role to the card script of core/profile.py. It draws the "role" field of a player record
-(players/role.py). Each of the last SHOWN games is one glass:
-- The height of the glass is the competitive minutes of the game. A regulation game that is never decided has 48.
-- The solid fill is his competitive minutes (the hero mark).
-- The light fill on it is his minutes after the game was decided. When his total minutes pass the rim, the glass
-  overflows: the part above the rim is wider than the glass.
-The number in a glass is the percent of the competitive minutes that he played.
-The quadrant head gets the share of the competitive minutes. The state line gives the close-game minutes,
-the rolling minutes and the normal range of the Minutes signal, or the DESIGN.md "Thin data" text.
-LabCard.role.draw(role) gives the SVG text and the hit columns with no DOM, so a test can run it in Node.
-LabCard.bindTip() and LabCard.bindCrosshair() (core/profile.py) show the tooltip card and the crosshair.
-The marks use the classes of core/chart.py. STYLE holds the styles of the quadrant labels. METHODS gives the Role line of
-the methods note. profile.FILLS lists the module, so profile.modal() adds STYLE and script(). It writes no files.
+(players/role.py). Each game is one lane on the game clock, the newest on top:
+- A bar is his time on the floor. Each quarter has its own color. Overtime is neutral.
+- A faint bar is garbage time (core/rotation.py garbage_start()).
+- An outlined box is the last 5 minutes of a close game. At the right, the row says "closed" or his minutes in the box.
+- A small number is a personal foul, over its time. Numbers 5 and 6 are bold.
+The average minutes of each quarter are under its label. The quadrant head gives the starts, the closes and the
+minutes. The note under the chart explains the marks and says which games have foul data.
+A panel less than SLIM px wide gets its own drawing at its real width, so the text keeps its size on a phone. A resize
+draws the chart again.
+LabCard.role.draw(role, width) gives the SVG text and the hit rows with no DOM, so a test can run it in Node.
+LabCard.bindTip() (core/profile.py) shows the tooltip card. The marks use the classes of core/chart.py. STYLE holds the
+styles of the quadrant labels. METHODS gives the Role line of the methods note. profile.FILLS lists the module, so
+profile.modal() adds STYLE and script(). It writes no files.
 """
-
-from fantasyhoops.core import chart
 
 STYLE = """/* The Role quadrant (issue 187): the bold words of the head labels and the state line. */
 .lab-card .lc-q h3 .lc-lab b { color: var(--lab-ink); font-weight: 800; }
@@ -27,158 +26,163 @@ STYLE = """/* The Role quadrant (issue 187): the bold words of the head labels a
 METHODS = r"""(p, d) => {
   const r = p.role || (d.players.find(x => x.role) || {}).role;
   if (!r) return "";
-  return "<li><b>Role.</b> A glass is the competitive minutes of a game: the minutes while neither team has about a 99% "
-    + "chance to win. The solid fill is the part that he played. The light fill is his minutes while the game was "
-    + "decided. The number is the percent of the competitive minutes that he played. Minutes signal: "
+  return "<li><b>Role.</b> His last 10 games played. Garbage time: the last part of a game, after the leader has about "
+    + "a 99% chance to win for good. The lead is 10 or more when it starts, and it never falls to 5 or fewer after that. "
+    + `Close game: the margin is 5 points or fewer at some time in the last ${r.late} minutes of the fourth quarter or of `
+    + `an overtime. Closed: he played half or more of the last ${r.late} minutes of a close game. Fouls: ESPN `
+    + "play-by-play, with no technical fouls. Minutes signal: "
     + `the ${r.window}-game average of his total minutes is outside the normal range, the season mean ± 2 × spread / `
     + `√${r.window}. The spread mixes his own spread with a league spread worth 4 games.</li>`;
 }"""
 
-# The sizes of the label placement come from core/chart.py.
-_PLACE = {
-    "__CHAR_W__": chart.CHAR_W,
-    "__END_GAP__": chart.END_GAP,
-    "__END_DX__": chart.END_DX,
-}
-
 
 def script():
-    """SCRIPT with the label placement sizes of core/chart.py."""
-    out = SCRIPT
-    for key, value in _PLACE.items():
-        out = out.replace(key, chart._n(value))
-    return out
+    """The browser script of the quadrant."""
+    return SCRIPT
 
 
 SCRIPT = r"""(() => {
   const LC = window.LabCard;
   if (!LC) return;
-  // The canvas and the plot margins. SHOWN: the last games on the chart, so that each glass stays wide enough.
-  const W = 580, H = 268, L = 30, R = 92, T = 14, B = 238, SHOWN = 10;
-  const CW = __CHAR_W__, GAP = __END_GAP__, EDX = __END_DX__;
-  const FULL = 48, QUARTER = 12;  // the minutes of a regulation game and of a quarter
+  // The canvas width, the panel width that gets its own drawing, the top of the lanes, and the row and bar heights.
+  const WIDE = 580, SLIM = 500, T = 42, ROW = 22, BAR = 7;
+  const QUARTER = 720, REG = 2880;  // seconds
+  const FOUL_GAP = 9;  // the smallest gap between two foul numbers
+  const COLORS = ["lab-c-qone", "lab-c-qtwo", "lab-c-qthree", "lab-c-qfour", "lab-c-ot"];
   const esc = LC.esc;
   const n = v => { const t = (+v).toFixed(2).replace(/\.?0+$/, ""); return t === "-0" ? "0" : t; };
-  const f1 = v => v == null ? "–" : v.toFixed(1);
-  const sgn = (v, digits) => {
-    const t = Math.abs(v).toFixed(digits);
-    return +t === 0 ? "±0" : (v > 0 ? "+" : "−") + t;
-  };
-  const tw = s => s.length * CW;
-  const attrs = a => Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : esc(v)}"`).join("");
-  const tag = (name, a) => `<${name}${attrs(a)}/>`;
+  const tag = (name, a) => `<${name}${Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : esc(v)}"`).join("")}/>`;
   const text = (x, y, s, cls, anchor) => `<text class="${cls}" x="${n(x)}" y="${n(y)}"`
     + (anchor ? ` text-anchor="${anchor}"` : "") + `>${esc(s)}</text>`;
-  const path = pts => "M" + pts.map(([x, y]) => `${n(x)},${n(y)}`).join("L");
-  // End labels less than GAP apart move apart by the same amount, and stay between lo and hi.
-  const apart = (ys, lo, hi) => {
-    const at = ys.map((y, i) => [y, i]).sort((p, q) => p[0] - q[0]);
-    for (let pass = 0; pass < 20; pass++) {
-      for (let i = 1; i < at.length; i++) {
-        const d = GAP - (at[i][0] - at[i - 1][0]);
-        if (d > 0) { at[i - 1][0] -= d / 2; at[i][0] += d / 2; }
-      }
-      at[0][0] = Math.max(lo, at[0][0]);
-      at[at.length - 1][0] = Math.min(hi, at[at.length - 1][0]);
+  const sum = a => a.reduce((s, v) => s + v, 0);
+  const avg = gs => (sum(gs.map(g => g.min)) / gs.length).toFixed(1);
+  const widthOf = w => w && w < SLIM ? w : WIDE;
+  const ctx = g => `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}` + (g.close ? " · close game" : "");
+  // His time on the floor as [from, to, the index of COLORS, garbage time], cut at the quarters and at the garbage time.
+  const bars = g => {
+    const cuts = [QUARTER, 2 * QUARTER, 3 * QUARTER, REG, g.garbage].filter(c => c != null).sort((a, b) => a - b), out = [];
+    for (let i = 0; i < g.on.length; i += 2) {
+      const at = [g.on[i], ...cuts.filter((c, j) => c > g.on[i] && c < g.on[i + 1] && c !== cuts[j - 1]), g.on[i + 1]];
+      for (let j = 1; j < at.length; j++) out.push([at[j - 1], at[j], Math.min(4, Math.floor(at[j - 1] / QUARTER)), g.garbage != null && at[j - 1] >= g.garbage]);
     }
-    const out = [];
-    at.forEach(([y, i]) => { out[i] = y; });
     return out;
   };
-  const ctx = g => `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}` + (g.close ? " · close game" : "");
-  const after = g => g.comp == null ? 0 : Math.max(0, +(g.min - g.comp).toFixed(1));
-  const pct = g => g.comp == null || !g.gcomp ? null : 100 * g.comp / g.gcomp;
-  // The SVG text of the chart and its hit columns. role: the "role" field of a player record.
-  function draw(role) {
-    const from = Math.max(0, role.games.length - SHOWN), gs = role.games.slice(from);
-    const k = gs.length, last = gs[k - 1];
-    const size = g => g.gcomp == null ? FULL : g.gcomp, comp = g => g.comp == null ? g.min : g.comp;
-    const top = Math.max(FULL, ...gs.map(g => Math.max(size(g), g.min)));
-    const y = v => B - (B - T) * v / top;
-    const step = (W - L - R) / Math.max(k, 8), x = i => L + step * (i + 0.5), right = L + step * k;
-    // The glass is a tumbler: each height v has the half width half(v), so a short glass is a full glass cut lower. The
-    // fill is PAD inside the walls. The spill above the rim is SPILL wider than the walls.
-    const PAD = 2.5, SPILL = 2.5, wide = Math.min(44, step * 0.96) / 2 - SPILL, half = v => wide * (0.82 + 0.18 * v / top);
-    const part = (i, lo, hi, dx, cls) => hi - lo <= 0 ? "" : tag("path", { class: cls, d: path([[x(i) - half(lo) - dx, y(lo)],
-      [x(i) - half(hi) - dx, y(hi)], [x(i) + half(hi) + dx, y(hi)], [x(i) + half(lo) + dx, y(lo)]]) + "Z" });
-    const glass = (i, v) => {
-      const w = half(0), base = B + PAD;
-      return tag("path", { class: "lab-c-glass", d: path([[x(i) - half(v), y(v)], [x(i) - w, base], [x(i) + w, base], [x(i) + half(v), y(v)]]) })
-        + tag("line", { class: "lab-c-base", x1: x(i) - w, x2: x(i) + w, y1: base, y2: base });
-    };
-    let out = "", labels = "";
-    for (let t = 0; t <= FULL; t += QUARTER) out += text(L - 6, y(t) + 4, String(t), "lab-c-tick", "end");
-    gs.forEach((g, i) => {
-      const c = comp(g), v = size(g);
-      out += glass(i, v) + part(i, 0, c, -PAD, "lab-c-fill") + part(i, c, Math.min(g.min, v), -PAD, "lab-c-late");
-      out += part(i, v, g.min, SPILL, "lab-c-late");  // the overflow
-      // The percent sits in the solid fill, under its surface. A low fill has no room, so the percent sits above the level.
-      if (pct(g) != null) {
-        const s = `${Math.round(pct(g))}%`, deep = B - y(c) >= 22;
-        labels += text(x(i), deep ? y(c) + 15 : y(g.min) - 6, s, deep ? "lab-c-on" : "lab-c-label", "middle");
+  const minutes = (bs, want) => sum(bs.filter(want).map(b => b[1] - b[0])) / 60;
+  // Foul numbers less than FOUL_GAP apart move apart by the same amount. They stay between lo and hi.
+  const apart = (xs, lo, hi) => {
+    const at = xs.slice();
+    for (let pass = 0; pass < 40; pass++) {
+      for (let i = 1; i < at.length; i++) {
+        const d = FOUL_GAP - at[i] + at[i - 1];
+        if (d > 0) { at[i - 1] -= d / 2; at[i] += d / 2; }
       }
-    });
-    const ends = [[y(size(last)), `game ${f1(size(last))} min`, "lab-c-tick"], [y(comp(last)), `played ${f1(comp(last))}`, "lab-c-label"]];
-    const ly = apart(ends.map(e => e[0]), T + 4, B - 4);
-    ends.forEach(([, s, cls], i) => { labels += text(right + EDX, ly[i] + 4, s, cls); });
-    // A date under each game. With many games, every kth date, from the last game back, so that no two touch.
-    const every = Math.max(1, Math.ceil((Math.max(...gs.map(g => tw(g.d))) + 6) / step));
-    gs.forEach((g, i) => { if ((k - 1 - i) % every === 0) labels += text(x(i), H - 8, g.d, "lab-c-tick", "middle"); });
-    const cols = gs.map((g, i) => {
-      const share = pct(g);
-      const spec = { ctx: ctx(g), value: share == null ? "–" : `${Math.round(share)}%`, label: "of competitive minutes",
-        rows: [["Competitive", `${f1(g.comp)} of ${f1(g.gcomp)} min`],
-          ["Total", `${f1(g.min)} min` + (after(g) ? ` (${f1(after(g))} after)` : "")]] };
-      return { x: x(i), left: x(i) - step / 2, width: step, half: wide + SPILL, top: y(Math.max(size(g), g.min)), bottom: B, spec };
-    });
-    const hit = cols.map((c, i) => tag("rect", { class: "lab-c-hit", x: c.left, y: T, width: c.width, height: B + 6 - T,
-      tabindex: "0", "data-i": String(i), "aria-label": `${c.spec.ctx}. ${c.spec.value} ${c.spec.label}. `
-        + c.spec.rows.map(([a, b]) => `${a} ${b}`).join(". ") })).join("");
-    const cross = tag("line", { class: "lab-c-cross", x1: 0, x2: 0, y1: T, y2: B + 6, visibility: "hidden" });
-    const svg = `<svg class="lab-chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="Competitive minutes that he played in each game">`
-      + out + labels + cross + hit + "</svg>";
-    return { svg, cols };
-  }
-  const trend = (now, all, digits, win) => {
-    if (now == null) return "";
-    const t = sgn(now - all, digits);
-    return t === "±0" ? ` ±0 last ${win}` : ` ${now > all ? "▲" : "▼"} ${t} last ${win}`;
+      if (at.length) { at[0] = Math.max(lo, at[0]); at[at.length - 1] = Math.min(hi, at[at.length - 1]); }
+    }
+    return at;
   };
-  function heads(role) {
-    const share = role.share == null ? "Played <b>–</b>" : `Played <b>${Math.round(role.share)}%</b> of competitive min`
-      + trend(role.share_last, role.share, 0, role.window);
-    return `<span class="lc-lab">${share}</span>`;
+  // The SVG text of the chart and its hit rows. role: the "role" field of a player record. width: the panel width.
+  function draw(role, width) {
+    const W = widthOf(width), slim = W < SLIM, late = role.late * 60;
+    const L = slim ? 74 : 80, R = slim ? 100 : 116, cMin = W - R + (slim ? 26 : 34), cClose = cMin + (slim ? 8 : 12);
+    const gs = role.games.slice().reverse(), k = gs.length, end = Math.max(REG, ...gs.map(g => g.end));
+    const x = s => L + (W - R - L) * s / end, bottom = T + ROW * k, H = bottom + 2;
+    const all = gs.map(bars);
+    let out = text(0, 22, "avg min", "lab-c-tick") + text(cMin, 9, "min", "lab-c-tick", "end") + text(cMin, 22, avg(gs), "lab-c-label", "end");
+    for (let q = 0; q < 4; q++) {
+      const mid = x(QUARTER * (q + 0.5));
+      out += tag("rect", { class: COLORS[q], x: mid - 17, y: 1.5, width: 7, height: 7 }) + text(mid + 2, 9, `Q${q + 1}`, "lab-c-tick", "middle")
+        + text(mid, 22, (sum(all.map(bs => minutes(bs, b => b[2] === q))) / k).toFixed(1), "lab-c-label", "middle");
+      if (q) out += tag("line", { class: "lab-c-break", x1: x(QUARTER * q), x2: x(QUARTER * q), y1: T, y2: bottom });
+    }
+    if (end > REG) out += tag("line", { class: "lab-c-break", x1: x(REG), x2: x(REG), y1: T, y2: bottom }) + text(x((REG + end) / 2), 9, "OT", "lab-c-tick", "middle");
+    // The bracket names the boxes. It sits over the boxes of the regulation games, else over the box of the newest OT game.
+    const close = gs.filter(g => g.close), named = close.find(g => g.end <= REG) || close[0];
+    if (named) {
+      out += tag("path", { class: "lab-c-bracket", d: `M${n(x(named.end - late))},${T}V${T - 4}H${n(x(named.end))}V${T}` })
+        + text(x(named.end), T - 8, `last ${role.late} min, close game`, "lab-c-tick", "end");
+    }
+    let fouls = "";
+    const rows = gs.map((g, i) => {
+      const cy = T + ROW * i + ROW / 2 + 2, bs = all[i];
+      out += tag("line", { class: "lab-c-track", x1: x(0), x2: x(g.end), y1: cy, y2: cy });
+      bs.forEach(([a, b, q, faint]) => {
+        const r = { x: x(a), y: cy - BAR / 2, width: Math.max(0.8, x(b) - x(a)), height: BAR };
+        if (faint) out += tag("rect", { class: "lab-c-under", ...r });  // the track does not show through a faint bar
+        out += tag("rect", { class: COLORS[q] + (faint ? " lab-c-faint" : ""), ...r });
+      });
+      const from = g.end - late;
+      const inBox = sum(bs.map(([a, b]) => Math.max(0, b - Math.max(a, from)))) / 60;
+      // Below the half, round down, so that a row with no "closed" never shows the half.
+      const boxMin = (inBox < role.late / 2 ? Math.floor(inBox * 10 + 1e-6) / 10 : inBox).toFixed(1);
+      if (g.close) out += tag("rect", { class: "lab-c-bracket", x: x(from), y: cy - 6.5, width: x(g.end) - x(from), height: 13 });
+      apart((g.fouls || []).map(x), x(0), x(end)).forEach((v, j) => {
+        fouls += text(v, cy - 5, String(j + 1), (j > 3 ? "lab-c-trouble" : "lab-c-foul") + " lab-c-halo", "middle");
+      });
+      out += text(0, cy + 4, g.d, "lab-c-tick") + text(slim ? 38 : 42, cy + 4, g.opp, "lab-c-tick")
+        + text(cMin, cy + 4, String(Math.round(g.min)), "lab-c-label", "end");
+      if (g.close) out += text(cClose, cy + 4, g.closed ? "closed" : `${boxMin} of ${role.late} min`, g.closed ? "lab-c-label" : "lab-c-tick");
+      const ot = g.end > REG;
+      const spec = { ctx: ctx(g), value: g.min.toFixed(1), label: "min", rows: [
+        ["Q1 · Q2 · Q3 · Q4", [0, 1, 2, 3].map(q => minutes(bs, b => b[2] === q).toFixed(1)).join(" · ")],
+        [ot ? "OT · garbage time" : "Garbage time", (ot ? `${minutes(bs, b => b[2] === 4).toFixed(1)} · ` : "") + `${minutes(bs, b => b[3]).toFixed(1)} min`],
+        g.fouls ? ["Fouls", String(g.fouls.length)] : [`Last ${role.late} minutes`, `${boxMin} min`]] };
+      return { y: cy - ROW / 2, left: x(0), right: x(g.end), top: cy - 8, bottom: cy + 8, spec };
+    });
+    const hit = rows.map((r, i) => tag("rect", { class: "lab-c-hit", x: 0, y: r.y, width: W, height: ROW, tabindex: "0", "data-i": String(i),
+      "aria-label": `${r.spec.ctx}. ${r.spec.value} ${r.spec.label}. ` + r.spec.rows.map(([a, b]) => `${a} ${b}`).join(". ") })).join("");
+    const svg = `<svg class="lab-chart" viewBox="0 0 ${n(W)} ${H}" role="group" aria-label="His time on the floor in each of his last ${k} games">`
+      + out + fouls + hit + "</svg>";
+    return { svg, rows, W };
   }
-  // The state line: the close-game minutes, then the numbers of the Minutes signal.
+  function heads(role) {
+    const gs = role.games, close = gs.filter(g => g.close);
+    const closed = close.length ? `Closed <b>${close.filter(g => g.closed).length} of ${close.length}</b> close game${close.length > 1 ? "s" : ""}` : "No close games";
+    return `<span class="lc-lab">Started <b>${gs.filter(g => g.start).length} of ${gs.length}</b> · ${closed} · <b>${avg(gs)}</b> min</span>`;
+  }
+  const list = days => days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}` : days[0];
+  // The games with foul data, in few words. The collector adds fouls to new games only, so the newest games have them.
+  function foulNote(gs) {
+    const has = gs.filter(g => g.fouls), none = gs.filter(g => !g.fouls), days = a => esc(list(a.map(g => g.d)));
+    if (!has.length) return "No foul data for these games.";
+    const key = "Small numbers: his fouls, in order.";
+    if (!none.length) return key;
+    if (has.length > 3 && gs.slice(0, has.length).every(g => g.fouls)) return `${key} <b>Foul data only from ${esc(has[has.length - 1].d)} on.</b>`;
+    return has.length > 3 && none.length <= 3 ? `${key} <b>No foul data for ${days(none)}.</b>` : `${key} <b>Foul data only for ${days(has)}.</b>`;
+  }
   function state(role) {
-    const k = role.games.length;
-    const close = role.close_n ? `Close games ${role.close_n} of ${k}: ${f1(role.close_min)} min`
-      + (role.other_min == null ? "." : ` (${f1(role.other_min)} in others).`) : `Close games 0 of ${k}.`;
-    const key = `Light fill: after the game was decided.${k > SHOWN ? ` Last ${SHOWN} of ${k} games.` : ""}`;
-    if (role.state[0]) return `<b>${esc(role.state[0])}</b> ${esc(role.state[1].split(". ")[0].replace(/\.$/, ""))}. ${close}<br>${key}`;
-    return `${key}<br>${close} Total min: ${role.window}-game ${f1(role.roll[k - 1])}, normal range ${f1(role.lo)}–${f1(role.hi)}.`;
+    const gs = role.games.slice().reverse(), close = gs.filter(g => g.close), out = [];
+    if (role.n < role.flag_min) out.push(`<b>Few games:</b> ${role.n} played. The Minutes signal needs ${role.flag_min}.`);
+    out.push("Faint bar: garbage time." + (close.length ? ` Closed: he played half or more of the boxed ${role.late} minutes.` : ""));
+    out.push((close.some(g => g.end > REG) ? "OT game: the box is in the last OT. " : "") + foulNote(gs));
+    return out.join("<br>");
   }
   LC.role = { draw, heads, state };
   LC.fill.role = (body, p) => {
     const role = p.role;
     if (!role || !role.games || !role.games.length) {
-      body.innerHTML = '<div class="lab-c-empty lc-empty">No games in the rotation log: no minutes chart.</div>';
+      body.innerHTML = '<div class="lab-c-empty lc-empty">No games in the rotation log: no rotation lanes.</div>';
       return;
     }
     const h3 = body.previousElementSibling;
     if (h3) h3.insertAdjacentHTML("beforeend", heads(role));
-    const { svg, cols } = draw(role);
-    body.innerHTML = `<div class="lc-chart">${svg}</div><p class="lab-c-state">${state(role)}</p>`;
-    const el = body.querySelector("svg"), cross = el.querySelector(".lab-c-cross");
-    el.querySelectorAll(".lab-c-hit").forEach(r => {
-      const c = cols[+r.dataset.i];
-      const markAt = () => {
-        const b = el.getBoundingClientRect(), s = b.width / W, t = b.height / H;
-        return { left: b.left + (c.x - c.half) * s, right: b.left + (c.x + c.half) * s,
-          top: b.top + c.top * t, bottom: b.top + c.bottom * t };
-      };
-      LC.bindTip(r, body, c.spec, markAt);
-      LC.bindCrosshair(r, cross, n(c.x));
-    });
+    body.innerHTML = `<div class="lc-chart"></div><p class="lab-c-state">${state(role)}</p>`;
+    const box = body.querySelector(".lc-chart");
+    let drawn = 0;
+    const paint = () => {
+      const { svg, rows, W } = draw(role, body.clientWidth);
+      drawn = W;
+      box.innerHTML = svg;
+      const el = box.querySelector("svg");
+      el.querySelectorAll(".lab-c-hit").forEach(r => {
+        const m = rows[+r.dataset.i];
+        LC.bindTip(r, body, m.spec, () => {
+          const b = el.getBoundingClientRect(), s = b.width / W;
+          return { left: b.left + m.left * s, right: b.left + m.right * s, top: b.top + m.top * s, bottom: b.top + m.bottom * s };
+        });
+      });
+    };
+    paint();
+    // A closed modal has no width. The chart then keeps its drawing.
+    new ResizeObserver(() => { if (body.clientWidth && widthOf(body.clientWidth) !== drawn) paint(); }).observe(body);
   };
 })();"""

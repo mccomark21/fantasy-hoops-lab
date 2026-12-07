@@ -6,9 +6,8 @@ from fantasyhoops.core.rotation import (
     LOG,
     SCORES,
     close_games,
-    competitive_minutes,
     decided_spans,
-    game_competitive_minutes,
+    garbage_start,
     lead_needed,
     period_bounds,
     player_fouls,
@@ -171,6 +170,7 @@ def test_config_has_the_close_game_settings():
         "minute_tolerance": 1.5,
         "decided_sigma": 0.313,
         "decided_win_chance": 0.99,
+        "garbage_lead": 10,
     }
 
 
@@ -212,34 +212,37 @@ def test_a_tie_at_the_end_of_regulation_is_not_decided():
     assert len(spans) == 1 and spans[0][0] >= END + 290  # only the last seconds of overtime
 
 
-def test_competitive_minutes_leave_out_the_minutes_after_the_decided_point():
-    # HHH leads by 30 from 24:00 left (1440). The lead needed then is about 28, so the game is decided at 1440.
-    stints = pd.DataFrame(
-        [
-            stint("1", "HHH", "AAA", "star", 0, 2160, starter=True),  # 36 minutes, 12 of them after the decided point
-            stint("1", "HHH", "AAA", "bench", 2160, END),  # 12 minutes, all after the decided point
-            stint("1", "HHH", "AAA", "early", 0, 1200),  # 20 minutes, all before
-        ]
-    )
-    rows = scores("1", [(600, 10, 0), (1440, 30, 0)])
-    cm = competitive_minutes(stints, rows, DECIDED).set_index("player_id").competitive_minutes
-    assert cm.to_dict() == {"bench": 0.0, "early": 20.0, "star": 24.0}
+# Garbage time (#280)
+GARBAGE = {"rotation": {**DECIDED["rotation"], "close_margin": 5, "garbage_lead": 10}}
 
 
-def test_the_competitive_minutes_of_a_game_end_at_the_decided_point():
-    stints = pd.DataFrame(game("1") + game("2"))
-    rows = pd.concat([scores("1", [(600, 10, 0), (1440, 30, 0)]), scores("2", [(1000, 10, 8), (END - 1, 100, 100)])])
-    found = game_competitive_minutes(stints, rows, DECIDED).set_index("game_id").game_competitive
-    assert found["1"] == 24.0  # decided at 24:00 left
-    assert found["2"] == pytest.approx(48.0, abs=0.2)
+def garbage(rows, end=END):
+    return garbage_start(scores("1", rows), end, GARBAGE)
 
 
-def test_a_close_game_keeps_all_its_minutes():
-    stints = pd.DataFrame(game("1"))
-    cm = competitive_minutes(stints, scores("1", [(1000, 10, 8), (END - 1, 100, 99)]), DECIDED)
-    pg = player_games(stints, scores("1", [(1000, 10, 8)]), CFG).merge(cm, on=["game_id", "player_id"])
-    # A lead of 2 is decided only in the last 8 seconds.
-    assert (pg.minutes - pg.competitive_minutes).abs().max() <= 0.15
+def test_garbage_time_starts_when_the_game_is_decided_for_good():
+    assert garbage([(600, 10, 0), (1440, 30, 0)]) == 1440  # 30 up with 24:00 left is decided
+    # 30 up at 1500 is decided, but the lead returns to 5. Only the second stretch counts.
+    assert garbage([(1500, 30, 0), (2000, 30, 25), (2700, 45, 25)]) == 2700
+
+
+def test_garbage_time_needs_a_lead_of_10_at_its_start():
+    # 8 up near the end is decided, but the lead is never 10.
+    assert garbage([(600, 8, 0)]) is None
+    # The lead is 8 in decided time, then 12. Garbage time starts at 12. It can fall to 7 after that.
+    late = [(600, 8, 0), (END - 60, 12, 0), (END - 5, 12, 5)]
+    assert decided_spans(scores("1", late), END, GARBAGE)[-1][0] < END - 60
+    assert garbage(late) == END - 60
+
+
+def test_a_lead_of_5_or_less_at_the_end_or_no_score_gives_no_garbage_time():
+    assert garbage([(1440, 30, 0), (END - 1, 30, 25)]) is None
+    assert garbage_start(scores("1", [(1, 2, 0)]).iloc[:0], END, GARBAGE) is None
+
+
+def test_garbage_time_in_overtime_starts_in_overtime():
+    rows = [(1000, 30, 0), (END - 1, 100, 100), (END + 200, 112, 100)]
+    assert garbage(rows, END + 300) == END + 200
 
 
 def test_read_the_saved_log():
@@ -251,13 +254,11 @@ def test_read_the_saved_log():
     assert pg.groupby(["game_id", "team"]).started.sum().eq(5).all()
 
 
-def test_competitive_minutes_of_the_saved_log():
+def test_garbage_time_of_the_saved_log():
     if not (LOG.exists() and SCORES.exists()):
         pytest.skip("data/rotation_log.csv is not downloaded")
-    stints, score_rows = read_log(), read_scores()
-    cfg = load_config()
-    pg = player_games(stints, score_rows, cfg).merge(
-        competitive_minutes(stints, score_rows, cfg), on=["game_id", "player_id"], how="left"
-    )
-    assert pg.competitive_minutes.notna().all()
-    assert (pg.competitive_minutes >= 0).all() and (pg.competitive_minutes <= pg.minutes).all()
+    stints, score_rows, cfg = read_log(), read_scores(), load_config()
+    by_game = dict(list(score_rows.groupby("game_id")))
+    ends = stints.groupby("game_id").out_sec.max()
+    starts = [garbage_start(by_game[g], end, cfg) for g, end in ends.items()]
+    assert any(starts) and all(s is None or 0 < s < end for s, end in zip(starts, ends))
