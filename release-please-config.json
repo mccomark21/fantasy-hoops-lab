@@ -6,7 +6,8 @@
     ".": {
       "release-type": "python",
       "package-name": "fantasy-hoops-lab",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "bump-minor-pre-major": true
     }
   }
 }
