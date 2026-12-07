@@ -482,6 +482,8 @@ def run_command(
     }
     playoff_days = [Day(date(2027, 3, 8), "wk19", False, frozenset({"PHI", "BOS"}))]
     monkeypatch.setattr(command.roster_page, "playoff_days", lambda sched, cfg: playoff_days)
+    # No data files: cfg has no settings for the real files in data/, and CI has no such files.
+    monkeypatch.setattr(common, "DATA", common.OUT / "no_data")
     monkeypatch.setattr(command, "read_rest_names", lambda cfg: set(rests or ()))
     monkeypatch.setattr(command, "load_config", lambda: cfg)
     monkeypatch.setattr(command, "read_schedule", lambda: sched)
