@@ -6,6 +6,8 @@ Each page records dated facts. A claim about code cites a commit as `mccomark21/
 
 ## Projects
 
+- [Player card redesign of 2026-12-06](player-card-redesign-2026-12-06.md): the rotation lanes, the tier bars, red for hot and blue for cold, the foul file and the new `closed` rule (PRs #282 to #284, #286 and #287), with the owner decisions and the open follow-ups.
+
 - [Hold vs stream study of 2026-11-24](hold-vs-stream-study-2026-11-24.md): when a player of rank 65 to 100 is worth his spot, the break-even games, the diminishing returns of each stream spot with 5 adds, and a verdict for each owner player.
 
 - [Run of 2026-11-20](run-2026-11-20.md): the ticket pipeline run that merged #252, #254, #255 and #253 (PRs #257 to #260), the owner decisions on the luck sample and the AST/REB/3PM target, and the open follow-ups.
