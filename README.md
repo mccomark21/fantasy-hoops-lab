@@ -127,7 +127,7 @@ The trade tool suggests 1-for-1 trades with the other teams. In each suggestion,
 
 ### Players
 
-The Players page at [`/players/`](https://mccomark21.github.io/fantasy-hoops-lab/players/) is a report card for one player of the league. It has 4 quadrants: Role, Categories, Value and Comps. A search box picks the player. A player name on the Roster, Free agents and Trades pages opens the same card over the page.
+The Players page at [`/players/`](https://mccomark21.github.io/fantasy-hoops-lab/players/) is a report card for one player of the league. It has 4 quadrants: Role, Categories, Value and Luck. A search box picks the player. A player name on the Roster, Free agents and Trades pages opens the same card over the page.
 
 ### Playoffs
 
@@ -139,7 +139,7 @@ The League page at [`/league/`](https://mccomark21.github.io/fantasy-hoops-lab/l
 
 ### Luck
 
-The Luck page shows which players are lucky or unlucky in STL, BLK, AST, REB and 3PM. It compares the makes of each player with the makes that his chances expect, from NBA.com tracking stats. A filter shows my team, the other teams or the free agents.
+The Luck page shows which players are lucky or unlucky in PTS, STL, BLK, AST, REB and 3PM. It compares the makes of each player with the makes that his chances expect, from NBA.com stats. A filter shows my team, the other teams or the free agents.
 
 ### Local only
 

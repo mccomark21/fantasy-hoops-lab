@@ -11,11 +11,14 @@ from fantasyhoops.players import categories, data, page, value
 from fantasyhoops.players.data import Played, Projected
 from fantasyhoops.trade.rostered import RosteredPlayer, RosteredRead
 
-CFG = {"league": {"teams": 14, "projections": "data/Projections_*.csv"}}
-# The cats of Ace Bailey on the data of 2026-10-29 (players/categories.py), with the REB gap.
+CFG = {"league": {"teams": 14, "projections": "data/Projections_*.csv"}, "weights": {"pts": 1.0, "reb": 1.0}}
+# The cats of Ace Bailey on the data of 2026-10-29 (players/categories.py), with the REB gap. He has no box
+# scores, so the fields of players/spread.py are empty.
 CATS = {
     "n": 5,
     "pool": 140,
+    "games": 0,
+    "swing_note": {"most": None, "least": None},
     "rows": [
         {
             "cat": "PTS",
@@ -27,6 +30,14 @@ CATS = {
             "raw": 14.2,
             "shrunk": 14.81,
             "nw": 0.56,
+            "top": 45,
+            "box": None,
+            "dots": [],
+            "avg": None,
+            "sd": None,
+            "low": None,
+            "high": None,
+            "swing": None,
         },
         {
             "cat": "REB",
@@ -38,6 +49,14 @@ CATS = {
             "raw": 8.0,
             "shrunk": 6.23,
             "nw": 0.56,
+            "top": 20,
+            "box": None,
+            "dots": [],
+            "avg": None,
+            "sd": None,
+            "low": None,
+            "high": None,
+            "swing": None,
         },
     ],
     "gap": {"cat": "REB", "now": 63, "proj": 25},
@@ -82,6 +101,7 @@ def test_write_site_writes_the_page_the_player_file_and_the_font(monkeypatch):
         "val_basis": None,
         "season_replacement": None,
         "value": None,
+        "luck": None,
     }
     assert [p["slug"] for p in content["players"]] == ["ace-bailey", "fa-five", "karl-anthony-towns"]
     ace = content["players"][0]
@@ -112,7 +132,7 @@ def test_the_player_file_has_the_team_the_positions_rests_b2b_and_the_proj_val(m
     monkeypatch.setattr(data, "read_resters", lambda cfg: {"karl anthony towns"})
     ace = data.Valued(Player("Ace Bailey", "UTAH", ("SF", "PF")), 0.52)
     monkeypatch.setattr(data, "market_values", lambda *args: {"ace bailey": ace})
-    monkeypatch.setattr(page, "add_quadrants", lambda *args: None)
+    monkeypatch.setattr(page, "add_quadrants", lambda *args: (None, None))
     monkeypatch.setattr(categories, "read_categories", lambda cfg: {})
     read = RosteredRead(OWNERS, [], {}, [], True)
     _, files = page.write_site(read, 1, CFG, date(2026, 10, 30), replacement=1.5, scale=None)
@@ -278,37 +298,43 @@ def quadrant_data(root, names, games):
     projections.to_csv(root / "data" / "Projections_2026-10-12.csv", index=False)
 
 
-def test_the_quadrants_add_the_value_block_the_comps_and_the_consistency_signal(monkeypatch, tmp_path):
+def test_the_quadrants_add_the_value_block_and_the_consistency_signal(monkeypatch, tmp_path):
     names = ["Ace Bailey", "Bo Two", "Cy Three", "Di Four", "Ed Five", "Fa Six", "Gu Seven"]
     root = tmp_path / "repo"
     quadrant_data(root, names, 5)
     monkeypatch.setattr(common, "ROOT", root)
     monkeypatch.setattr(common, "DATA", root / "data")
     found = [{"slug": profile.slug(n), "name": n, "val": 1.0 + i, "signals": []} for i, n in enumerate(names)]
-    meta = page.add_quadrants(found, QUAD_CFG, date(2026, 10, 30), SCALE, 0.0)
+    meta, luck_meta = page.add_quadrants(found, QUAD_CFG, SCALE, 0.0)
+    assert luck_meta is None and found[0]["luck"] is None  # no data/nba_stats.csv
     assert meta["spike"] == 1.0 and meta["window"] == 3  # 7 Vals: the top-30 level is the last one
     ace = found[0]
     assert ace["value"]["n"] == 5 and ace["value"]["svg"].startswith('<svg class="lab-chart"')
-    assert len(ace["comps"]) == 5 and ace["comps"][0]["slug"] == "bo-two"
     assert ace["signals"] == [{"kind": "Consistency", "quadrant": "value", "up": True, "text": "Spikes: 5 of 5 games"}]
 
 
-def test_with_no_val_the_value_quadrant_says_so_and_the_comps_stay(monkeypatch, tmp_path):
+def test_with_no_val_the_value_quadrant_says_so(monkeypatch, tmp_path):
     root = tmp_path / "repo"
     quadrant_data(root, ["Ace Bailey", "Bo Two"], 2)
     monkeypatch.setattr(common, "ROOT", root)
     monkeypatch.setattr(common, "DATA", root / "data")
     found = [{"slug": profile.slug(n), "name": n, "val": None, "signals": []} for n in ("Ace Bailey", "Bo Two")]
-    assert page.add_quadrants(found, QUAD_CFG, date(2026, 10, 30), SCALE, None) is None
-    assert found[0]["value"] == {"n": 0, "empty": value.NO_VAL}
-    assert [c["slug"] for c in found[0]["comps"]] == ["bo-two"]
-    # No scale (a run with no projections file): no value chart and no comps.
-    assert page.add_quadrants(found, QUAD_CFG, date(2026, 10, 30), None, None) is None
-    assert found[0]["value"] == {"n": 0, "empty": value.NO_VAL} and found[0]["comps"] is None
+    for scale in (SCALE, None):  # None: a run with no projections file
+        assert page.add_quadrants(found, QUAD_CFG, scale, None) == (None, None)
+        assert found[0]["value"] == {"n": 0, "empty": value.NO_VAL}
+
+
+def test_a_bad_stats_file_gives_a_warning_and_no_luck(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(common, "ROOT", tmp_path)
+    monkeypatch.setattr(common, "DATA", tmp_path)
+    (tmp_path / "nba_stats.csv").write_text("nba_id\n1\n", encoding="utf-8")
+    found = [{"slug": "ace-bailey", "name": "Ace Bailey", "val": None, "signals": []}]
+    assert page.add_quadrants(found, QUAD_CFG, None, None) == (None, None)
+    assert found[0]["luck"] is None and "Warning: the player cards have no luck" in capsys.readouterr().out
 
 
 def quadrant_records():
-    """The records() players and 2 more, each with a Value block and comps. Ace Bailey has 4 games, the others 5."""
+    """The records() players and 2 more, each with a Value block. Ace Bailey has 4 games, the others 5."""
     from tests.players.test_value import ACE, ACE_SD, games
     from tests.players.test_value import CFG as VALUE_CFG
 
@@ -320,12 +346,10 @@ def quadrant_records():
     for i, r in enumerate(out):
         n = 4 if i == 0 else 5
         r["value"] = value.value_block(games(n), ACE[:n], ACE_SD, 4.0, VALUE_CFG)
-        others = [o for o in out if o is not r]
-        r["comps"] = [{"slug": o["slug"], "dist": 0.5 + j, "cat": "REB", "diff": -1.19} for j, o in enumerate(others)]
     return out
 
 
-def test_the_value_and_comps_quadrants_draw_the_sample_look_with_tooltips(modal_site):
+def test_the_value_quadrant_draws_the_sample_look_with_tooltips(modal_site):
     pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 4}), records=quadrant_records())
     pg.locator("#pc-name").wait_for()
     value_q = pg.locator("#pc-q-value")
@@ -357,19 +381,9 @@ def test_the_value_and_comps_quadrants_draw_the_sample_look_with_tooltips(modal_
     tip.wait_for(state="visible")
     pg.keyboard.press("Escape")
     tip.wait_for(state="hidden")
-    # Comps: the rows in file order (nearest first) with Val, owner or FA and the biggest difference.
-    rows = pg.locator("#pc-q-comps tbody tr")
-    assert rows.count() == 4 and pg.locator("#pc-q-comps h3 .lc-lab").inner_text() == "nearest 4 on the blended line"
-    assert rows.first.locator("th small").inner_text() == "C · FA"
-    assert rows.first.locator("td").all_inner_texts()[1:] == ["+2.00", "REB −1.19"]
-    rows.first.hover()
-    tip.wait_for(state="visible")
-    assert tip.locator(".lab-tt-ctx").inner_text() == "Karl-Anthony Towns · FA"
-    assert tip.locator("dd").all_inner_texts() == ["REB −1.19 z", "0.50", "+3.00"]
-    assert tip.locator("dt").all_inner_texts()[2] == "Bailey's Val"
 
 
-def test_the_value_and_comps_quadrants_fit_in_the_modal_and_the_page_at_1440_by_900(modal_site):
+def test_the_value_quadrant_fits_in_the_modal_and_the_page_at_1440_by_900(modal_site):
     pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 4}), records=quadrant_records())
     pg.locator("#pc-name").wait_for()
     assert pg.evaluate("document.documentElement.scrollHeight") <= 900
@@ -390,11 +404,11 @@ def test_the_value_and_comps_quadrants_fit_in_the_modal_and_the_page_at_1440_by_
 def test_a_player_with_no_block_gets_the_empty_boxes(modal_site):
     found = records()
     found[0]["value"] = {"n": 0, "empty": value.NO_GAMES}
-    found[0]["comps"] = None
+    found[0]["luck"] = None
     pg = modal_site.open("players", page.render(CFG, {"rostered": 1, "free_agents": 2}), records=found)
     pg.locator("#pc-name").wait_for()
     assert pg.locator("#pc-q-value .lab-c-empty").inner_text() == value.NO_GAMES
-    assert pg.locator("#pc-q-comps .lab-c-empty").inner_text() == "No projection and no recent games: no comps."
+    assert pg.locator("#pc-q-luck .lab-c-empty").inner_text() == "No NBA.com stats for this player: no luck."
 
 
 def test_the_player_file_keeps_the_season_replacement_for_the_trade_run(monkeypatch, tmp_path):

@@ -6,7 +6,7 @@ docs/design/players-sample.html.
 1. CHART_STYLE: the CSS of the chart marks and the chart text. publish.shell() puts it in place of __CHART_CSS__
    in a page template. The sizes come from core/tokens.py as CSS custom properties (--lab-c-*).
 2. The SVG helpers (hero_line() to label()) give the SVG text of each mark of the DESIGN.md "Marks" table.
-3. The label placement (end_labels(), point_label(), band_label(), now_proj()) follows "Label placement".
+3. The label placement (end_labels(), point_label(), band_label()) follows "Label placement".
 4. style_problems() finds an inline stroke width, a raw color or a chart outside the shared classes in a page.
 5. label_overlaps() finds the chart labels of a page that overlap.
 
@@ -30,10 +30,6 @@ PLOT_INSET = 2  # a placed label stays this far inside the plot
 SIDE_DX = 7  # a dud, spike or range exit label: the distance to the right or the left of the mark
 SIDE_DY = 8  # a dud, spike or range exit label: the distance above or below the mark
 BAND_INSET = 4  # the band label: the distance from the edges of the band
-NOW_PROJ_APART = 34  # above this distance, "now" and "proj" both sit above the track
-NOW_PROJ_DY = 10  # "now" and "proj" sit this far above the track
-PROJ_BELOW_DY = 18  # the baseline of "proj" below the track, when the two dots are close
-NOW_PROJ_DX = 2  # the shift of "now" and "proj" away from the other dot, when the two dots are close
 
 
 def _n(value):
@@ -67,8 +63,28 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-spike { fill: var(--lab-ink); }
 .lab-c-band { fill: var(--zebra); }
 .lab-c-ref, .lab-c-track { stroke: var(--lab-rule); stroke-width: var(--lab-c-sw-rule); }
-.lab-c-conn { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); opacity: var(--lab-c-op-conn); }
-.lab-c-proj { fill: var(--lab-stock); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-glass { fill: var(--zebra); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second);
+  stroke-linejoin: round; stroke-linecap: round; }
+.lab-c-base { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-base); stroke-linecap: round; }
+.lab-c-fill { fill: var(--mark); }
+.lab-c-late { fill: var(--mark); opacity: var(--lab-c-op-late); }
+.lab-c-on { fill: var(--lab-stock); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
+.lab-c-rim { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-box { fill: var(--qcol); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-whisker { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-median { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-even { fill: var(--lab-rule); }
+.lab-c-bad, .lab-c-bad-text { fill: var(--lab-red); }
+.lab-c-good, .lab-c-good-text { fill: var(--lab-green); }
+.lab-c-near { fill: var(--lab-mute); }
+.lab-c-bad-line { stroke: var(--lab-red); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-good-line { stroke: var(--lab-green); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-near-line { stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-bad-text, .lab-c-good-text { font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
+.lab-c-one { opacity: var(--lab-c-op-one); }
+.lab-c-two { opacity: var(--lab-c-op-two); }
+.lab-c-far { opacity: var(--lab-c-op-far); }
+.lab-c-ring { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
 .lab-c-cross { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-hit { fill: transparent; }
 .lab-c-hit:focus-visible { outline: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
@@ -160,16 +176,6 @@ def ref_line(x1, y1, x2, y2):
 def track(x1, x2, y):
     """The 0 to 100 track of one category row."""
     return _tag("line", "lab-c-track", x1=x1, y1=y, x2=x2, y2=y)
-
-
-def connector(x1, x2, y):
-    """The connector of a category row, from the projection dot to the "now" dot."""
-    return _tag("line", "lab-c-conn", x1=x1, y1=y, x2=x2, y2=y)
-
-
-def proj_dot(x, y):
-    """The hollow projection dot of a category row."""
-    return _tag("circle", "lab-c-proj", cx=x, cy=y, r=tokens.CHART_MARKERS["proj"])
 
 
 def crosshair(x, top, bottom):
@@ -282,18 +288,6 @@ def band_label(text, band_box, boxes):
             boxes.append(box)
             return x, y + TXT_H - 2
     return None
-
-
-def now_proj(x_now, x_proj, cy):
-    """The places of the "now" and "proj" labels of the first category row, at track height cy.
-
-    Return two (x, baseline y, anchor) for label(): the "now" label, then the "proj" label.
-    """
-    if abs(x_now - x_proj) > NOW_PROJ_APART:
-        return (x_now, cy - NOW_PROJ_DY, "middle"), (x_proj, cy - NOW_PROJ_DY, "middle")
-    if x_now <= x_proj:
-        return (x_now + NOW_PROJ_DX, cy - NOW_PROJ_DY, "end"), (x_proj - NOW_PROJ_DX, cy + PROJ_BELOW_DY, "start")
-    return (x_now - NOW_PROJ_DX, cy - NOW_PROJ_DY, "start"), (x_proj + NOW_PROJ_DX, cy + PROJ_BELOW_DY, "end")
 
 
 MARK_TAGS = {"path", "circle", "line", "rect", "polygon", "polyline", "ellipse", "text"}

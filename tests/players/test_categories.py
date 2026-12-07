@@ -160,7 +160,7 @@ def test_the_real_data_gives_6_rows_for_each_projected_player():
 def luck_rows(name, gp, **cats):
     """A luck table with one player. cats: {category: (expected per game, ready)}. Other categories are not ready."""
     row = {"nba_id": 1, "name": name, "name_key": categories.name_key(name), "team": "UTA", "gp": gp}
-    for cat in ("stl", "blk", "ast", "reb", "threes"):
+    for cat in ("pts", "stl", "blk", "ast", "reb", "threes"):
         exp, ready = cats.get(cat, (0.5, False))
         row[f"{cat}_expected_pg"], row[f"{cat}_ready"] = exp, ready
     return pd.DataFrame([row])
@@ -176,7 +176,7 @@ def test_a_ready_category_shrinks_toward_the_expected_value_and_a_not_ready_one_
     season = categories.season_lines(pd.DataFrame(box(player, 6, pts=30, reb=9, ast=3)), NO_OVERRIDES, CATS)
     table = luck_rows(player, 6, reb=(7.5, True), ast=(2.5, False))
     expected = categories.expected_lines(table, NO_OVERRIDES, CATS)
-    assert list(expected.columns) == ["reb", "ast", "threes", "blk", "stl"]  # PTS has no chance stat
+    assert list(expected.columns) == ["pts", "reb", "ast", "threes", "blk", "stl"]
     assert expected.loc[key(70), "reb"] == 7.5 and pd.isna(expected.loc[key(70), "ast"])
     rows = {r["cat"]: r for r in categories.category_records(proj, pool, season, CFG, expected)[key(70)]["rows"]}
     # Ready: (n x season + k x expected) / (n + k), with n = 6 and k = 4 for REB.

@@ -101,7 +101,7 @@ def test_the_table_is_sorted_by_luck_and_has_4_columns_for_each_category():
     assert text.index("Al Mine") < text.index("Cy Free") < text.index("Bo Other")
     assert '<th class="s1" scope="col" data-key="lk" aria-sort="ascending"><button type="button">Luck</button>' in text
     assert text.count('<button type="button">z</button>') == len(luck.CATEGORIES)
-    for label in ("STL", "BLK", "AST", "REB", "3PM"):
+    for label in ("PTS", "STL", "BLK", "AST", "REB", "3PM"):
         assert f'scope="colgroup">{label}</th>' in text
     row = re.search(r'<tr data-own="mine">.*?</tr>', text).group(0)
     assert '<a href="../players/#al-mine">Al Mine</a>' in row and "My team · 10 GP" in row

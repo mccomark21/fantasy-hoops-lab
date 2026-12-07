@@ -139,7 +139,7 @@ def test_the_modal_shows_the_header_and_no_signals_text_and_at_most_3_signal_chi
         "Role",
         "Categories",
         "Value",
-        "Comps",
+        "Luck",
     ]
     pg.goto(modal_site.url + "roster/#player=no-such-player")
     pg.locator("#lab-pm-card .lc-msg").wait_for()
@@ -189,9 +189,4 @@ def test_a_tap_on_another_chart_target_hides_the_crosshair_of_the_last_one(modal
     assert float(cross.get_attribute("x1")) > 0
     pg.locator("#pc-q-cats .lab-c-hit").first.dispatch_event("pointerdown", tap)
     assert pg.locator("#lab-tt-page .lab-tt-ctx").inner_text().startswith("PTS")
-    assert cross.get_attribute("visibility") == "hidden"
-    # A tap on a comps row hides it too, and a tap on a game column shows it again.
-    pg.locator("#pc-q-value .lab-c-hit").nth(1).dispatch_event("pointerdown", tap)
-    assert cross.get_attribute("visibility") == "visible"
-    pg.locator("#pc-q-comps tbody tr").first.dispatch_event("pointerdown", tap)
     assert cross.get_attribute("visibility") == "hidden"

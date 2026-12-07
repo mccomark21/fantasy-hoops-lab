@@ -8,24 +8,26 @@ from fantasyhoops.players import page
 CFG = {"league": {"teams": 14}}
 META = {"rostered": 1, "free_agents": 1}
 G = card_cats.GEOMETRY
-CY = G["T"] + G["ROW"] / 2  # the track of the first row
 
 
-def row(cat, w, k, proj, now, line=2.0, raw=2.5, shrunk=2.2, nw=0.5):
-    return {"cat": cat, "w": w, "k": k, "proj": proj, "now": now, "line": line, "raw": raw, "shrunk": shrunk, "nw": nw}
+def row(cat, w, k, proj, now, line, top, box, avg, sd, dots=()):
+    """A row of players/categories.py with the fields of players/spread.py."""
+    out = {"cat": cat, "w": w, "k": k, "proj": proj, "now": now, "line": line, "top": top, "box": box}
+    return out | {"avg": avg, "sd": sd, "dots": list(dots), "low": box[0], "high": max([box[4], *dots]), "swing": None}
 
 
-# The cats of Ace Bailey on the data of 2026-10-29 (players/categories.py).
 ACE = {
     "n": 5,
     "pool": 140,
+    "games": 5,
+    "swing_note": {"most": None, "least": None},
     "rows": [
-        row("PTS", 1.0, 4, 33.2, 35.4, 15.56, 14.2, 14.81, 0.56),
-        row("REB", 1.0, 4, 25.4, 63.2, 4.01, 8.0, 6.23, 0.56),
-        row("AST", 1.0, 4, 11.1, 19.6, 2.1, 2.4, 2.26, 0.56),
-        row("3PM", 0.7, 10, 57.5, 58.9, 2.03, 1.6, 1.88, 0.33),
-        row("BLK", 0.65, 10, 67.5, 81.8, 0.81, 1.6, 1.07, 0.33),
-        row("STL", 0.5, 15, 22.5, 4.6, 0.84, 0.0, 0.63, 0.25),
+        row("PTS", 1.0, 4, 33.2, 35.4, 15.56, 45, [8, 11, 14, 17, 21], 14.2, 4.9),
+        row("REB", 1.0, 4, 25.4, 63.2, 4.01, 20, [5, 6, 7, 9, 9], 8.0, 3.1, dots=[14]),
+        row("AST", 1.0, 4, 11.1, 19.6, 2.1, 16, [1, 2, 2, 3, 4], 2.4, 1.1),
+        row("3PM", 0.7, 10, 57.5, 58.9, 2.03, 8, [0, 1, 2, 2, 3], 1.6, 1.1),
+        row("BLK", 0.65, 10, 67.5, 81.8, 0.81, 6, [0, 1, 1, 2, 3], 1.6, 1.1),
+        row("STL", 0.5, 15, 22.5, 4.6, 0.84, 6, [0, 0, 0, 0, 0], 0.0, 0.0),
     ],
     "gap": {"cat": "REB", "now": 63, "proj": 25},
 }
@@ -54,8 +56,8 @@ def open_card(site, records, hash=""):
     return pg
 
 
-def x(v):
-    return G["L"] + (G["W"] - G["L"] - G["R"]) * v / 100
+def x(v, top):
+    return G["L"] + (G["W"] - G["L"] - G["R"]) * v / top
 
 
 def texts(pg, root="#pc-q-cats"):
@@ -89,49 +91,48 @@ def test_the_modal_of_each_page_has_the_categories_fill():
         < text.index("LabCard.fill.cats = ")
         < text.index('getElementById("lab-pmodal")')
     )
-    assert f'"apart": {chart.NOW_PROJ_APART}' in card_cats.script()
 
 
-def test_the_chart_has_6_dot_on_track_rows_and_passes_the_style_and_overlap_checks(modal_site):
+def test_the_chart_has_6_box_plots_and_passes_the_style_and_overlap_checks(modal_site):
     pg = open_card(modal_site, [record("Ace Bailey", ACE)])
     q = "#pc-q-cats"
     pg.locator(f"{q} svg").wait_for()
-    assert "percentile of the 140-player pool" in pg.locator(f"{q} h3").inner_text()
-    for cls in ("lab-c-track", "lab-c-conn", "lab-c-proj", "lab-c-hero-dot", "lab-c-hit"):
+    assert "spread of 5 games" in pg.locator(f"{q} h3").inner_text()
+    for cls in ("lab-c-track", "lab-c-box", "lab-c-median", "lab-c-hero-dot", "lab-c-hit"):
         assert pg.locator(f"{q} svg .{cls}").count() == 6, cls
-    assert pg.locator(f"{q} svg .lab-c-ref").count() == 1  # the 50th pct line, no gridlines
-    found = texts(pg)
-    labels = [t[0] for t in found]
-    assert labels[:4] == ["0", "50th pct", "100", "per game"]
-    # Each row: the category, its punt weight from the config weights, the per-game value and the projection.
+    labels = [t[0] for t in texts(pg)]
+    assert labels[:3] == ["avg", "± SD", "pct"]
     assert ["×1.00", "×1.00", "×1.00", "×0.70", "×0.65", "×0.50"] == [t for t in labels if t.startswith("×")]
-    assert {"PTS", "REB", "AST", "3PM", "BLK", "STL", "14.2", "proj 15.6", "0.0", "proj 0.8"} <= set(labels)
-    assert labels.count("now") == 1 and labels.count("proj") == 1  # only the first row labels its dots
-    # The REB row: the hollow projection dot at 25.4 and the "now" dot at 63.2.
-    dots = pg.eval_on_selector_all(
-        f"{q} svg circle", "ns => ns.map(n => [n.getAttribute('class'), +n.getAttribute('cx'), +n.getAttribute('r')])"
-    )
-    assert dots[2] == ["lab-c-proj", pytest.approx(x(25.4), abs=0.01), 4]
-    assert dots[3] == ["lab-c-hero-dot", pytest.approx(x(63.2), abs=0.01), 5]
+    assert {"PTS", "REB", "AST", "3PM", "BLK", "STL", "14.2", "4.9", "35th", "45"} <= set(labels)
+    # The REB row: the box from 6 to 9, the outlier game at 14 and the average at 8.
+    box = pg.locator(f"{q} svg .lab-c-box").nth(1)
+    assert float(box.get_attribute("x")) == pytest.approx(x(6, 20), abs=0.01)
+    assert float(box.get_attribute("width")) == pytest.approx(x(9, 20) - x(6, 20), abs=0.02)
+    assert pg.locator(f"{q} svg .lab-c-game").count() == 1
+    assert float(pg.locator(f"{q} svg .lab-c-game").get_attribute("cx")) == pytest.approx(x(14, 20), abs=0.01)
+    dot = pg.locator(f"{q} svg .lab-c-hero-dot").nth(1)
+    assert float(dot.get_attribute("cx")) == pytest.approx(x(8, 20), abs=0.01)
     assert pg.locator(f"{q} .lab-c-state").inner_text() == (
-        "5 games: the season line has 56% of the weight for PTS, 25% for STL."
+        "Box: the middle half of his games. Line: the median. Blue dot: the average."
     )
     content = pg.content()
     assert chart.style_problems(content) == [] and chart.label_overlaps(content) == []
     assert not re.search(r"legend", pg.locator(q).inner_html())
 
 
-@pytest.mark.parametrize("now, proj", [(35.4, 33.2), (70, 20), (20, 70), (50, 55), (55, 50), (0, 2), (100, 98)])
-def test_the_now_and_proj_labels_follow_the_label_rule(modal_site, now, proj):
-    cats = {**ACE, "rows": [row("PTS", 1.0, 4, proj, now), *ACE["rows"][1:]]}
-    pg = open_card(modal_site, [record("Ace Bailey", cats)])
-    pg.locator("#pc-q-cats svg").wait_for()
-    found = {t[0]: t for t in texts(pg) if t[0] in ("now", "proj")}
-    want_now, want_proj = chart.now_proj(x(now), x(proj), CY)
-    assert found["now"][1:4] == [pytest.approx(want_now[0], abs=0.01), want_now[1], want_now[2]]
-    assert found["proj"][1:4] == [pytest.approx(want_proj[0], abs=0.01), want_proj[1], want_proj[2]]
-    assert found["now"][4] == "lab-c-label" and found["proj"][4] == "lab-c-tick"
-    assert chart.label_overlaps(pg.content()) == []
+def test_the_state_line_names_the_category_that_swings_most_and_the_steadiest(modal_site):
+    note = {"most": ["PTS", 1.52], "least": ["AST", 0.6]}
+    pg = open_card(modal_site, [record("Ace Bailey", {**ACE, "swing_note": note})])
+    state = pg.locator("#pc-q-cats .lab-c-state").inner_text()
+    assert state.endswith("SD vs usual for his average: PTS swings more (1.5×), AST is steadier (0.6×).")
+
+
+def test_under_5_games_each_game_is_a_dot_with_no_box(modal_site):
+    rows = [{**r, "box": None, "sd": None, "dots": [1, 3]} for r in ACE["rows"]]
+    pg = open_card(modal_site, [record("Ace Bailey", {**ACE, "games": 2, "rows": rows})])
+    state = pg.locator("#pc-q-cats .lab-c-state").inner_text()
+    assert state == "Too few games for a box: 2 of 5. Each small dot is a game."
+    assert pg.locator("#pc-q-cats .lab-c-box").count() == 0 and pg.locator("#pc-q-cats .lab-c-game").count() == 12
 
 
 def test_a_player_with_no_projection_shows_the_no_data_box(modal_site):
@@ -139,14 +140,15 @@ def test_a_player_with_no_projection_shows_the_no_data_box(modal_site):
     box = pg.locator("#pc-q-cats .lc-body .lab-c-empty")
     assert box.inner_text() == card_cats.NO_DATA == "No projection: no category ranks."
     assert pg.locator("#pc-q-cats svg").count() == 0
-    assert "percentile of" not in pg.locator("#pc-q-cats h3").inner_text()
+    assert "spread of" not in pg.locator("#pc-q-cats h3").inner_text()
 
 
-def test_a_player_with_no_game_shows_his_projection_as_now(modal_site):
-    rows = [{**r, "now": r["proj"], "raw": None, "nw": 0} for r in ACE["rows"]]
-    pg = open_card(modal_site, [record("Ace Bailey", {**ACE, "n": 0, "rows": rows, "gap": None})])
-    assert pg.locator("#pc-q-cats .lab-c-state").inner_text() == "No games yet: now is the projection."
-    assert "–" in [t[0] for t in texts(pg)]
+def test_a_player_with_no_game_has_no_marks(modal_site):
+    none = {"box": None, "avg": None, "sd": None, "dots": [], "low": None, "high": None}
+    rows = [{**r, "now": r["proj"], **none} for r in ACE["rows"]]
+    pg = open_card(modal_site, [record("Ace Bailey", {**ACE, "n": 0, "games": 0, "rows": rows, "gap": None})])
+    assert pg.locator("#pc-q-cats .lab-c-state").inner_text() == "No games yet: pct ranks the projection."
+    assert pg.locator("#pc-q-cats svg circle").count() == 0 and "–" in [t[0] for t in texts(pg)]
     assert chart.label_overlaps(pg.content()) == []
 
 
@@ -157,24 +159,16 @@ def test_a_row_shows_the_tooltip_card_on_hover_and_on_focus(modal_site):
     tip = pg.locator("#lab-tt-page")
     tip.wait_for(state="visible")
     assert tip.locator(".lab-tt-ctx").inner_text() == "REB · punt weight 1.00"
-    assert (
-        tip.locator(".lab-tt-num").inner_text() == "63rd"
-        and tip.locator(".lab-tt-lab").inner_text() == "percentile now"
-    )
-    rows = tip.locator(".lab-tt-rows").inner_text().split("\n")
-    assert [r.strip() for r in rows if r.strip()] == [
-        "Projection",
-        "25th",
-        "Per game now",
-        "8.0 (shrunk 6.2)",
-        "Season weight",
-        "56% after 5 games",
-    ]
+    assert tip.locator(".lab-tt-num").inner_text() == "8.0"
+    assert tip.locator(".lab-tt-lab").inner_text() == "± 3.1 a game"
+    assert tip.locator("dt").all_inner_texts() == ["Middle half", "Low to high", "Projection"]
+    assert tip.locator("dd").all_inner_texts() == ["6.0 to 9.0", "5 to 14", "4.0 (25th pct)"]
     # The card sits beside the marks of the row, not over them.
     card, mark = tip.bounding_box(), pg.locator("#pc-q-cats .lab-c-hero-dot").nth(1).bounding_box()
     assert card["x"] >= mark["x"] + mark["width"] or card["x"] + card["width"] <= mark["x"]
     assert hit.get_attribute("aria-describedby") == "lab-tt-page"
-    assert hit.get_attribute("aria-label").startswith("REB · punt weight 1.00. percentile now 63rd. Projection 25th.")
+    aria = hit.get_attribute("aria-label")
+    assert aria.startswith("REB · punt weight 1.00. 8.0 ± 3.1 a game. Percentile 63rd. Middle half 6.0 to 9.0.")
     pg.mouse.move(5, 5)
     tip.wait_for(state="hidden")
     pg.locator("#pc-q-cats .lab-c-hit").first.focus()
@@ -182,21 +176,6 @@ def test_a_row_shows_the_tooltip_card_on_hover_and_on_focus(modal_site):
     assert tip.locator(".lab-tt-ctx").inner_text() == "PTS · punt weight 1.00"
     pg.keyboard.press("Escape")
     tip.wait_for(state="hidden")
-
-
-def test_the_tooltip_card_names_the_target_of_the_shrunk_line(modal_site):
-    rows = [dict(r) for r in ACE["rows"]]
-    rows[1].update(target=7.46, toward="expected")  # REB: ready in the luck model (#253)
-    rows[5].update(target=0.84, toward="proj")  # STL: not ready
-    pg = open_card(modal_site, [record("Ace Bailey", {**ACE, "rows": rows})])
-    tip = pg.locator("#lab-tt-page")
-    for nth, text in ((1, "expected 7.5, season 56%"), (5, "projection 0.8, season 25%")):
-        pg.locator("#pc-q-cats .lab-c-hit").nth(nth).hover()
-        tip.wait_for(state="visible")
-        lines = [r.strip() for r in tip.locator(".lab-tt-rows").inner_text().split("\n") if r.strip()]
-        assert lines[-2:] == ["Shrunk toward", text]
-        pg.mouse.move(5, 5)
-        tip.wait_for(state="hidden")
 
 
 def test_in_the_modal_the_first_escape_hides_the_card_and_the_next_closes_the_modal(modal_site):

@@ -148,6 +148,21 @@ def decided_spans(game_scores, game_end, cfg):
     return spans
 
 
+def game_competitive_minutes(stints, scores, cfg):
+    """One row for each game: game_id, game_competitive.
+
+    The length of the game in minutes, minus the decided spans. A player can play all of them at most. A regulation
+    game that is never decided gives 48.
+    """
+    by_game = {game_id: game for game_id, game in scores.groupby("game_id")}
+    empty = scores.iloc[0:0]
+    rows = []
+    for game_id, end in stints.groupby("game_id").out_sec.max().items():
+        decided = sum(b - a for a, b in decided_spans(by_game.get(game_id, empty), end, cfg))
+        rows.append({"game_id": game_id, "game_competitive": round((end - decided) / 60, 1)})
+    return pd.DataFrame(rows, columns=["game_id", "game_competitive"])
+
+
 def competitive_minutes(stints, scores, cfg):
     """One row for each player in each game that he played: game_id, player_id, competitive_minutes.
 

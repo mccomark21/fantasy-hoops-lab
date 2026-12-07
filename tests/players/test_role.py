@@ -6,7 +6,7 @@ import pytest
 
 from fantasyhoops.core import common, profile
 from fantasyhoops.core.common import load_config
-from fantasyhoops.core.rotation import competitive_minutes, player_games
+from fantasyhoops.core.rotation import competitive_minutes, game_competitive_minutes, player_games
 from fantasyhoops.players import data, role
 
 ROLE = {"window": 3, "band_min": 3, "flag_min": 5, "prior_games": 4, "band_sd": 2}
@@ -37,6 +37,7 @@ def rows(minutes, close=None, usg=None):
             "minutes": minutes,
             "close_game": close or [False] * n,
             "competitive_minutes": [m - 1 for m in minutes],
+            "game_competitive": [40.0] * n,
             "usg": usg or [20.0] * n,
         }
     )
@@ -115,6 +116,17 @@ def test_from_5_games_the_state_line_gives_the_range():
         "Range = mean ± 7.3, mostly the league prior at 5 games.",
     ]
     assert role.role_record(rows(ACE * 2), SPREAD, CFG)["state"][1].endswith("at 10 games.")
+
+
+# The share of the competitive minutes
+
+
+def test_the_share_is_his_competitive_minutes_over_those_of_his_games():
+    found = role.role_record(rows([11.0, 21.0, 31.0, 41.0]), SPREAD, CFG)  # 10 to 40 of 40 competitive minutes
+    assert found["share"] == 62.5 and found["share_last"] == 75.0
+    assert role.role_record(rows([11.0, 21.0]), SPREAD, CFG)["share_last"] is None  # fewer games than the window
+    no_length = rows([11.0]).assign(game_competitive=float("nan"))
+    assert role.role_record(no_length, SPREAD, CFG)["share"] is None
 
 
 # The signal
@@ -200,6 +212,9 @@ def test_the_usage_and_close_game_labels_agree_with_the_box_scores_and_the_compe
     found = role.role_record(p1, 5.0, CFG)
     assert [g["comp"] for g in found["games"]] == [comp["1", "p1"], comp["2", "p1"]]
     assert found["games"][0]["comp"] < found["games"][0]["min"]  # game 1 was decided
+    whole = game_competitive_minutes(stints, scores, CFG).set_index("game_id").game_competitive
+    assert [g["gcomp"] for g in found["games"]] == [whole["1"], whole["2"]]
+    assert found["games"][0]["comp"] == found["games"][0]["gcomp"]  # he played all of game 1
     assert [g["usg"] for g in found["games"]] == [24.4, 18.1]
     assert found["usg"] == pytest.approx((24.4 + 18.1) / 2, abs=0.06)
     assert found["usg_last"] is None  # 2 games: too few for a 3-game usage

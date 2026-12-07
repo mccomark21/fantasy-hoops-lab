@@ -150,7 +150,8 @@ def note(cfg):
     return (
         "Luck z = (makes − expected makes) / the spread of chance. Expected = chances × his baseline rate: his "
         "2025-26 rate, shrunk toward the league rate and scaled to the league rate of this season. A negative z is "
-        "unlucky. Luck = the sum of the ready z / the square root of their count. "
+        "unlucky. Luck = the sum of the ready z / the square root of their count, corrected for the 3-pointers "
+        "that PTS and 3PM share. "
         f"A category is ready with {s['min_games']} games and these chances: {chances}. "
         "A dash: not ready. Bold: 2 or more from 0."
     )
@@ -160,7 +161,8 @@ def render(rows, cfg, made, stats_made):
     """The HTML of the Luck page. rows: page_rows(). made: the date of the player file. stats_made: stats_date()."""
     foot = (
         "Data: the NBA.com stats of "
-        f"{stats_made or 'an unknown date'} and the owners of the planning run of {made}. Chances: STL deflections, "
+        f"{stats_made or 'an unknown date'} and the owners of the planning run of {made}. "
+        "Chances: PTS shots (FGA + FTA), STL deflections, "
         "BLK contested 2-point shots, AST potential assists, REB rebound chances, 3PM 3-point attempts. "
         "Ch/g, Act/g, Exp/g: chances, makes and expected makes a game."
     )
@@ -225,7 +227,7 @@ STYLE = """/* The Luck page (#254): the head of the Roster page, the filter chip
 .lk button.chip[aria-pressed="true"] small { color: var(--lab-stock); }
 .lk button.chip:focus-visible, .lkt thead button:focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
 .lk .scroll.lks { display: block; overflow-x: auto; margin-top: 12px; }
-table.lkt { min-width: 1240px; }
+table.lkt { min-width: 1420px; }
 .lkt thead th { white-space: nowrap; }
 .lkt thead tr.grp th { border-bottom: 0; padding-bottom: 2px; font-size: 12px; color: var(--lab-ink); }
 .lkt thead tr.grp th.grp { text-align: center; }
