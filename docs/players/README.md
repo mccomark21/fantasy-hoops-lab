@@ -8,7 +8,7 @@ The card has a header and 4 quadrants. It is not a scrolling page: at 1440 x 900
 
 - **Header:** the NBA team band, the name, the positions, the owner (or FA), Val and up to 3 signal chips.
   - Val is the Val of the Free agents page (owner decision of 2026-10-30). Since #222 (2026-11-01) it is the Season value of the [glossary](../glossary.md) (`core/season_value.py`): the custom value of the newest Basketball Monster projection (#248), above the replacement free agent of the planning run (0 = the free agent at rank 15 by Season value). The players of the free-agent lists and of the rostered list of the run get a Val. A player in no Yahoo list of the run, or with no season line, has no Val ("–"). The count line of the page and the Methods list of the card state this basis (`meta.val_basis` of the player file). The basis names the date of the projections file and warns when the file is older than `[season_value] stale_days` (7) days. The owner downloads the file by hand.
-  - A signal comes from a rule of a quadrant, for example a band exit, a projection gap or consistency. Each chip links to its quadrant. With no signal, the header says "No signals: playing to projection". The rules are in `SIGNAL_RULES` in `players/data.py`. The Categories quadrant gives the projection-gap rule (#188). The Role quadrant gives the band-exit rule, the Minutes signal (#187). The Value quadrant gives the Consistency signal (#189).
+  - A signal comes from a rule of a quadrant, for example a band exit, a projection gap or consistency. Each chip links to its quadrant. A warning chip is neutral, not red (#279). Its ▼ and its text show the warning. With no signal, the header says "No signals: playing to projection". The rules are in `SIGNAL_RULES` in `players/data.py`. The Categories quadrant gives the projection-gap rule (#188). The Role quadrant gives the band-exit rule, the Minutes signal (#187). The Value quadrant gives the Consistency signal (#189).
 - **Quadrants:** Role (top left), Categories (top right), Value (bottom left) and Luck (bottom right). A quadrant with no chart shows a dashed box that says what is missing.
 - **Methods:** the "i" icon in the header opens the methods and data notes.
 
@@ -41,7 +41,7 @@ The Value quadrant (#189, `players/value.py`) shows the value of each ESPN game 
 - **Dud:** a game below 0. **Spike:** a game at the top-30 level or more. The top-30 level is the Val of the player at rank 30 by Val on the page. Duds are red down triangles, spikes are up triangles.
 - **Hero line:** the 3-game average. **Band:** the normal range, the mean of his games ± 2 × SD ÷ √3. The SD mixes his own spread with the league spread, which counts as 4 games. A band needs 3 games, and a range exit ("▲ out" or "▼ out") needs 5. These values are in `[players.value]` of `config.toml` (agent defaults, not yet approved by the owner).
 - The quadrant head gives the dud rate and the spike rate, for example "Duds 2 of 5 (40%)". Under 5 games, the state line adds "One game moves a rate <n> points."
-- **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is a warning. Its chip is neutral, not red (#279). The ▼ and the text show the warning.
+- **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is a warning.
 - A run with no Val has no value chart. A player with no game in the box scores has none either.
 
 ## The Luck quadrant
@@ -99,7 +99,7 @@ The Role quadrant (top left) shows how much of each game the player fills (#187,
 - The head of the quadrant shows the share of the competitive minutes in all his games, with the change of the last 3 games. A game that he did not play does not count.
 - The state line shows the mean minutes in close games and in the other games, the 3-game average of the total minutes and the normal range.
 - The normal range is the season mean ± 2 × spread / √3. The spread mixes his own spread with the league spread, which counts as 4 games. The league spread pools the minutes of each logged player with 2 or more games.
-- When the last 3-game average is outside the normal range, the header shows a Minutes signal: up above the range, an alert below it. The chart does not draw the range.
+- When the last 3-game average is outside the normal range, the header shows a Minutes signal: up above the range, a warning below it. The chart does not draw the range.
 - With fewer than 3 games, there is no range. With 3 or 4 games, there is no signal. The state line says so.
 - The chart does not show the usage rate. The player file keeps it (`usg` and `usg_last` of the `role` field).
 - `config.toml` `[players.role]` holds the window (3), the games for a band (3), the games for a flag (5), the weight of the league spread (4 games) and the band width (2). The owner approved these defaults on 2026-10-30.

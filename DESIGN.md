@@ -138,7 +138,7 @@ All small text is at least 4.5:1 in both themes. The back-to-back mark is `lab-r
 
 **The Hot and Cold Rule.** On the player card, `lab-hot` (red) marks actual above expected. `lab-cold` (blue) marks actual below expected. Gray marks a result near expected. A word, a sign or a position also shows the direction. Do not use `lab-red` or `lab-green` for hot and cold.
 
-**The Neutral Consistency Rule.** The warning form of the Consistency chip is neutral, not red. Its ▼ and its text show the warning (#279).
+**The Neutral Signal Rule.** Each signal chip of the player card (Minutes, Projection gap, Consistency) is neutral, not red, also in its warning form. The ▼ and the text show the warning (#279).
 
 ## Typography
 

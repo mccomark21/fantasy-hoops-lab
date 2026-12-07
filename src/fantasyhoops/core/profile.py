@@ -107,7 +107,6 @@ CARD_STYLE = """/* The player card (issue 186). Each rule has the scope .lab-car
 .lab-card .lc-sigs a:hover .lc-t { text-decoration: underline; }
 .lab-card .lc-sig-k { flex: none; padding: 0 4px; border: 1.5px solid var(--lab-ink); font-size: 10.5px;
   font-weight: 800; white-space: nowrap; }
-.lab-card .lc-sig-k.alert { background: var(--lab-red); border-color: var(--lab-red); color: var(--lab-on-red); }
 .lab-card .lc-none { font-size: 12px; color: var(--lab-mute); }
 .lab-card .lc-none b { color: var(--lab-ink); font-weight: 800; }
 .lab-card .lc-info { position: relative; margin-left: auto; align-self: flex-start; }
@@ -207,12 +206,11 @@ CARD_SCRIPT = r"""window.LabCard = (() => {
     }
     return loading;
   };
-  // A red chip is an alert. The Consistency chip is never red (#279): ▼ and its text give the warning.
-  const alert = x => !x.up && x.kind !== "Consistency";
+  // No chip is red, because red means hot on the card (#279). ▼ and the text give a warning.
   const signals = p => {
     const s = (p.signals || []).slice(0, MAX);
     if (!s.length) return '<li class="lc-none"><b>__NO_SIGNALS__</b></li>';
-    return s.map(x => `<li><a href="#" data-q="${esc(x.quadrant)}"><span class="lc-sig-k${alert(x) ? " alert" : ""}">`
+    return s.map(x => `<li><a href="#" data-q="${esc(x.quadrant)}"><span class="lc-sig-k">`
       + `${esc(x.kind)} ${x.up ? "▲" : "▼"}</span><span class="lc-t">${esc(x.text)}</span></a></li>`).join("");
   };
   const methods = (d, p) => {
