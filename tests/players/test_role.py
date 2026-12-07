@@ -104,10 +104,9 @@ def test_a_rolling_point_outside_the_band_is_a_range_exit():
     assert rolled(UP)[1] == [(10, "up")]
 
 
-def test_under_3_games_no_band_and_the_state_line_of_thin_data():
+def test_under_3_games_there_is_no_band():
     found = role.role_record(rows(ACE[:2]), SPREAD, CFG)
     assert found["lo"] is None and found["hi"] is None and found["exit"] is None and found["last"] is None
-    assert role.state(2, None, CFG) == ("Too few games for a range:", "2 of 3.")
 
 
 @pytest.mark.parametrize("games", [3, 4])
@@ -115,15 +114,7 @@ def test_with_3_or_4_games_the_band_shows_but_no_flag(games):
     far = [10.0, 10.0, 40.0, 40.0][:games]  # the last rolling point is far from the mean
     found = role.role_record(rows(far), 0.1, CFG)
     assert found["lo"] is not None and found["exit"] is None
-    lead, rest = role.state(games, (found["lo"], found["hi"]), CFG)
-    assert lead == "Too few games for a flag:" and rest.startswith(f"{games} of 5. Range = mean ± ")
     assert role.band_exit({"role": found}) is None
-
-
-def test_from_5_games_the_state_line_gives_the_range():
-    ranges = [role.band(m, SPREAD, CFG) for m in (ACE, ACE * 2)]
-    assert role.state(5, ranges[0], CFG) == ("", "Range = mean ± 7.3, mostly the league prior at 5 games.")
-    assert role.state(10, ranges[1], CFG)[1].endswith("at 10 games.")
 
 
 # The signal
@@ -231,6 +222,22 @@ def test_the_record_has_the_last_10_games_and_the_count_of_all_games():
     found = role.role_record(rows(UP), SPREAD, CFG)
     assert found["n"] == 11 and len(found["games"]) == 10 == role.SHOWN
     assert found["games"][-1]["min"] == 40.0 and found["games"][0]["d"] == "Oct 23"
+
+
+def test_a_game_with_0_box_score_minutes_is_not_a_game_played():
+    """The rule of categories.played_rows(), as in the Value quadrant. A game with no box-score row counts."""
+    stints, scores, fouls = fixture_games()
+    box = pd.DataFrame(
+        [
+            {"game_id": "1", "player_id": "p1", "played": True, "min": 0},
+            {"game_id": "1", "player_id": "p2", "played": True, "min": 36},
+            {"game_id": "2", "player_id": "p1", "played": True, "min": 40},
+        ]
+    )
+    table = role.game_table(stints, scores, fouls, CFG, box)
+    assert sorted(zip(table.game_id, table.player_id)) == [("1", "p2"), ("2", "p1"), ("2", "p2")]
+    found = role.role_record(table[table.player_id == "p1"], 5.0, CFG)
+    assert found["n"] == 1 and [g["min"] for g in found["games"]] == [40.0]
 
 
 def test_with_no_foul_file_no_game_has_foul_data(tmp_path):

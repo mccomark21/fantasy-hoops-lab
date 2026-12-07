@@ -2,6 +2,7 @@
 
 The lanes are his last SHOWN games played. Each game has his time on the floor, his fouls, a start or the bench, a
 close game, a close (core/rotation.py player_games()) and the start of the garbage time (garbage_start()).
+A game with 0 box-score minutes is not a game played, as in the Value quadrant (categories.played_rows()).
 The Minutes signal uses the minutes of all his games: a rolling average and a band of the normal range. The band is
 the season mean plus or minus band_sd x spread / the square root of window. The spread mixes the sample spread of his
 own games with the league spread (league_spread()), which counts as prior_games games. A range exit is a rolling
@@ -9,8 +10,8 @@ point outside the band. The settings are in [players.role] in config.toml: windo
 needs), flag_min (the games that a range exit and its signal need), prior_games and band_sd.
 band_exit() is the signal rule of the quadrant (players/data.py SIGNAL_RULES).
 core/profile_role.py draws the chart in the browser from the "role" field of a player record.
-The module reads data/rotation_log.csv, data/rotation_scores.csv and data/rotation_fouls.csv in read_roles().
-It writes no files.
+The module reads data/rotation_log.csv, data/rotation_scores.csv, data/rotation_fouls.csv and data/box_scores.csv
+in read_roles(). It writes no files.
 """
 
 import math
@@ -21,18 +22,16 @@ from fantasyhoops.core import common
 from fantasyhoops.core.common import name_key
 from fantasyhoops.core.identity import yahoo_keys
 from fantasyhoops.core.rotation import garbage_start, player_fouls, player_games, read_fouls, read_log, read_scores
+from fantasyhoops.players.categories import played_rows
 
 QUADRANT = "role"  # the quadrant key of profile.QUADRANTS
 SIGNAL_KIND = "Minutes"  # the kind of the band-exit signal chip
 SHOWN = 10  # the lanes: his last games played
 
 
-def settings(cfg, section="role"):
-    """The [players.<section>] settings of cfg as a dict: window, band_min, flag_min, prior_games and band_sd.
-
-    section: "role", or "value" for the Value quadrant (players/value.py), which uses the same trend functions.
-    """
-    role = cfg["players"][section]
+def settings(cfg):
+    """The [players.role] settings of cfg as a dict: window, band_min, flag_min, prior_games and band_sd."""
+    role = cfg["players"]["role"]
     return {k: role[k] for k in ("window", "band_min", "flag_min", "prior_games", "band_sd")}
 
 
@@ -58,13 +57,13 @@ def league_spread(minutes_by_player):
     return math.sqrt(squares / dof) if dof else None
 
 
-def band(values, prior_sd, cfg, section="role"):
+def band(values, prior_sd, cfg):
     """(low, high) of the normal range of values, or None with fewer than band_min values or no prior_sd.
 
     The spread: the square root of (the sum of the squared deviations + prior_games x prior_sd²) /
     (games - 1 + prior_games). The range: the mean ± band_sd x the spread / the square root of window.
     """
-    s = settings(cfg, section)
+    s = settings(cfg)
     n = len(values)
     if n < s["band_min"] or prior_sd is None:
         return None
@@ -75,31 +74,15 @@ def band(values, prior_sd, cfg, section="role"):
     return mean - half, mean + half
 
 
-def exits(roll, low_high, games, cfg, section="role"):
+def exits(roll, low_high, games, cfg):
     """The range exits: [(index, "up" or "down")] of each rolling point outside the band.
 
     No band, or fewer than flag_min games, gives [].
     """
-    if low_high is None or games < settings(cfg, section)["flag_min"]:
+    if low_high is None or games < settings(cfg)["flag_min"]:
         return []
     low, high = low_high
     return [(i, "up" if v > high else "down") for i, v in enumerate(roll) if v is not None and (v > high or v < low)]
-
-
-def state(games, low_high, cfg, section="role"):
-    """The state line under the chart as (lead words in bold, the rest), DESIGN.md "Thin data"."""
-    s = settings(cfg, section)
-    if low_high is None:
-        return "Too few games for a range:", f"{games} of {s['band_min']}."
-    half = f"{(low_high[1] - low_high[0]) / 2:.1f}"
-    if games < s["flag_min"]:
-        return (
-            "Too few games for a flag:",
-            f"{games} of {s['flag_min']}. Range = mean ± {half}, mostly the league prior.",
-        )
-    if games - 1 <= s["prior_games"]:
-        return "", f"Range = mean ± {half}, mostly the league prior at {games} games."
-    return "", f"Range = mean ± {half} at {games} games."
 
 
 def _r(value, digits=1):
@@ -174,12 +157,19 @@ def role_record(rows, prior_sd, cfg):
     }
 
 
-def game_table(stints, scores, fouls, cfg):
+def game_table(stints, scores, fouls, cfg, box=None):
     """The player games of the Role quadrant, by date: player_games() with the columns end, on, garbage and fouls.
 
-    fouls: read_fouls(). Only the last SHOWN games of each player have on, garbage and fouls. The others have None.
+    fouls: read_fouls(). box: data/box_scores.csv as a table, or None. A game that categories.played_rows() leaves out
+    is not in the result. A game with no box-score row is in it.
+    Only the last SHOWN games of each player have on, garbage and fouls. The others have None.
     """
-    games = player_games(stints, scores, cfg).sort_values(["date", "game_id"], kind="stable").reset_index(drop=True)
+    games = player_games(stints, scores, cfg).sort_values(["date", "game_id"], kind="stable")
+    if box is not None:
+        ids = ["game_id", "player_id"]
+        out = pd.MultiIndex.from_frame(box.drop(played_rows(box).index)[ids])
+        games = games[~pd.MultiIndex.from_frame(games[ids]).isin(out)]
+    games = games.reset_index(drop=True)
     ends = stints.groupby("game_id").out_sec.max().to_dict()
     shown = games.groupby("player_id").tail(SHOWN)
     scores_of, fouls_of = (dict(list(t.groupby("game_id"))) for t in (scores, fouls))
@@ -218,14 +208,19 @@ def roles(games, overrides, cfg):
 
 
 def read_roles(cfg, overrides):
-    """roles() of the data files. No rotation log or no score file gives {}. No foul file: no game has foul data."""
+    """roles() of the data files. No rotation log or no score file gives {}. No foul file: no game has foul data.
+
+    No box-score file: each game of the log is a game played.
+    """
     log, scores, fouls = (common.DATA / f"rotation_{n}.csv" for n in ("log", "scores", "fouls"))
     if not log.exists() or not scores.exists():
         return {}
     stints = read_log(log)
     if stints.empty:
         return {}
-    return roles(game_table(stints, read_scores(scores), read_fouls(fouls), cfg), overrides, cfg)
+    path = common.DATA / "box_scores.csv"
+    box = pd.read_csv(path, dtype={"game_id": str, "player_id": str}) if path.exists() else None
+    return roles(game_table(stints, read_scores(scores), read_fouls(fouls), cfg, box), overrides, cfg)
 
 
 def band_exit(record):

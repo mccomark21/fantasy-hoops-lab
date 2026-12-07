@@ -112,18 +112,20 @@ SCRIPT = r"""(() => {
       });
       const from = g.end - late;
       const inBox = sum(bs.map(([a, b]) => Math.max(0, b - Math.max(a, from)))) / 60;
+      // Below the half, round down, so that a row with no "closed" never shows the half.
+      const boxMin = (inBox < role.late / 2 ? Math.floor(inBox * 10 + 1e-6) / 10 : inBox).toFixed(1);
       if (g.close) out += tag("rect", { class: "lab-c-bracket", x: x(from), y: cy - 6.5, width: x(g.end) - x(from), height: 13 });
       apart((g.fouls || []).map(x), x(0), x(end)).forEach((v, j) => {
         fouls += text(v, cy - 5, String(j + 1), (j > 3 ? "lab-c-trouble" : "lab-c-foul") + " lab-c-halo", "middle");
       });
       out += text(0, cy + 4, g.d, "lab-c-tick") + text(slim ? 38 : 42, cy + 4, g.opp, "lab-c-tick")
         + text(cMin, cy + 4, String(Math.round(g.min)), "lab-c-label", "end");
-      if (g.close) out += text(cClose, cy + 4, g.closed ? "closed" : `${inBox.toFixed(1)} of ${role.late} min`, g.closed ? "lab-c-label" : "lab-c-tick");
+      if (g.close) out += text(cClose, cy + 4, g.closed ? "closed" : `${boxMin} of ${role.late} min`, g.closed ? "lab-c-label" : "lab-c-tick");
       const ot = g.end > REG;
       const spec = { ctx: ctx(g), value: g.min.toFixed(1), label: "min", rows: [
         ["Q1 · Q2 · Q3 · Q4", [0, 1, 2, 3].map(q => minutes(bs, b => b[2] === q).toFixed(1)).join(" · ")],
         [ot ? "OT · garbage time" : "Garbage time", (ot ? `${minutes(bs, b => b[2] === 4).toFixed(1)} · ` : "") + `${minutes(bs, b => b[3]).toFixed(1)} min`],
-        g.fouls ? ["Fouls", String(g.fouls.length)] : [`Last ${role.late} minutes`, `${inBox.toFixed(1)} min`]] };
+        g.fouls ? ["Fouls", String(g.fouls.length)] : [`Last ${role.late} minutes`, `${boxMin} min`]] };
       return { y: cy - ROW / 2, left: x(0), right: x(g.end), top: cy - 8, bottom: cy + 8, spec };
     });
     const hit = rows.map((r, i) => tag("rect", { class: "lab-c-hit", x: 0, y: r.y, width: W, height: ROW, tabindex: "0", "data-i": String(i),

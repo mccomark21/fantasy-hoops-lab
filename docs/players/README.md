@@ -54,7 +54,7 @@ The Value quadrant (#189, #281, `players/value.py`, `players/tiers.py`, `core/ca
 - **Few games:** with fewer than 5 games, the head says "needs 5 games". With fewer than 10, the Why line says "Too few games to compare", and there is no season rank.
 - **No baseline:** a player with no shots in the past season starts at the league rate, and the state line says so. With no `data/nba_stats.csv`, the bars are gray only, and the state line says "No shooting baseline".
 - **No usage:** a game with no usage rate has no usage bar and the text "–".
-- **0 minutes:** a box-score row with 0 minutes is not a game played. The Value quadrant, the Categories quadrant and the Consistency signal leave it out (`played_rows()` in `players/categories.py`, decision of 2026-12-06).
+- **0 minutes:** a box-score row with 0 minutes is not a game played. The Role, Value and Categories quadrants and the Consistency and Minutes signals leave it out (`played_rows()` in `players/categories.py`, decision of 2026-12-06).
 - **Dud:** a game below 0. **Spike:** a game at the top-30 level or more. The top-30 level is the Val of the player at rank 30 by Val on the page. The chart does not mark them. The header signal uses them.
 - **Signal:** "Consistency" when the duds or the spikes are 40% or more of 10 or more games (owner decision of 2026-10-30, `consistency_min_games`). The dud signal is a warning.
 - **Phone:** a panel less than 500 px wide gets its own drawing, so the chart text keeps its size.
@@ -113,7 +113,7 @@ The Role quadrant (top left) shows when the player is on the floor (#187, #280).
 
 - **Lane:** one row for each of his last 10 games played, the newest on top. A bar is his time on the floor, on the game clock. Each quarter has its own color. OT is neutral. The average minutes of each quarter show under its label.
 - **Head:** "Started X of 10 · Closed Y of Z close games · N min". With fewer than 10 games, the head gives the real number. With no close game, it says "No close games".
-- **Box:** the last 5 minutes of a close game. The row says "closed", or his minutes in the box. In an OT game, the box is in the last OT, and the note says so. The [glossary](../glossary.md) defines a close game and a close.
+- **Box:** the last 5 minutes of a close game. The row says "closed", or his minutes in the box, rounded down. In an OT game, the box is in the last OT, and the note says so. The [glossary](../glossary.md) defines a close game and a close.
 - **Faint bar:** garbage time, as the glossary defines it. The note below the chart explains the bar. The chart has no label for it.
 - **Fouls:** each small number is a personal foul, over its time. Numbers 5 and 6 are bold. Two near numbers move apart. The note says which games have foul data. `data/rotation_fouls.csv` gives the fouls (`core/rotation.py` `player_fouls()`).
 - **Few games:** the chart has one row for each game. Under 5 games, the note says "Few games" and gives the number of games.

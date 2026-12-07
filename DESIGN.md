@@ -289,8 +289,6 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 | State line under the chart | 11px | 400, lead words 800 in `lab-ink` | `lab-mute` |
 
 #### Thin data
-- **Under 3 games:** no band. The state line reads "**Too few games for a range:** <n> of 3."
-- **3 or 4 games:** the band shows. No range exit and no signal shows. The state line reads "**Too few games for a flag:** <n> of 5." and gives the width of the range.
 - **Rotation lanes:** one row for each game that he has. Under 5 games, the state line adds "**Few games:** <n> played. The Minutes signal needs 5." With no foul data, it says "No foul data for these games."
 - **One hero point:** the chart draws the hero dot only, with no line.
 - **Under 5 games on the category chart:** no box and no SD. Each game is a small dot. The state line reads "**Too few games for a box:** <n> of 5. Each small dot is a game."

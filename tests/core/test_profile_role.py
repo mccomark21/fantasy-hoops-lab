@@ -66,6 +66,7 @@ ROLES = {
     "season": series(*[CLOSED, LEFT, BLOWOUT] * 4),
     "ot": series(CLOSED, OT, BLOWOUT),
     "only ot": series(OT),
+    "just under": series(game([2580, 2729], close=True)),
     "new fouls": series(*[CLOSED] * 5, *[FOULS] * 5),
     "gap": series(*[FOULS] * 7, CLOSED, *[FOULS] * 2),
     "all fouls": series(*[FOULS] * 10),
@@ -133,6 +134,8 @@ def test_the_box_marks_the_last_5_minutes_of_a_close_game(drawn):
     assert len(rects(svg, "lab-c-bracket")) == 2
     labels = texts(svg)
     assert "last 5 min, close game" in labels and "closed" in labels and "0.7 of 5 min" in labels
+    assert "2.4 of 5 min" in texts(drawn["just under"]["svg"])  # 2:29 is 2.48 minutes. The row rounds down.
+    assert "Last 5 minutes 2.4 min" in drawn["just under"]["svg"]
     assert "lab-c-bracket" not in drawn["one"]["svg"] and "last 5 min, close game" not in texts(drawn["one"]["svg"])
 
 
