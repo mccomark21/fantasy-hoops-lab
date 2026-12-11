@@ -1,0 +1,1524 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roster · Fantasy Hoops Lab</title>
+<script>try { const t = localStorage.getItem("lab-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: Archivo; font-style: normal; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap;
+  src: url(fonts/archivo-latin.woff2) format("woff2");
+}
+@font-face {
+  font-family: Archivo; font-style: normal; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap;
+  src: url(fonts/archivo-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+:root {
+  --lab-stock: #ffffff; --lab-ink: #14171c; --lab-mute: #5b6270; --lab-base: #9aa2b0; --lab-rule: #e7e9ee; --lab-blue: #1d4f91; --lab-blue-deep: #163f75; --lab-on-blue: #ffffff; --lab-red: #c8102e; --lab-on-red: #ffffff; --lab-green: #17743a; --lab-hot: #cc1f2d; --lab-cold: #1273c4; --lab-q1: #1fa090; --lab-q2: #8572cc; --lab-q3: #ad8f1c; --lab-q4: #a4589a; --mark: #1d4f91; --zebra: #eff3f8; --qcol: #e0e8f4; --qcol-z: #dae3f1; --vrule: #d2d9e4; --lamp-off: #6f7889; --lab-scrim: rgb(8 16 32 / .5); color-scheme: light;
+  --lab-face: Archivo, "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --lab-stock: #0e1a2e; --lab-ink: #eef2f8; --lab-mute: #a7b2c4; --lab-base: #7d8eab; --lab-rule: #23334d; --lab-blue: #16305a; --lab-blue-deep: #1f3f73; --lab-on-blue: #ffffff; --lab-red: #ff7d8d; --lab-on-red: #0e1a2e; --lab-green: #6fd08c; --lab-hot: #ee5a5f; --lab-cold: #3d93e6; --lab-q1: #0f9a89; --lab-q2: #8a78d6; --lab-q3: #a88a1c; --lab-q4: #a4559a; --mark: #8fb3ff; --zebra: #142540; --qcol: #1c3254; --qcol-z: #223a60; --vrule: #2e4264; --lamp-off: #7d8eab; --lab-scrim: rgb(8 16 32 / .5); color-scheme: dark; }
+}
+:root[data-theme="dark"] { --lab-stock: #0e1a2e; --lab-ink: #eef2f8; --lab-mute: #a7b2c4; --lab-base: #7d8eab; --lab-rule: #23334d; --lab-blue: #16305a; --lab-blue-deep: #1f3f73; --lab-on-blue: #ffffff; --lab-red: #ff7d8d; --lab-on-red: #0e1a2e; --lab-green: #6fd08c; --lab-hot: #ee5a5f; --lab-cold: #3d93e6; --lab-q1: #0f9a89; --lab-q2: #8a78d6; --lab-q3: #a88a1c; --lab-q4: #a4559a; --mark: #8fb3ff; --zebra: #142540; --qcol: #1c3254; --qcol-z: #223a60; --vrule: #2e4264; --lamp-off: #7d8eab; --lab-scrim: rgb(8 16 32 / .5); color-scheme: dark; }
+::selection { background: var(--lab-blue); color: var(--lab-on-blue); }
+</style>
+<style>
+/* Card Back: the site menu. A royal-blue side panel on a desktop, a top bar with a drawer on a phone. */
+:root { --lab-menu-w: 216px; --z-menu: 30; --z-scrim: 20; --z-bar: 10; }
+body.lab { margin: 0; background: var(--lab-stock); color: var(--lab-ink); }
+body.lab-locked { overflow: hidden; }
+.lab-menu {
+  position: fixed; inset: 0 auto 0 0; width: var(--lab-menu-w); z-index: var(--z-menu);
+  display: flex; flex-direction: column; background: var(--lab-blue); color: var(--lab-on-blue);
+  font: 600 14px/1.3 var(--lab-face); padding: 22px 0 18px; overflow-y: auto;
+}
+.lab-site {
+  display: block; color: inherit; text-decoration: none; padding: 0 20px 16px; margin: 0 0 10px;
+  font-weight: 900; font-stretch: 68%; text-transform: uppercase; font-size: 24px; line-height: .95;
+  border-bottom: 3px solid var(--lab-on-blue);
+}
+.lab-site small { display: block; margin-top: 7px; font-size: 12px; font-weight: 600; font-stretch: 100%;
+  text-transform: none; line-height: 1.2; }
+.lab-menu ul { list-style: none; margin: 0; padding: 0; }
+.lab-menu li a {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 20px;
+  color: inherit; text-decoration: none; font-size: 15px;
+}
+.lab-menu li a::before { content: ""; width: 9px; height: 9px; flex: none; }
+.lab-menu li a:hover { background: var(--lab-blue-deep); }
+.lab-menu li a[aria-current] { background: var(--lab-stock); color: var(--lab-ink); font-weight: 800; }
+.lab-menu li a[aria-current]::before { background: var(--lab-red); }
+.lab-menu a:focus-visible, .lab-open:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: -4px; }
+.lab-menu li a[aria-current]:focus-visible { outline-color: var(--lab-ink); }
+.lab-bar, .lab-close { display: none; }
+.lab-main { display: block; margin-left: var(--lab-menu-w); min-width: 0; }
+@media (max-width: 899px) {
+  .lab-bar {
+    position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center;
+    justify-content: space-between; min-height: 48px;
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    background: var(--lab-blue); color: var(--lab-on-blue); font: 900 18px/1 var(--lab-face);
+  }
+  .lab-name { color: inherit; text-decoration: none; font-stretch: 68%; text-transform: uppercase; font-size: 20px; }
+  .lab-name:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: 2px; }
+  .lab-open {
+    min-height: 40px; padding: 0 14px; border: 2px solid var(--lab-on-blue); border-radius: 0; background: transparent;
+    color: inherit; font: 800 14px/1 var(--lab-face); text-transform: uppercase; cursor: pointer;
+  }
+  .lab-menu { transform: translateX(-100%); visibility: hidden;
+    transition: transform .28s cubic-bezier(.16, 1, .3, 1), visibility 0s .28s; }
+  .lab-menu.open { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.16, 1, .3, 1); }
+  .lab-main { margin-left: 0; }
+  .lab-close {
+    display: block; align-self: flex-end; margin: -10px 12px 10px 0; min-height: 40px; padding: 0 14px;
+    border: 2px solid var(--lab-on-blue); background: transparent; color: var(--lab-on-blue);
+    font: 800 14px/1 var(--lab-face); text-transform: uppercase; cursor: pointer;
+  }
+  .lab-close:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: 2px; }
+  .lab-scrim { position: fixed; inset: 0; z-index: var(--z-scrim); background: var(--lab-scrim); }
+}
+.lab-scrim[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .lab-menu, .lab-menu.open { transition: none; } }
+.lab-theme { margin: auto 0 0; padding: 16px 20px 0; font-size: 12px; font-weight: 600; }
+.lab-theme > span { display: block; margin-bottom: 6px; }
+.lab-seg { display: flex; border: 2px solid var(--lab-on-blue); }
+.lab-seg button {
+  flex: 1; min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: var(--lab-on-blue);
+  font: 700 13px/1 var(--lab-face); cursor: pointer;
+}
+.lab-seg button + button { border-left: 2px solid var(--lab-on-blue); }
+.lab-seg button:hover { background: var(--lab-blue-deep); }
+.lab-seg button[aria-pressed="true"] { background: var(--lab-stock); color: var(--lab-ink); font-weight: 900; }
+.lab-seg button:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: 2px; position: relative;
+  z-index: 1; }
+</style>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#1d4f91" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16305a" media="(prefers-color-scheme: dark)">
+<meta name="description" content="My roster with the season stats and the playoff starts of each player.">
+<meta property="og:site_name" content="Fantasy Hoops Lab">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Roster · Fantasy Hoops Lab">
+<meta property="og:description" content="My roster with the season stats and the playoff starts of each player.">
+<meta property="og:url" content="https://mccomark21.github.io/fantasy-hoops-lab/roster/">
+<meta property="og:image" content="https://mccomark21.github.io/fantasy-hoops-lab/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fantasy Hoops Lab: a white basketball on a royal-blue tile.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* The shared tables (issue 143): the look of the Roster table, for each table with the class lab-t. Below 900px,
+   the phone row of the Roster (.m-p) gets the same band, rank and name. The head and row rules use :where(), so that
+   a class rule of a page wins over them. */
+table.lab-t { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+:where(.lab-t) thead th, :where(.lab-t) thead td { font-size: 11px; font-weight: 800; color: var(--mark); text-align: right;
+  padding: 0 6px 6px; vertical-align: bottom; border-bottom: 2px solid var(--mark); }
+:where(.lab-t) thead .l { text-align: left; }
+:where(.lab-t) tbody td, :where(.lab-t) tbody th { height: 46px; border-bottom: 1px solid var(--lab-rule); padding: 0 6px;
+  text-align: right; vertical-align: middle; font-weight: 400; }
+:where(.lab-t) tbody tr:nth-child(even) > * { background: var(--zebra); }
+.lab-t .s1 { border-left: 1px solid var(--vrule); }
+.lab-t td.band { padding: 0; text-align: center; background: var(--team) !important; color: var(--team-ink);
+  font-weight: 900; font-stretch: 70%; font-size: 19px; border-bottom: 1px solid var(--lab-stock); }
+.lab-t td.rk { color: var(--lab-red); font-weight: 900; font-stretch: 75%; font-size: 21px; padding-right: 8px; }
+.lab-t th.pl { text-align: left; padding: 3px 6px 3px 10px; line-height: 1; }
+.lab-t .pl b { font-weight: 900; font-stretch: 66%; font-size: 20px; text-transform: uppercase; line-height: 1; }
+.lab-t .pl small { display: block; font-size: 12px; line-height: 1.2; color: var(--lab-mute); margin-top: 2px; }
+.lab-t td.n { font-size: 14px; }
+/* A lab-t table with a varied column count goes in .lab-scroll (scroll_table()). The table scrolls sideways in it,
+   and the page does not. The player cell keeps 120px, so that many columns (a 14-day week) do not squeeze the names
+   to one letter in each line. */
+.lab-scroll { overflow-x: auto; }
+.lab-scroll > .lab-t th.pl { min-width: 120px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lab-t td.band, :root:not([data-theme="light"]) .m-p .band {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lab-ink) 22%, transparent); }
+}
+:root[data-theme="dark"] .lab-t td.band, :root[data-theme="dark"] .m-p .band {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lab-ink) 22%, transparent); }
+/* Phone: the sizes of the phone row of the Roster. */
+@media (max-width: 899px) {
+  :where(.lab-t) tbody td, :where(.lab-t) tbody th { height: 52px; }
+  .lab-t td.band { font-size: 17px; }
+  .lab-t td.rk { font-size: 19px; }
+  .lab-t .pl b { font-size: 18px; }
+  .m-p .band { background: var(--team); color: var(--team-ink); font-weight: 900; font-stretch: 70%; font-size: 17px; }
+  .m-p .rk { color: var(--lab-red); font-weight: 900; font-stretch: 75%; font-size: 19px; }
+  .m-p .nm b { font-weight: 900; font-stretch: 66%; font-size: 18px; text-transform: uppercase; }
+}
+/* The shared chart style (issue 185): the DESIGN.md "Charts" rules. The sizes come from core/tokens.py. */
+:root { --lab-c-sw-hero: 2px; --lab-c-sw-ring: 2px; --lab-c-sw-halo: 3px; --lab-c-sw-stem: 3px; --lab-c-sw-lost: 1.5px; --lab-c-sw-second: 1.25px; --lab-c-sw-rule: 1px; --lab-c-sw-empty: 1.5px; --lab-c-op-second: 0.8; --lab-c-op-game: 0.9; --lab-c-op-use: 0.35; --lab-c-op-faint: 0.35; --lab-c-op-one: 0.1; --lab-c-op-two: 0.21; --lab-c-op-far: 0.34; --lab-c-fs-foul: 10px; --lab-c-fs-small: 10.5px; --lab-c-fs-label: 11px; --lab-c-fs-value: 12px; --lab-c-fs-pct: 14px; --lab-c-fs-cat: 18px; --lab-c-fw-small: 400; --lab-c-fw-label: 700; --lab-c-fw-exit: 800; --lab-c-fw-trouble: 900; }
+svg.lab-chart { display: block; width: 100%; height: auto; font-variant-numeric: tabular-nums; }
+.lab-c-hero { fill: none; stroke: var(--mark); stroke-width: var(--lab-c-sw-hero); stroke-linejoin: round;
+  stroke-linecap: round; }
+.lab-c-hero-dot { fill: var(--mark); stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
+.lab-c-second { fill: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); stroke-linejoin: round;
+  opacity: var(--lab-c-op-second); }
+.lab-c-game { fill: var(--lamp-off); opacity: var(--lab-c-op-game); }
+.lab-c-band { fill: var(--zebra); }
+.lab-c-ref, .lab-c-track { stroke: var(--lab-rule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-qone { fill: var(--lab-q1); }
+.lab-c-qtwo { fill: var(--lab-q2); }
+.lab-c-qthree { fill: var(--lab-q3); }
+.lab-c-qfour { fill: var(--lab-q4); }
+.lab-c-ot { fill: var(--lamp-off); }
+.lab-c-under { fill: var(--lab-stock); }
+.lab-c-faint { opacity: var(--lab-c-op-faint); }
+.lab-c-break { stroke: var(--vrule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-bracket { fill: none; stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-foul { fill: var(--lab-ink); font-size: var(--lab-c-fs-foul); font-weight: var(--lab-c-fw-small); }
+.lab-c-trouble { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-trouble); }
+.lab-c-halo { paint-order: stroke; stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); stroke-linejoin: round; }
+.lab-c-rim { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-box { fill: var(--lab-rule); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-whisker { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-median { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-avg { fill: var(--lab-ink); stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
+.lab-c-expected { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-value { fill: var(--lab-ink); font-size: var(--lab-c-fs-value); font-weight: var(--lab-c-fw-label); }
+.lab-c-even { fill: var(--lab-rule); }
+.lab-c-cold, .lab-c-cold-text { fill: var(--lab-cold); }
+.lab-c-hot, .lab-c-hot-text { fill: var(--lab-hot); }
+.lab-c-near { fill: var(--lab-mute); }
+.lab-c-cold-line { stroke: var(--lab-cold); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-hot-line { stroke: var(--lab-hot); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-near-line { stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-cold-text, .lab-c-hot-text { font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
+.lab-c-value.lab-c-cold-text, .lab-c-value.lab-c-hot-text { font-size: var(--lab-c-fs-value); }
+.lab-c-normal { fill: var(--lab-base); }
+.lab-c-lost { fill: var(--lab-cold); stroke: var(--lab-cold); stroke-width: var(--lab-c-sw-lost); }
+.lab-c-up { fill: var(--lab-stock); }
+.lab-c-actual { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-mean { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tier { stroke: var(--vrule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tier-key { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-cut { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); }
+.lab-c-use { fill: var(--lamp-off); opacity: var(--lab-c-op-use); }
+.lab-c-more { fill: var(--lamp-off); }
+.lab-c-one { opacity: var(--lab-c-op-one); }
+.lab-c-two { opacity: var(--lab-c-op-two); }
+.lab-c-far { opacity: var(--lab-c-op-far); }
+.lab-c-ring { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
+.lab-c-cross { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-hit { fill: transparent; }
+.lab-c-hit:focus-visible { outline: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tick { fill: var(--lab-mute); font-size: var(--lab-c-fs-small); font-weight: var(--lab-c-fw-small); }
+.lab-c-label { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-label); }
+.lab-c-note { fill: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
+.lab-c-pct { fill: var(--lab-ink); font-size: var(--lab-c-fs-pct); font-weight: var(--lab-c-fw-exit); }
+.lab-c-cat { fill: var(--lab-ink); font-size: var(--lab-c-fs-cat); font-weight: var(--lab-c-fw-trouble);
+  font-stretch: condensed; }
+.lab-c-state { color: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
+.lab-c-state b { color: var(--lab-ink); font-weight: var(--lab-c-fw-exit); }
+.lab-c-empty { border: var(--lab-c-sw-empty) dashed var(--lamp-off); color: var(--lab-mute); text-align: center; }
+/* Card Back roster page (#120): zebra rows, full-height quality-day columns, section rules, IL in the starts. */
+.roster {
+  color: var(--lab-ink); font: 400 13px/1.25 var(--lab-face); font-variant-numeric: tabular-nums;
+  padding-block: 16px 32px; padding-left: max(28px, env(safe-area-inset-left));
+  padding-right: max(28px, env(safe-area-inset-right));
+}
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 28px; padding-bottom: 12px;
+  border-bottom: 3px solid var(--mark); }
+.head h1 { margin: 0; color: var(--mark); font-weight: 900; font-stretch: 66%; font-size: clamp(32px, 4vw, 44px);
+  line-height: .9; text-transform: uppercase; text-wrap: balance; }
+.head h1 sup { font-size: .35em; font-stretch: 100%; vertical-align: top; }
+/* The record and the week items follow the name on the same line (#142). They go below the name on a narrow page. */
+.meta { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 0; margin: 0; font-size: 13px; }
+.meta div { padding: 0 16px; border-left: 1px solid var(--lab-rule); }
+.meta dt { color: var(--lab-mute); font-size: 12px; margin-bottom: 3px; }
+.meta dd { margin: 0; }
+.meta strong { font-weight: 800; font-size: 15px; }
+.meta .rec strong { font-weight: 900; font-stretch: 75%; font-size: 24px; line-height: 1; }
+.red { color: var(--lab-red); }
+.flag { font-style: normal; font-size: 11px; font-weight: 800; color: var(--lab-on-red); background: var(--lab-red);
+  padding: 1px 4px; vertical-align: 3px; margin-left: 4px; }
+
+/* Desktop table */
+.scroll { position: relative; overflow-x: auto; margin-top: 10px; scrollbar-color: var(--mark) var(--zebra); }
+.scroll:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+/* publish.TABLE_STYLE gives the head, the rows, the band, the rank and the player cell (issue 143). */
+table.desk { table-layout: fixed; min-width: 1130px; }
+col.c-band { width: 44px; } col.c-rk { width: 38px; } col.c-pl { width: 196px; } col.c-n { width: 34px; }
+col.c-w { width: 46px; } col.c-d { width: 18px; }
+tr.top th, tr.top td { border-bottom: 0; padding-bottom: 4px; font-size: 12px; }
+tr.top th.fine { background: var(--lab-blue); color: var(--lab-on-blue); text-align: center; padding: 5px 0; }
+tr.top th.gdh { padding-left: 8px; white-space: nowrap; }
+td.n:nth-child(6) { font-weight: 800; }
+td.n.none { color: var(--lab-mute); }
+td.w { font-size: 14px; font-weight: 700; line-height: 1.1; }
+td.w s { text-decoration: none; color: var(--lab-mute); font-weight: 400; }
+td.w .qg { display: block; margin-top: 1px; font-size: 11px; font-weight: 600; color: var(--lab-mute); }
+td.w.lo { color: var(--lab-red); }
+td.w.t { color: var(--mark); font-weight: 900; }
+td.w.t.lo { color: var(--lab-red); }
+
+/* Section rules: player | season | playoff weeks | day grid, and between the weeks */
+.s1, .w1, .w, .wk1 { border-left: 1px solid var(--vrule); }
+tr.top .sec { border-left: 1px solid var(--vrule); }
+tr.top th.fine { border-left-color: var(--lab-blue); }
+
+/* Day grid: one column for each day. A quality day is a shaded column, full height, with a solid header block. */
+th.d, td.d { padding: 0 !important; text-align: center !important; }
+.d.q { background: var(--qcol) !important; }
+tbody tr:nth-child(even) > .d.q { background: var(--qcol-z) !important; }
+th.d { font-size: 11px; font-weight: 700; color: var(--lab-mute); line-height: 1.15; padding: 2px 0 5px !important; }
+th.d abbr { text-decoration: none; display: block; }
+th.d u { display: block; text-decoration: none; color: var(--lab-ink); }
+thead th.d.q { background: var(--mark) !important; color: var(--lab-stock); }
+thead th.d.q u { color: var(--lab-stock); }
+.qk { display: inline-block; width: 10px; height: 10px; background: var(--mark); vertical-align: -1px; margin: 0 4px 0 2px; }
+
+.d i, .m-grid i, .legend i.k { display: inline-block; box-sizing: border-box; width: 13px; height: 13px;
+  position: relative; vertical-align: middle; }
+i.s { background: var(--mark); }
+i.b, i.r { border: 1.5px solid var(--mark); }
+i.r::after { content: ""; position: absolute; left: -2px; top: 5px; width: 14px; height: 1.5px; background: var(--mark);
+  transform: rotate(-45deg); }
+i.n::after { content: ""; position: absolute; left: 3px; top: 5.5px; width: 6px; height: 1.5px;
+  background: var(--lamp-off); }
+
+tfoot tr.tot th, tfoot tr.tot td { height: 34px; border-bottom: 2px solid var(--mark); border-top: 2px solid var(--mark);
+  font-size: 12px; font-weight: 800; color: var(--mark); padding: 0 6px; text-align: right; }
+tfoot tr.use th, tfoot tr.use td { height: 34px; padding: 0 6px; text-align: right; font-size: 12px; color: var(--mark);
+  border-bottom: 1px solid var(--lab-rule); }
+tfoot tr.use:last-child > * { border-bottom: 2px solid var(--mark); }
+tfoot tr.use th.lab2 { text-align: left; padding-left: 10px; font-weight: 800; }
+tfoot tr.use td.w b { font-weight: 900; font-size: 13px; } tfoot tr.use td.w .qg { font-weight: 600; }
+tr.tot .lab { text-align: left; padding-left: 10px; text-transform: uppercase; font-size: 13px; }
+tr.tot td.w { background: var(--lab-blue); color: var(--lab-on-blue); font-size: 15px;
+  border-left-color: color-mix(in srgb, var(--lab-on-blue) 35%, transparent); }
+tr.tot td.note { color: var(--lab-mute); font-weight: 600; text-align: left; padding: 5px 6px 5px 12px; line-height: 1.3;
+  font-size: 11px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; font-size: 12px; color: var(--lab-mute);
+  padding-top: 12px; }
+.legend > b { color: var(--mark); font-weight: 800; }
+.legend i.k { margin-right: 5px; }
+.legend .qsw { display: inline-block; width: 13px; height: 20px; background: var(--qcol); border-top: 5px solid var(--mark);
+  box-sizing: border-box; vertical-align: middle; margin-right: 5px; }
+.legend .flag { margin: 0 5px 0 0; vertical-align: 0; }
+.lo-key { color: var(--lab-red); font-weight: 800; margin-right: 5px; }
+/* A week with 2 or fewer games: a red box on the games numeral, so the sign is a shape and not only a color. */
+.few { display: inline-block; min-width: 1.1em; padding: 0 2px; margin-left: 1px; border: 1.5px solid var(--lab-red);
+  color: var(--lab-red); font-weight: 800; text-align: center; line-height: 1.15; }
+.few-key { color: var(--lab-mute); margin-right: 5px; }
+/* The footer percents: the bands of pctClass in draft/board.py, with a bar meter (3 bars = 90%+, 2 = 70-89%, 1 = less) */
+.pc { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.pc b { font-weight: 900; }
+.mtr { display: inline-flex; align-items: flex-end; gap: 1px; height: 10px; }
+.mtr i { display: block; width: 3px; background: var(--vrule); }
+.mtr i:nth-child(1) { height: 4px; } .mtr i:nth-child(2) { height: 7px; } .mtr i:nth-child(3) { height: 10px; }
+.p3 { color: var(--mark); } .p2 { color: var(--lab-ink); }
+.p3 .mtr i, .p2 .mtr i:nth-child(-n+2) { background: currentColor; }
+.p1 { background: var(--lab-red); color: var(--lab-on-red); padding: 1px 3px; }
+.p1 .mtr i:nth-child(1) { background: var(--lab-on-red); }
+.p1 .mtr i:nth-child(n+2) { background: color-mix(in srgb, var(--lab-on-red) 35%, transparent); }
+.pc-key { display: inline-flex; gap: 8px; margin-right: 5px; }
+.q-key { color: var(--lab-mute); font-weight: 600; margin-right: 5px; }
+.foot { max-width: 72ch; margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--lab-mute); text-wrap: pretty; }
+
+/* Phone: one row for each player that opens and closes */
+.mob { display: none; }
+@media (max-width: 899px) {
+  .roster { padding-block: 16px 24px; padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right)); }
+  .meta div:first-child { padding-left: 0; border-left: 0; }
+  /* With a record, the record takes the left column and the two week items stack at its right, so no item wraps
+     alone under the record at 390px. */
+  .meta.with-rec { display: grid; grid-template-columns: auto 1fr; row-gap: 8px; }
+  .meta.with-rec .rec { grid-row: span 2; align-self: center; padding-right: 16px; }
+  .scroll { display: none; }
+  .mob { display: block; margin: 10px -16px 0; }
+  .m-head, .m-p summary { display: grid; grid-template-columns: 44px 34px 1fr 30px 46px 26px; align-items: center;
+    column-gap: 0; }
+  .m-head { font-size: 11px; font-weight: 800; color: var(--mark); padding: 0 0 5px; border-bottom: 2px solid var(--mark); }
+  .m-head span { padding: 0 4px; } .m-head span:nth-child(1) { padding-left: 16px; text-align: left; }
+  .m-head span:nth-child(2), .m-head span:nth-child(4), .m-head span:nth-child(5) { text-align: right; }
+  .m-head span:nth-child(3) { padding-left: 10px; }
+  .m-p { border-bottom: 1px solid var(--lab-rule); }
+  .m-p:nth-of-type(even) { background: var(--zebra); }
+  .m-p summary { list-style: none; cursor: pointer; min-height: 52px; }
+  .m-p summary::-webkit-details-marker { display: none; }
+  .m-p summary:focus-visible { outline: 2px solid var(--mark); outline-offset: -2px; }
+  .m-p .band { align-self: stretch; display: flex; align-items: center; justify-content: center; }
+  .m-p .rk { text-align: right; padding-right: 4px; }
+  .m-p .nm { padding: 6px 4px 6px 10px; line-height: 1; min-width: 0; }
+  .m-p .nm small { display: block; font-size: 12px; color: var(--lab-mute); margin-top: 3px; }
+  .m-p .gp, .m-p .tg { text-align: right; font-size: 15px; padding-right: 4px; }
+  .m-p .tg { font-weight: 800; color: var(--mark); border-left: 1px solid var(--vrule); align-self: stretch; display: flex;
+    align-items: center; justify-content: flex-end; }
+  .chev { justify-self: center; width: 8px; height: 8px; border-right: 2px solid var(--mark);
+    border-bottom: 2px solid var(--mark); transform: translateY(-2px) rotate(45deg);
+    transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+  .m-p[open] .chev { transform: translateY(2px) rotate(-135deg); }
+  .m-p[open] summary { border-bottom: 1px solid var(--lab-rule); }
+  .m-body { padding: 10px 16px 14px 16px; display: grid; gap: 12px; }
+  .m-body dl { margin: 0; display: grid; }
+  .m-body dt { font-size: 11px; font-weight: 800; color: var(--mark); }
+  .m-body dd { margin: 2px 0 0; font-size: 14px; }
+  .m-body dd.none { color: var(--lab-mute); }
+  .m-body dl > div { padding: 0 6px; text-align: right; }
+  .m-body dl > div + div { border-left: 1px solid var(--vrule); }
+  .m-stats { grid-template-columns: repeat(7, 1fr); }
+  .m-stats > div:first-child, .m-weeks > div:first-child { padding-left: 0; }
+  .m-weeks { grid-template-columns: repeat(4, 1fr); }
+  .m-weeks dd b { font-size: 16px; font-weight: 700; }
+  .m-weeks dd s { text-decoration: none; color: var(--lab-mute); }
+  .m-weeks dd small { display: block; font-size: 11px; font-weight: 600; color: var(--lab-mute); }
+  .m-weeks .lo dd b { color: var(--lab-red); }
+  .m-weeks > div:last-child dd b { font-weight: 900; color: var(--mark); }
+  .m-weeks > div.lo:last-child dd b { color: var(--lab-red); }
+  .m-grid { display: grid; grid-template-columns: repeat(var(--days), 1fr); }
+  .m-grid > span { text-align: center; font-size: 10px; font-weight: 700; color: var(--lab-mute); line-height: 1.1;
+    padding: 2px 0; }
+  .m-grid > span:nth-child(-n+21) { padding-bottom: 3px; }
+  .m-grid > span:nth-child(n+22) { padding: 4px 0 5px; }
+  .m-grid u { display: block; text-decoration: none; color: var(--lab-ink); }
+  .m-grid > .q { background: var(--qcol); }
+  .m-p:nth-of-type(even) .m-grid > .q { background: var(--qcol-z); }
+  .m-p .m-grid > .q:nth-child(-n+21), .m-p:nth-of-type(even) .m-grid > .q:nth-child(-n+21) {
+    background: var(--mark); color: var(--lab-stock); }
+  .m-grid > .q:nth-child(-n+21) u { color: var(--lab-stock); }
+  .m-grid > .wk1 { border-left: 1px solid var(--vrule); }
+  .m-grid i { width: 12px; height: 12px; }
+  .m-tot { padding: 10px 16px 4px; border-top: 2px solid var(--mark); border-bottom: 2px solid var(--mark);
+    color: var(--mark); }
+  .m-tot b { text-transform: uppercase; font-weight: 800; font-size: 13px; }
+  .m-tot dl { display: grid; grid-template-columns: repeat(4, 1fr); margin: 6px 0; }
+  .m-tot dl > div { text-align: right; padding: 0 6px; } .m-tot dl > div + div { border-left: 1px solid var(--vrule); }
+  .m-tot dt { font-size: 11px; font-weight: 800; }
+  .m-tot dd { margin: 0; font-size: 18px; font-weight: 900; }
+  .m-tot p { margin: 0 0 6px; font-size: 12px; color: var(--lab-mute); font-weight: 600; }
+  .m-tot p.ul { margin: 0; padding-top: 6px; border-top: 1px solid var(--vrule); font-size: 11px; font-weight: 800;
+    color: var(--mark); }
+  .m-tot dl.u { margin-top: 2px; }
+  .m-tot dl.u dd b { font-size: 15px; }
+  .m-tot dl.u dd small { display: block; font-size: 11px; font-weight: 600; color: var(--lab-mute); }
+  .legend { padding-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+</style>
+</head>
+<body class="lab">
+<header class="lab-bar"><a class="lab-name" href="../">Fantasy Hoops Lab</a>
+<button class="lab-open" type="button" aria-controls="lab-menu" aria-expanded="false">Menu</button></header>
+<nav class="lab-menu" id="lab-menu" aria-label="Site">
+<button class="lab-close" type="button">Close</button>
+<a class="lab-site" href="../">Fantasy<br>Hoops Lab<small>2026–27 · 14-team league</small></a>
+<ul>
+<li><a href="../">Home</a></li>
+<li><a href="../roster/" aria-current="page">Roster</a></li>
+<li><a href="../adds/">Adds plan</a></li>
+<li><a href="../free-agents/">Free agents</a></li>
+<li><a href="../trade/">Trades</a></li>
+<li><a href="../players/">Players</a></li>
+<li><a href="../playoffs/">Playoffs</a></li>
+<li><a href="../league/">League</a></li>
+<li><a href="../luck/">Luck</a></li>
+</ul>
+<div class="lab-theme" role="group" aria-labelledby="lab-theme-l">
+<span id="lab-theme-l">Theme</span>
+<div class="lab-seg"><button type="button" data-set="system" aria-pressed="true">Auto</button><button type="button" data-set="light" aria-pressed="false">Light</button><button type="button" data-set="dark" aria-pressed="false">Dark</button></div>
+</div>
+</nav>
+<div class="lab-scrim" hidden></div>
+<main class="lab-main roster">
+<header class="head">
+<h1>TradeMark<sup>™</sup></h1>
+<dl class="meta with-rec">
+<div class="rec"><dt>Record</dt><dd><strong>3-3-0</strong></dd></div>
+<div><dt>This week</dt><dd><strong>Week 7</strong> · <strong class="red">4</strong> of 5 adds used</dd></div>
+<div><dt>Playoffs</dt><dd><strong>Wk19–21</strong> · Mar 8–28</dd></div>
+</dl>
+</header>
+<div class="scroll" tabindex="0" role="region" aria-label="Roster table">
+<table class="desk lab-t">
+<caption class="vh">Roster in rank order: season stats per game, playoff starts and games, and the playoff day grid. IL players count in the starts.</caption>
+<colgroup><col class="c-band"><col class="c-rk"><col class="c-pl"><col class="c-n" span="8"><col class="c-w" span="4"><col class="c-d" span="21"></colgroup>
+<thead>
+<tr class="top"><td colspan="3"></td><th colspan="8" scope="colgroup" class="l sec">2026–27 season · per game</th><th colspan="4" scope="colgroup" class="fine sec">Playoff starts / games</th><th colspan="21" scope="colgroup" class="l sec gdh">Playoff days · Mar 8–28 · <i class="qk" aria-hidden="true"></i>quality day</th></tr>
+<tr class="sub"><th scope="col" class="l">Team</th><th scope="col">Rk</th><th scope="col" class="l">Player</th><th scope="col" class="s1">GP</th><th scope="col">MIN</th><th scope="col">PTS</th><th scope="col">REB</th><th scope="col">AST</th><th scope="col">3PM</th><th scope="col">STL</th><th scope="col">BLK</th><th scope="col" class="w w1">Wk19</th><th scope="col" class="w">Wk20</th><th scope="col" class="w">Wk21</th><th scope="col" class="w t">T</th><th scope="col" class="d wk1"><abbr title="Monday March 8">M</abbr><u>8</u></th><th scope="col" class="d"><abbr title="Tuesday March 9">T</abbr><u>9</u></th><th scope="col" class="d"><abbr title="Wednesday March 10">W</abbr><u>10</u></th><th scope="col" class="d"><abbr title="Thursday March 11">T</abbr><u>11</u></th><th scope="col" class="d q"><abbr title="Friday March 12, quality day">F</abbr><u>12</u></th><th scope="col" class="d"><abbr title="Saturday March 13">S</abbr><u>13</u></th><th scope="col" class="d"><abbr title="Sunday March 14">S</abbr><u>14</u></th><th scope="col" class="d q wk1"><abbr title="Monday March 15, quality day">M</abbr><u>15</u></th><th scope="col" class="d"><abbr title="Tuesday March 16">T</abbr><u>16</u></th><th scope="col" class="d"><abbr title="Wednesday March 17">W</abbr><u>17</u></th><th scope="col" class="d"><abbr title="Thursday March 18">T</abbr><u>18</u></th><th scope="col" class="d q"><abbr title="Friday March 19, quality day">F</abbr><u>19</u></th><th scope="col" class="d"><abbr title="Saturday March 20">S</abbr><u>20</u></th><th scope="col" class="d"><abbr title="Sunday March 21">S</abbr><u>21</u></th><th scope="col" class="d wk1"><abbr title="Monday March 22">M</abbr><u>22</u></th><th scope="col" class="d q"><abbr title="Tuesday March 23, quality day">T</abbr><u>23</u></th><th scope="col" class="d"><abbr title="Wednesday March 24">W</abbr><u>24</u></th><th scope="col" class="d"><abbr title="Thursday March 25">T</abbr><u>25</u></th><th scope="col" class="d q"><abbr title="Friday March 26, quality day">F</abbr><u>26</u></th><th scope="col" class="d"><abbr title="Saturday March 27">S</abbr><u>27</u></th><th scope="col" class="d"><abbr title="Sunday March 28">S</abbr><u>28</u></th></tr>
+</thead>
+<tbody>
+<tr><td class="band" style="--team:#00538c;--team-ink:#ffffff">DAL</td><td class="rk">6</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=cooper-flagg" data-player="cooper-flagg">Cooper Flagg</a></b><small>DAL · SG/SF/PF · BN</small></th><td class="n s1">22</td><td class="n">34.5</td><td class="n">25.2</td><td class="n">6.5</td><td class="n">7.0</td><td class="n">1.5</td><td class="n">2.1</td><td class="n">0.9</td><td class="w w1">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w t">12<s aria-hidden="true">/12</s><span class="vh"> starts of 12 games</span><small class="qg">3 q</small><span class="vh">, 3 on quality days</span></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts" title="Mon Mar 8: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 9: starts" title="Tue Mar 9: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 10: no game" title="Wed Mar 10: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 11: starts" title="Thu Mar 11: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game" title="Fri Mar 12, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 13: starts" title="Sat Mar 13: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts" title="Mon Mar 15, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 16: no game" title="Tue Mar 16: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 17: starts" title="Wed Mar 17: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 18: no game" title="Thu Mar 18: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts" title="Fri Mar 19, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 20: no game" title="Sat Mar 20: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 21: starts" title="Sun Mar 21: starts"></i></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts" title="Mon Mar 22: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game" title="Tue Mar 23, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 24: starts" title="Wed Mar 24: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts" title="Fri Mar 26, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 27: no game" title="Sat Mar 27: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 28: starts" title="Sun Mar 28: starts"></i></td></tr>
+<tr><td class="band" style="--team:#0c2340;--team-ink:#ffffff">NO</td><td class="rk">32</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=jeremiah-fears" data-player="jeremiah-fears">Jeremiah Fears</a></b><small>NO · PG/SG · PG</small></th><td class="n s1">25</td><td class="n">30.8</td><td class="n">15.5</td><td class="n">4.6</td><td class="n">5.5</td><td class="n">1.0</td><td class="n">1.3</td><td class="n">0.5</td><td class="w w1">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="w t">11<s aria-hidden="true">/11</s><span class="vh"> starts of 11 games</span><small class="qg">4 q</small><span class="vh">, 4 on quality days</span></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts" title="Mon Mar 8: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 9: no game" title="Tue Mar 9: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 10: starts" title="Wed Mar 10: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 11: no game" title="Thu Mar 11: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts" title="Fri Mar 12, quality day: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 13: starts" title="Sat Mar 13: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game" title="Mon Mar 15, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 16: starts" title="Tue Mar 16: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 17: no game" title="Wed Mar 17: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 18: starts" title="Thu Mar 18: starts"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts" title="Fri Mar 19, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 20: no game" title="Sat Mar 20: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 21: starts" title="Sun Mar 21: starts"></i></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game" title="Mon Mar 22: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts" title="Tue Mar 23, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 24: no game" title="Wed Mar 24: no game"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts" title="Fri Mar 26, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 27: no game" title="Sat Mar 27: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 28: starts" title="Sun Mar 28: starts"></i></td></tr>
+<tr class="il"><td class="band" style="--team:#0077c0;--team-ink:#ffffff">ORL</td><td class="rk">41</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=paolo-banchero" data-player="paolo-banchero">Paolo Banchero</a></b> <em class="flag" title="On IL now. Counts in the playoff starts.">IL</em><small>ORL · PF · IL</small></th><td class="n s1">2</td><td class="n">34.0</td><td class="n">24.5</td><td class="n">6.5</td><td class="n">7.5</td><td class="n">1.5</td><td class="n">1.0</td><td class="n">0.0</td><td class="w w1">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w t">11<s aria-hidden="true">/11</s><span class="vh"> starts of 11 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game" title="Mon Mar 8: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 9: starts" title="Tue Mar 9: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 10: starts" title="Wed Mar 10: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 11: no game" title="Thu Mar 11: no game"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game" title="Fri Mar 12, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 13: starts" title="Sat Mar 13: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts" title="Mon Mar 15, quality day: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 16: starts" title="Tue Mar 16: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 17: no game" title="Wed Mar 17: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 18: starts" title="Thu Mar 18: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game" title="Fri Mar 19, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 20: starts" title="Sat Mar 20: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 21: no game" title="Sun Mar 21: no game"></i></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts" title="Mon Mar 22: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game" title="Tue Mar 23, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 24: starts" title="Wed Mar 24: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts" title="Fri Mar 26, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 27: no game" title="Sat Mar 27: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 28: starts" title="Sun Mar 28: starts"></i></td></tr>
+<tr><td class="band" style="--team:#00788c;--team-ink:#ffffff">CHA</td><td class="rk">43</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=brandon-miller" data-player="brandon-miller">Brandon Miller</a></b><small>CHA · SF/PF · PF</small></th><td class="n s1">20</td><td class="n">31.4</td><td class="n">19.1</td><td class="n">4.2</td><td class="n">2.8</td><td class="n">2.8</td><td class="n">0.9</td><td class="n">0.7</td><td class="w w1">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w t">11<s aria-hidden="true">/11</s><span class="vh"> starts of 11 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts" title="Mon Mar 8: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 9: no game" title="Tue Mar 9: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 10: starts" title="Wed Mar 10: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 11: starts" title="Thu Mar 11: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game" title="Fri Mar 12, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 13: starts" title="Sat Mar 13: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game" title="Mon Mar 15, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 16: starts" title="Tue Mar 16: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 17: no game" title="Wed Mar 17: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 18: starts" title="Thu Mar 18: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game" title="Fri Mar 19, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 20: starts" title="Sat Mar 20: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 21: no game" title="Sun Mar 21: no game"></i></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts" title="Mon Mar 22: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game" title="Tue Mar 23, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 24: starts" title="Wed Mar 24: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts" title="Fri Mar 26, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 27: no game" title="Sat Mar 27: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 28: starts" title="Sun Mar 28: starts"></i></td></tr>
+<tr><td class="band" style="--team:#1d1160;--team-ink:#ffffff">PHX</td><td class="rk">51</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=dejounte-murray" data-player="dejounte-murray">Dejounte Murray</a></b><small>PHX · PG/SG · BN</small></th><td class="n s1">10</td><td class="n">30.0</td><td class="n">13.3</td><td class="n">4.3</td><td class="n">4.2</td><td class="n">0.9</td><td class="n">1.6</td><td class="n">0.5</td><td class="w w1">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="w t">12<s aria-hidden="true">/12</s><span class="vh"> starts of 12 games</span><small class="qg">4 q</small><span class="vh">, 4 on quality days</span></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts" title="Mon Mar 8: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 9: starts" title="Tue Mar 9: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 10: no game" title="Wed Mar 10: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 11: starts" title="Thu Mar 11: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game" title="Fri Mar 12, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 13: starts" title="Sat Mar 13: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts" title="Mon Mar 15, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 16: no game" title="Tue Mar 16: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 17: starts" title="Wed Mar 17: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 18: no game" title="Thu Mar 18: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts" title="Fri Mar 19, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 20: no game" title="Sat Mar 20: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 21: starts" title="Sun Mar 21: starts"></i></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game" title="Mon Mar 22: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts" title="Tue Mar 23, quality day: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 24: starts" title="Wed Mar 24: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts" title="Fri Mar 26, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 27: no game" title="Sat Mar 27: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 28: starts" title="Sun Mar 28: starts"></i></td></tr>
+<tr><td class="band" style="--team:#c8102e;--team-ink:#ffffff">ATL</td><td class="rk">59</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=onyeka-okongwu" data-player="onyeka-okongwu">Onyeka Okongwu</a></b><small>ATL · C · C</small></th><td class="n s1">23</td><td class="n">31.2</td><td class="n">13.8</td><td class="n">8.1</td><td class="n">2.6</td><td class="n">1.7</td><td class="n">0.9</td><td class="n">0.9</td><td class="w w1">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="w">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w t">11<s aria-hidden="true">/11</s><span class="vh"> starts of 11 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts" title="Mon Mar 8: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 9: no game" title="Tue Mar 9: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 10: starts" title="Wed Mar 10: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 11: starts" title="Thu Mar 11: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game" title="Fri Mar 12, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 13: starts" title="Sat Mar 13: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts" title="Mon Mar 15, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 16: no game" title="Tue Mar 16: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 17: starts" title="Wed Mar 17: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 18: no game" title="Thu Mar 18: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts" title="Fri Mar 19, quality day: starts"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 20: starts" title="Sat Mar 20: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 21: no game" title="Sun Mar 21: no game"></i></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts" title="Mon Mar 22: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game" title="Tue Mar 23, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 24: starts" title="Wed Mar 24: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game" title="Fri Mar 26, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 27: starts" title="Sat Mar 27: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 28: no game" title="Sun Mar 28: no game"></i></td></tr>
+<tr><td class="band" style="--team:#ce1141;--team-ink:#ffffff">TOR</td><td class="rk">61</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=immanuel-quickley" data-player="immanuel-quickley">Immanuel Quickley</a></b><small>TOR · PG/SG · SG</small></th><td class="n s1">20</td><td class="n">32.5</td><td class="n">17.1</td><td class="n">3.9</td><td class="n">7.4</td><td class="n">2.6</td><td class="n">0.8</td><td class="n">0.1</td><td class="w w1">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="w lo">3<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w t lo">10<s aria-hidden="true">/11</s><span class="vh"> starts of 11 games</span><small class="qg">4 q</small><span class="vh">, 4 on quality days</span></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game" title="Mon Mar 8: no game"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 9: no game" title="Tue Mar 9: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 10: starts" title="Wed Mar 10: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 11: no game" title="Thu Mar 11: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts" title="Fri Mar 12, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 13: no game" title="Sat Mar 13: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 14: starts" title="Sun Mar 14: starts"></i></td><td class="d q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts" title="Mon Mar 15, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 16: no game" title="Tue Mar 16: no game"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 17: no game" title="Wed Mar 17: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 18: starts" title="Thu Mar 18: starts"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts" title="Fri Mar 19, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 20: no game" title="Sat Mar 20: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 21: starts" title="Sun Mar 21: starts"></i></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game" title="Mon Mar 22: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts" title="Tue Mar 23, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 24: no game" title="Wed Mar 24: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 25: starts" title="Thu Mar 25: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game" title="Fri Mar 26, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 27: starts" title="Sat Mar 27: starts"></i></td><td class="d"><i class="b" role="img" aria-label="Sun Mar 28: game, sits" title="Sun Mar 28: game, sits"></i></td></tr>
+<tr><td class="band" style="--team:#00788c;--team-ink:#ffffff">CHA</td><td class="rk">66</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=coby-white" data-player="coby-white">Coby White</a></b><small>CHA · PG/SG · Util</small></th><td class="n s1">15</td><td class="n">24.7</td><td class="n">17.8</td><td class="n">2.7</td><td class="n">4.1</td><td class="n">2.5</td><td class="n">0.7</td><td class="n">0.3</td><td class="w w1 lo">2<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w lo">2<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w t lo">7<s aria-hidden="true">/10</s><span class="vh"> starts of 10 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts" title="Mon Mar 8: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 9: no game" title="Tue Mar 9: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 10: starts" title="Wed Mar 10: starts"></i></td><td class="d"><i class="r" role="img" aria-label="Thu Mar 11: rests on back-to-back" title="Thu Mar 11: rests on back-to-back"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game" title="Fri Mar 12, quality day: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Sat Mar 13: game, sits" title="Sat Mar 13: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game" title="Mon Mar 15, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 16: starts" title="Tue Mar 16: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 17: no game" title="Wed Mar 17: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 18: starts" title="Thu Mar 18: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game" title="Fri Mar 19, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 20: starts" title="Sat Mar 20: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 21: no game" title="Sun Mar 21: no game"></i></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts" title="Mon Mar 22: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game" title="Tue Mar 23, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 24: starts" title="Wed Mar 24: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="b" role="img" aria-label="Fri Mar 26, quality day: game, sits" title="Fri Mar 26, quality day: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 27: no game" title="Sat Mar 27: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Sun Mar 28: game, sits" title="Sun Mar 28: game, sits"></i></td></tr>
+<tr><td class="band" style="--team:#007a33;--team-ink:#ffffff">BOS</td><td class="rk">81</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=derrick-white" data-player="derrick-white">Derrick White</a></b><small>BOS · PG/SG · BN</small></th><td class="n s1">23</td><td class="n">30.0</td><td class="n">12.8</td><td class="n">3.2</td><td class="n">5.0</td><td class="n">1.9</td><td class="n">1.2</td><td class="n">0.6</td><td class="w w1">4<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w lo">1<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w lo">1<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w t lo">6<s aria-hidden="true">/11</s><span class="vh"> starts of 11 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game" title="Mon Mar 8: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 9: starts" title="Tue Mar 9: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 10: no game" title="Wed Mar 10: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 11: starts" title="Thu Mar 11: starts"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts" title="Fri Mar 12, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 13: no game" title="Sat Mar 13: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 14: starts" title="Sun Mar 14: starts"></i></td><td class="d q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game" title="Mon Mar 15, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 16: starts" title="Tue Mar 16: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 17: no game" title="Wed Mar 17: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Thu Mar 18: game, sits" title="Thu Mar 18: game, sits"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game" title="Fri Mar 19, quality day: no game"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 20: no game" title="Sat Mar 20: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Sun Mar 21: game, sits" title="Sun Mar 21: game, sits"></i></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game" title="Mon Mar 22: no game"></i></td><td class="d q"><i class="b" role="img" aria-label="Tue Mar 23, quality day: game, sits" title="Tue Mar 23, quality day: game, sits"></i></td><td class="d"><i class="b" role="img" aria-label="Wed Mar 24: game, sits" title="Wed Mar 24: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game" title="Fri Mar 26, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 27: starts" title="Sat Mar 27: starts"></i></td><td class="d"><i class="b" role="img" aria-label="Sun Mar 28: game, sits" title="Sun Mar 28: game, sits"></i></td></tr>
+<tr><td class="band" style="--team:#007ac1;--team-ink:#ffffff">OKC</td><td class="rk">85</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=ajay-mitchell" data-player="ajay-mitchell">Ajay Mitchell</a></b><small>OKC · PG/SG/SF · BN</small></th><td class="n s1">22</td><td class="n">29.4</td><td class="n">17.6</td><td class="n">3.5</td><td class="n">4.0</td><td class="n">1.0</td><td class="n">1.0</td><td class="n">0.3</td><td class="w w1 lo">2<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w lo">2<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w lo">1<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="w t lo">5<s aria-hidden="true">/11</s><span class="vh"> starts of 11 games</span><small class="qg">3 q</small><span class="vh">, 3 on quality days</span></td><td class="d wk1"><i class="b" role="img" aria-label="Mon Mar 8: game, sits" title="Mon Mar 8: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 9: no game" title="Tue Mar 9: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Wed Mar 10: game, sits" title="Wed Mar 10: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 11: no game" title="Thu Mar 11: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts" title="Fri Mar 12, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 13: no game" title="Sat Mar 13: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 14: starts" title="Sun Mar 14: starts"></i></td><td class="d q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game" title="Mon Mar 15, quality day: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Tue Mar 16: game, sits" title="Tue Mar 16: game, sits"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 17: starts" title="Wed Mar 17: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 18: no game" title="Thu Mar 18: no game"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game" title="Fri Mar 19, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 20: starts" title="Sat Mar 20: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 21: no game" title="Sun Mar 21: no game"></i></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game" title="Mon Mar 22: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts" title="Tue Mar 23, quality day: starts"></i></td><td class="d"><i class="b" role="img" aria-label="Wed Mar 24: game, sits" title="Wed Mar 24: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 25: no game" title="Thu Mar 25: no game"></i></td><td class="d q"><i class="b" role="img" aria-label="Fri Mar 26, quality day: game, sits" title="Fri Mar 26, quality day: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 27: no game" title="Sat Mar 27: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Sun Mar 28: game, sits" title="Sun Mar 28: game, sits"></i></td></tr>
+<tr><td class="band" style="--team:#ce1141;--team-ink:#ffffff">CHI</td><td class="rk">95</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=matas-buzelis" data-player="matas-buzelis">Matas Buzelis</a></b><small>CHI · SF/PF · SF</small></th><td class="n s1">23</td><td class="n">28.3</td><td class="n">15.8</td><td class="n">4.7</td><td class="n">2.0</td><td class="n">2.1</td><td class="n">0.4</td><td class="n">0.9</td><td class="w w1 lo">2<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w lo">3<s aria-hidden="true">/4</s><span class="vh"> starts of 4 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w t lo">8<s aria-hidden="true">/10</s><span class="vh"> starts of 10 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game" title="Mon Mar 8: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 9: starts" title="Tue Mar 9: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Wed Mar 10: no game" title="Wed Mar 10: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 11: starts" title="Thu Mar 11: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game" title="Fri Mar 12, quality day: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Sat Mar 13: game, sits" title="Sat Mar 13: game, sits"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 14: no game" title="Sun Mar 14: no game"></i></td><td class="d q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts" title="Mon Mar 15, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Tue Mar 16: no game" title="Tue Mar 16: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Wed Mar 17: starts" title="Wed Mar 17: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 18: no game" title="Thu Mar 18: no game"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game" title="Fri Mar 19, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 20: starts" title="Sat Mar 20: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 21: no game" title="Sun Mar 21: no game"></i></td><td class="d wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts" title="Mon Mar 22: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game" title="Tue Mar 23, quality day: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Wed Mar 24: game, sits" title="Wed Mar 24: game, sits"></i></td><td class="d"><i class="s" role="img" aria-label="Thu Mar 25: starts" title="Thu Mar 25: starts"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game" title="Fri Mar 26, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 27: starts" title="Sat Mar 27: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 28: no game" title="Sun Mar 28: no game"></i></td></tr>
+<tr class="il"><td class="band" style="--team:#1d428a;--team-ink:#ffffff">GS</td><td class="rk">138</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=draymond-green" data-player="draymond-green">Draymond Green</a></b> <em class="flag" title="On IL now. Counts in the playoff starts.">IL</em><small>GS · PF/C · IL</small></th><td class="n s1">19</td><td class="n">25.7</td><td class="n">4.1</td><td class="n">4.8</td><td class="n">5.9</td><td class="n">0.6</td><td class="n">0.8</td><td class="n">0.7</td><td class="w w1">3<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w">2<s aria-hidden="true">/<span class="few">2</span></s><span class="vh"> starts of 2 games, 2 or fewer games</span><small class="qg">1 q</small><span class="vh">, 1 on quality days</span></td><td class="w lo">1<s aria-hidden="true">/3</s><span class="vh"> starts of 3 games</span><small class="qg">0 q</small><span class="vh">, 0 on quality days</span></td><td class="w t lo">6<s aria-hidden="true">/8</s><span class="vh"> starts of 8 games</span><small class="qg">2 q</small><span class="vh">, 2 on quality days</span></td><td class="d wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game" title="Mon Mar 8: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 9: starts" title="Tue Mar 9: starts"></i></td><td class="d"><i class="r" role="img" aria-label="Wed Mar 10: rests on back-to-back" title="Wed Mar 10: rests on back-to-back"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 11: no game" title="Thu Mar 11: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts" title="Fri Mar 12, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 13: no game" title="Sat Mar 13: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sun Mar 14: starts" title="Sun Mar 14: starts"></i></td><td class="d q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game" title="Mon Mar 15, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Tue Mar 16: starts" title="Tue Mar 16: starts"></i></td><td class="d"><i class="r" role="img" aria-label="Wed Mar 17: rests on back-to-back" title="Wed Mar 17: rests on back-to-back"></i></td><td class="d"><i class="n" role="img" aria-label="Thu Mar 18: no game" title="Thu Mar 18: no game"></i></td><td class="d q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts" title="Fri Mar 19, quality day: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sat Mar 20: no game" title="Sat Mar 20: no game"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 21: no game" title="Sun Mar 21: no game"></i></td><td class="d wk1"><i class="b" role="img" aria-label="Mon Mar 22: game, sits" title="Mon Mar 22: game, sits"></i></td><td class="d q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game" title="Tue Mar 23, quality day: no game"></i></td><td class="d"><i class="b" role="img" aria-label="Wed Mar 24: game, sits" title="Wed Mar 24: game, sits"></i></td><td class="d"><i class="r" role="img" aria-label="Thu Mar 25: rests on back-to-back" title="Thu Mar 25: rests on back-to-back"></i></td><td class="d q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game" title="Fri Mar 26, quality day: no game"></i></td><td class="d"><i class="s" role="img" aria-label="Sat Mar 27: starts" title="Sat Mar 27: starts"></i></td><td class="d"><i class="n" role="img" aria-label="Sun Mar 28: no game" title="Sun Mar 28: no game"></i></td></tr>
+</tbody>
+<tfoot>
+<tr class="tot"><th colspan="3" scope="row" class="lab">Team starts</th><td colspan="8" class="note s1">19 starts lost to a full lineup (Mitchell 6, White 5, White 3, Buzelis 2, Green 2, Quickley 1) · 4 open slots on quality days</td><td class="w w1">39</td><td class="w">38</td><td class="w">33</td><td class="w t">110</td><td class="d wk1"></td><td class="d"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d q wk1"></td><td class="d"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d wk1"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td></tr>
+<tr class="use"><th colspan="11" scope="row" class="lab2">Used (started / games) · 110/129 · 85%</th><td class="w w1"><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>91%</b><span class="vh"> (90% or more)</span></span><small class="qg">39/43</small><span class="vh"> (39 of 43 games start)</span></td><td class="w"><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>93%</b><span class="vh"> (90% or more)</span></span><small class="qg">38/41</small><span class="vh"> (38 of 41 games start)</span></td><td class="w"><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>73%</b><span class="vh"> (70% to 89%)</span></span><small class="qg">33/45</small><span class="vh"> (33 of 45 games start)</span></td><td class="w t"><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>85%</b><span class="vh"> (70% to 89%)</span></span><small class="qg">110/129</small><span class="vh"> (110 of 129 games start)</span></td><td class="d wk1"></td><td class="d"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d q wk1"></td><td class="d"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d wk1"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td></tr>
+<tr class="use"><th colspan="11" scope="row" class="lab2">vs ideal · 110/126 · 87%</th><td class="w w1"><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>93%</b><span class="vh"> (90% or more)</span></span><small class="qg">39/42</small><span class="vh"> (39 of 42 ideal games)</span></td><td class="w"><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>90%</b><span class="vh"> (90% or more)</span></span><small class="qg">38/42</small><span class="vh"> (38 of 42 ideal games)</span></td><td class="w"><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>79%</b><span class="vh"> (70% to 89%)</span></span><small class="qg">33/42</small><span class="vh"> (33 of 42 ideal games)</span></td><td class="w t"><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>87%</b><span class="vh"> (70% to 89%)</span></span><small class="qg">110/126</small><span class="vh"> (110 of 126 ideal games)</span></td><td class="d wk1"></td><td class="d"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d q wk1"></td><td class="d"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d wk1"></td><td class="d q"></td><td class="d"></td><td class="d"></td><td class="d q"></td><td class="d"></td><td class="d"></td></tr>
+</tfoot>
+</table>
+</div>
+<section class="mob" aria-label="Roster" style="--days:21">
+<div class="m-head" aria-hidden="true"><span>Team</span><span>Rk</span><span>Player · Pos</span><span>GP</span><span>Games</span><span></span></div>
+<details class="m-p">
+<summary><span class="band" style="--team:#00538c;--team-ink:#ffffff">DAL</span><span class="rk"><span class="vh">Rank </span>6</span><span class="nm"><b><a class="lab-pname" href="#player=cooper-flagg" data-player="cooper-flagg">Cooper Flagg</a></b><small>SG/SF/PF · BN</small></span><span class="gp"><span class="vh">, games played </span>22</span><span class="tg"><span class="vh">, playoff games </span>12</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>34.5</dd></div><div><dt>PTS</dt><dd>25.2</dd></div><div><dt>REB</dt><dd>6.5</dd></div><div><dt>AST</dt><dd>7.0</dd></div><div><dt>3PM</dt><dd>1.5</dd></div><div><dt>STL</dt><dd>2.1</dd></div><div><dt>BLK</dt><dd>0.9</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>4</b><s>/4</s><small>0 q</small></dd></div><div><dt>Wk20</dt><dd><b>4</b><s>/4</s><small>2 q</small></dd></div><div><dt>Wk21</dt><dd><b>4</b><s>/4</s><small>1 q</small></dd></div><div><dt>Total</dt><dd><b>12</b><s>/12</s><small>3 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts"></i></span><span><i class="s" role="img" aria-label="Tue Mar 9: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 10: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 11: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 13: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 16: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 17: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 18: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 20: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 21: starts"></i></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 24: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 27: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 28: starts"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#0c2340;--team-ink:#ffffff">NO</span><span class="rk"><span class="vh">Rank </span>32</span><span class="nm"><b><a class="lab-pname" href="#player=jeremiah-fears" data-player="jeremiah-fears">Jeremiah Fears</a></b><small>PG/SG · PG</small></span><span class="gp"><span class="vh">, games played </span>25</span><span class="tg"><span class="vh">, playoff games </span>11</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>30.8</dd></div><div><dt>PTS</dt><dd>15.5</dd></div><div><dt>REB</dt><dd>4.6</dd></div><div><dt>AST</dt><dd>5.5</dd></div><div><dt>3PM</dt><dd>1.0</dd></div><div><dt>STL</dt><dd>1.3</dd></div><div><dt>BLK</dt><dd>0.5</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>4</b><s>/4</s><small>1 q</small></dd></div><div><dt>Wk20</dt><dd><b>4</b><s>/4</s><small>1 q</small></dd></div><div><dt>Wk21</dt><dd><b>3</b><s>/3</s><small>2 q</small></dd></div><div><dt>Total</dt><dd><b>11</b><s>/11</s><small>4 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 9: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 10: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 11: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts"></i></span><span><i class="s" role="img" aria-label="Sat Mar 13: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 16: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 17: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 18: starts"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 20: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 21: starts"></i></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 24: no game"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 27: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 28: starts"></i></span></div>
+</div>
+</details>
+<details class="m-p il">
+<summary><span class="band" style="--team:#0077c0;--team-ink:#ffffff">ORL</span><span class="rk"><span class="vh">Rank </span>41</span><span class="nm"><b><a class="lab-pname" href="#player=paolo-banchero" data-player="paolo-banchero">Paolo Banchero</a></b> <em class="flag" title="On IL now. Counts in the playoff starts.">IL</em><small>PF · IL</small></span><span class="gp"><span class="vh">, games played </span>2</span><span class="tg"><span class="vh">, playoff games </span>11</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>34.0</dd></div><div><dt>PTS</dt><dd>24.5</dd></div><div><dt>REB</dt><dd>6.5</dd></div><div><dt>AST</dt><dd>7.5</dd></div><div><dt>3PM</dt><dd>1.5</dd></div><div><dt>STL</dt><dd>1.0</dd></div><div><dt>BLK</dt><dd>0.0</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>3</b><s>/3</s><small>0 q</small></dd></div><div><dt>Wk20</dt><dd><b>4</b><s>/4</s><small>1 q</small></dd></div><div><dt>Wk21</dt><dd><b>4</b><s>/4</s><small>1 q</small></dd></div><div><dt>Total</dt><dd><b>11</b><s>/11</s><small>2 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 9: starts"></i></span><span><i class="s" role="img" aria-label="Wed Mar 10: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 11: no game"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 13: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts"></i></span><span><i class="s" role="img" aria-label="Tue Mar 16: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 17: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 18: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 20: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 21: no game"></i></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 24: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 27: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 28: starts"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#00788c;--team-ink:#ffffff">CHA</span><span class="rk"><span class="vh">Rank </span>43</span><span class="nm"><b><a class="lab-pname" href="#player=brandon-miller" data-player="brandon-miller">Brandon Miller</a></b><small>SF/PF · PF</small></span><span class="gp"><span class="vh">, games played </span>20</span><span class="tg"><span class="vh">, playoff games </span>11</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>31.4</dd></div><div><dt>PTS</dt><dd>19.1</dd></div><div><dt>REB</dt><dd>4.2</dd></div><div><dt>AST</dt><dd>2.8</dd></div><div><dt>3PM</dt><dd>2.8</dd></div><div><dt>STL</dt><dd>0.9</dd></div><div><dt>BLK</dt><dd>0.7</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>4</b><s>/4</s><small>0 q</small></dd></div><div><dt>Wk20</dt><dd><b>3</b><s>/3</s><small>0 q</small></dd></div><div><dt>Wk21</dt><dd><b>4</b><s>/4</s><small>1 q</small></dd></div><div><dt>Total</dt><dd><b>11</b><s>/11</s><small>1 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 9: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 10: starts"></i></span><span><i class="s" role="img" aria-label="Thu Mar 11: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 13: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 16: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 17: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 18: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 20: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 21: no game"></i></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 24: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 27: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 28: starts"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#1d1160;--team-ink:#ffffff">PHX</span><span class="rk"><span class="vh">Rank </span>51</span><span class="nm"><b><a class="lab-pname" href="#player=dejounte-murray" data-player="dejounte-murray">Dejounte Murray</a></b><small>PG/SG · BN</small></span><span class="gp"><span class="vh">, games played </span>10</span><span class="tg"><span class="vh">, playoff games </span>12</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>30.0</dd></div><div><dt>PTS</dt><dd>13.3</dd></div><div><dt>REB</dt><dd>4.3</dd></div><div><dt>AST</dt><dd>4.2</dd></div><div><dt>3PM</dt><dd>0.9</dd></div><div><dt>STL</dt><dd>1.6</dd></div><div><dt>BLK</dt><dd>0.5</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>4</b><s>/4</s><small>0 q</small></dd></div><div><dt>Wk20</dt><dd><b>4</b><s>/4</s><small>2 q</small></dd></div><div><dt>Wk21</dt><dd><b>4</b><s>/4</s><small>2 q</small></dd></div><div><dt>Total</dt><dd><b>12</b><s>/12</s><small>4 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts"></i></span><span><i class="s" role="img" aria-label="Tue Mar 9: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 10: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 11: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 13: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 16: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 17: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 18: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 20: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 21: starts"></i></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts"></i></span><span><i class="s" role="img" aria-label="Wed Mar 24: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 26, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 27: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 28: starts"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#c8102e;--team-ink:#ffffff">ATL</span><span class="rk"><span class="vh">Rank </span>59</span><span class="nm"><b><a class="lab-pname" href="#player=onyeka-okongwu" data-player="onyeka-okongwu">Onyeka Okongwu</a></b><small>C · C</small></span><span class="gp"><span class="vh">, games played </span>23</span><span class="tg"><span class="vh">, playoff games </span>11</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>31.2</dd></div><div><dt>PTS</dt><dd>13.8</dd></div><div><dt>REB</dt><dd>8.1</dd></div><div><dt>AST</dt><dd>2.6</dd></div><div><dt>3PM</dt><dd>1.7</dd></div><div><dt>STL</dt><dd>0.9</dd></div><div><dt>BLK</dt><dd>0.9</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>4</b><s>/4</s><small>0 q</small></dd></div><div><dt>Wk20</dt><dd><b>4</b><s>/4</s><small>2 q</small></dd></div><div><dt>Wk21</dt><dd><b>3</b><s>/3</s><small>0 q</small></dd></div><div><dt>Total</dt><dd><b>11</b><s>/11</s><small>2 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 9: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 10: starts"></i></span><span><i class="s" role="img" aria-label="Thu Mar 11: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 13: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 16: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 17: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 18: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts"></i></span><span><i class="s" role="img" aria-label="Sat Mar 20: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 21: no game"></i></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 24: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 27: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 28: no game"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#ce1141;--team-ink:#ffffff">TOR</span><span class="rk"><span class="vh">Rank </span>61</span><span class="nm"><b><a class="lab-pname" href="#player=immanuel-quickley" data-player="immanuel-quickley">Immanuel Quickley</a></b><small>PG/SG · SG</small></span><span class="gp"><span class="vh">, games played </span>20</span><span class="tg"><span class="vh">, playoff games </span>11</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>32.5</dd></div><div><dt>PTS</dt><dd>17.1</dd></div><div><dt>REB</dt><dd>3.9</dd></div><div><dt>AST</dt><dd>7.4</dd></div><div><dt>3PM</dt><dd>2.6</dd></div><div><dt>STL</dt><dd>0.8</dd></div><div><dt>BLK</dt><dd>0.1</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>3</b><s>/3</s><small>1 q</small></dd></div><div><dt>Wk20</dt><dd><b>4</b><s>/4</s><small>2 q</small></dd></div><div class="lo"><dt>Wk21</dt><dd><b>3</b><s>/4</s><small>1 q</small></dd></div><div class="lo"><dt>Total</dt><dd><b>10</b><s>/11</s><small>4 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game"></i></span><span><i class="n" role="img" aria-label="Tue Mar 9: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 10: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 11: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 13: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 14: starts"></i></span><span class="q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 16: no game"></i></span><span><i class="n" role="img" aria-label="Wed Mar 17: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 18: starts"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 20: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 21: starts"></i></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 24: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 25: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 27: starts"></i></span><span><i class="b" role="img" aria-label="Sun Mar 28: game, sits"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#00788c;--team-ink:#ffffff">CHA</span><span class="rk"><span class="vh">Rank </span>66</span><span class="nm"><b><a class="lab-pname" href="#player=coby-white" data-player="coby-white">Coby White</a></b><small>PG/SG · Util</small></span><span class="gp"><span class="vh">, games played </span>15</span><span class="tg"><span class="vh">, playoff games </span>10</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>24.7</dd></div><div><dt>PTS</dt><dd>17.8</dd></div><div><dt>REB</dt><dd>2.7</dd></div><div><dt>AST</dt><dd>4.1</dd></div><div><dt>3PM</dt><dd>2.5</dd></div><div><dt>STL</dt><dd>0.7</dd></div><div><dt>BLK</dt><dd>0.3</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div class="lo"><dt>Wk19</dt><dd><b>2</b><s>/3</s><small>0 q</small></dd></div><div><dt>Wk20</dt><dd><b>3</b><s>/3</s><small>0 q</small></dd></div><div class="lo"><dt>Wk21</dt><dd><b>2</b><s>/4</s><small>1 q</small></dd></div><div class="lo"><dt>Total</dt><dd><b>7</b><s>/10</s><small>1 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 8: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 9: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 10: starts"></i></span><span><i class="r" role="img" aria-label="Thu Mar 11: rests on back-to-back"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game"></i></span><span><i class="b" role="img" aria-label="Sat Mar 13: game, sits"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 16: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 17: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 18: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 20: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 21: no game"></i></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 24: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="b" role="img" aria-label="Fri Mar 26, quality day: game, sits"></i></span><span><i class="n" role="img" aria-label="Sat Mar 27: no game"></i></span><span><i class="b" role="img" aria-label="Sun Mar 28: game, sits"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#007a33;--team-ink:#ffffff">BOS</span><span class="rk"><span class="vh">Rank </span>81</span><span class="nm"><b><a class="lab-pname" href="#player=derrick-white" data-player="derrick-white">Derrick White</a></b><small>PG/SG · BN</small></span><span class="gp"><span class="vh">, games played </span>23</span><span class="tg"><span class="vh">, playoff games </span>11</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>30.0</dd></div><div><dt>PTS</dt><dd>12.8</dd></div><div><dt>REB</dt><dd>3.2</dd></div><div><dt>AST</dt><dd>5.0</dd></div><div><dt>3PM</dt><dd>1.9</dd></div><div><dt>STL</dt><dd>1.2</dd></div><div><dt>BLK</dt><dd>0.6</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>4</b><s>/4</s><small>1 q</small></dd></div><div class="lo"><dt>Wk20</dt><dd><b>1</b><s>/3</s><small>0 q</small></dd></div><div class="lo"><dt>Wk21</dt><dd><b>1</b><s>/4</s><small>1 q</small></dd></div><div class="lo"><dt>Total</dt><dd><b>6</b><s>/11</s><small>2 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 9: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 10: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 11: starts"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 13: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 14: starts"></i></span><span class="q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 16: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 17: no game"></i></span><span><i class="b" role="img" aria-label="Thu Mar 18: game, sits"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game"></i></span><span><i class="n" role="img" aria-label="Sat Mar 20: no game"></i></span><span><i class="b" role="img" aria-label="Sun Mar 21: game, sits"></i></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game"></i></span><span class="q"><i class="b" role="img" aria-label="Tue Mar 23, quality day: game, sits"></i></span><span><i class="b" role="img" aria-label="Wed Mar 24: game, sits"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 27: starts"></i></span><span><i class="b" role="img" aria-label="Sun Mar 28: game, sits"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#007ac1;--team-ink:#ffffff">OKC</span><span class="rk"><span class="vh">Rank </span>85</span><span class="nm"><b><a class="lab-pname" href="#player=ajay-mitchell" data-player="ajay-mitchell">Ajay Mitchell</a></b><small>PG/SG/SF · BN</small></span><span class="gp"><span class="vh">, games played </span>22</span><span class="tg"><span class="vh">, playoff games </span>11</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>29.4</dd></div><div><dt>PTS</dt><dd>17.6</dd></div><div><dt>REB</dt><dd>3.5</dd></div><div><dt>AST</dt><dd>4.0</dd></div><div><dt>3PM</dt><dd>1.0</dd></div><div><dt>STL</dt><dd>1.0</dd></div><div><dt>BLK</dt><dd>0.3</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div class="lo"><dt>Wk19</dt><dd><b>2</b><s>/4</s><small>1 q</small></dd></div><div class="lo"><dt>Wk20</dt><dd><b>2</b><s>/3</s><small>0 q</small></dd></div><div class="lo"><dt>Wk21</dt><dd><b>1</b><s>/4</s><small>2 q</small></dd></div><div class="lo"><dt>Total</dt><dd><b>5</b><s>/11</s><small>3 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="b" role="img" aria-label="Mon Mar 8: game, sits"></i></span><span><i class="n" role="img" aria-label="Tue Mar 9: no game"></i></span><span><i class="b" role="img" aria-label="Wed Mar 10: game, sits"></i></span><span><i class="n" role="img" aria-label="Thu Mar 11: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 13: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 14: starts"></i></span><span class="q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game"></i></span><span><i class="b" role="img" aria-label="Tue Mar 16: game, sits"></i></span><span><i class="s" role="img" aria-label="Wed Mar 17: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 18: no game"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 20: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 21: no game"></i></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 22: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Tue Mar 23, quality day: starts"></i></span><span><i class="b" role="img" aria-label="Wed Mar 24: game, sits"></i></span><span><i class="n" role="img" aria-label="Thu Mar 25: no game"></i></span><span class="q"><i class="b" role="img" aria-label="Fri Mar 26, quality day: game, sits"></i></span><span><i class="n" role="img" aria-label="Sat Mar 27: no game"></i></span><span><i class="b" role="img" aria-label="Sun Mar 28: game, sits"></i></span></div>
+</div>
+</details>
+<details class="m-p">
+<summary><span class="band" style="--team:#ce1141;--team-ink:#ffffff">CHI</span><span class="rk"><span class="vh">Rank </span>95</span><span class="nm"><b><a class="lab-pname" href="#player=matas-buzelis" data-player="matas-buzelis">Matas Buzelis</a></b><small>SF/PF · SF</small></span><span class="gp"><span class="vh">, games played </span>23</span><span class="tg"><span class="vh">, playoff games </span>10</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>28.3</dd></div><div><dt>PTS</dt><dd>15.8</dd></div><div><dt>REB</dt><dd>4.7</dd></div><div><dt>AST</dt><dd>2.0</dd></div><div><dt>3PM</dt><dd>2.1</dd></div><div><dt>STL</dt><dd>0.4</dd></div><div><dt>BLK</dt><dd>0.9</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div class="lo"><dt>Wk19</dt><dd><b>2</b><s>/3</s><small>0 q</small></dd></div><div><dt>Wk20</dt><dd><b>3</b><s>/3</s><small>1 q</small></dd></div><div class="lo"><dt>Wk21</dt><dd><b>3</b><s>/4</s><small>0 q</small></dd></div><div class="lo"><dt>Total</dt><dd><b>8</b><s>/10</s><small>1 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 9: starts"></i></span><span><i class="n" role="img" aria-label="Wed Mar 10: no game"></i></span><span><i class="s" role="img" aria-label="Thu Mar 11: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 12, quality day: no game"></i></span><span><i class="b" role="img" aria-label="Sat Mar 13: game, sits"></i></span><span><i class="n" role="img" aria-label="Sun Mar 14: no game"></i></span><span class="q wk1"><i class="s" role="img" aria-label="Mon Mar 15, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Tue Mar 16: no game"></i></span><span><i class="s" role="img" aria-label="Wed Mar 17: starts"></i></span><span><i class="n" role="img" aria-label="Thu Mar 18: no game"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 19, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 20: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 21: no game"></i></span><span class="wk1"><i class="s" role="img" aria-label="Mon Mar 22: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game"></i></span><span><i class="b" role="img" aria-label="Wed Mar 24: game, sits"></i></span><span><i class="s" role="img" aria-label="Thu Mar 25: starts"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 27: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 28: no game"></i></span></div>
+</div>
+</details>
+<details class="m-p il">
+<summary><span class="band" style="--team:#1d428a;--team-ink:#ffffff">GS</span><span class="rk"><span class="vh">Rank </span>138</span><span class="nm"><b><a class="lab-pname" href="#player=draymond-green" data-player="draymond-green">Draymond Green</a></b> <em class="flag" title="On IL now. Counts in the playoff starts.">IL</em><small>PF/C · IL</small></span><span class="gp"><span class="vh">, games played </span>19</span><span class="tg"><span class="vh">, playoff games </span>8</span><span class="chev" aria-hidden="true"></span></summary>
+<div class="m-body">
+<dl class="m-stats" aria-label="Season per game"><div><dt>MIN</dt><dd>25.7</dd></div><div><dt>PTS</dt><dd>4.1</dd></div><div><dt>REB</dt><dd>4.8</dd></div><div><dt>AST</dt><dd>5.9</dd></div><div><dt>3PM</dt><dd>0.6</dd></div><div><dt>STL</dt><dd>0.8</dd></div><div><dt>BLK</dt><dd>0.7</dd></div></dl>
+<dl class="m-weeks" aria-label="Playoff starts / games"><div><dt>Wk19</dt><dd><b>3</b><s>/3</s><small>1 q</small></dd></div><div><dt>Wk20</dt><dd><b>2</b><s>/<span class="few">2</span><span class="vh"> games, 2 or fewer</span></s><small>1 q</small></dd></div><div class="lo"><dt>Wk21</dt><dd><b>1</b><s>/3</s><small>0 q</small></dd></div><div class="lo"><dt>Total</dt><dd><b>6</b><s>/8</s><small>2 q</small></dd></div></dl>
+<div class="m-grid"><span class="wk1" aria-hidden="true">M<u>8</u></span><span aria-hidden="true">T<u>9</u></span><span aria-hidden="true">W<u>10</u></span><span aria-hidden="true">T<u>11</u></span><span class="q" aria-hidden="true">F<u>12</u></span><span aria-hidden="true">S<u>13</u></span><span aria-hidden="true">S<u>14</u></span><span class="q wk1" aria-hidden="true">M<u>15</u></span><span aria-hidden="true">T<u>16</u></span><span aria-hidden="true">W<u>17</u></span><span aria-hidden="true">T<u>18</u></span><span class="q" aria-hidden="true">F<u>19</u></span><span aria-hidden="true">S<u>20</u></span><span aria-hidden="true">S<u>21</u></span><span class="wk1" aria-hidden="true">M<u>22</u></span><span class="q" aria-hidden="true">T<u>23</u></span><span aria-hidden="true">W<u>24</u></span><span aria-hidden="true">T<u>25</u></span><span class="q" aria-hidden="true">F<u>26</u></span><span aria-hidden="true">S<u>27</u></span><span aria-hidden="true">S<u>28</u></span><span class="wk1"><i class="n" role="img" aria-label="Mon Mar 8: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 9: starts"></i></span><span><i class="r" role="img" aria-label="Wed Mar 10: rests on back-to-back"></i></span><span><i class="n" role="img" aria-label="Thu Mar 11: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 12, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 13: no game"></i></span><span><i class="s" role="img" aria-label="Sun Mar 14: starts"></i></span><span class="q wk1"><i class="n" role="img" aria-label="Mon Mar 15, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Tue Mar 16: starts"></i></span><span><i class="r" role="img" aria-label="Wed Mar 17: rests on back-to-back"></i></span><span><i class="n" role="img" aria-label="Thu Mar 18: no game"></i></span><span class="q"><i class="s" role="img" aria-label="Fri Mar 19, quality day: starts"></i></span><span><i class="n" role="img" aria-label="Sat Mar 20: no game"></i></span><span><i class="n" role="img" aria-label="Sun Mar 21: no game"></i></span><span class="wk1"><i class="b" role="img" aria-label="Mon Mar 22: game, sits"></i></span><span class="q"><i class="n" role="img" aria-label="Tue Mar 23, quality day: no game"></i></span><span><i class="b" role="img" aria-label="Wed Mar 24: game, sits"></i></span><span><i class="r" role="img" aria-label="Thu Mar 25: rests on back-to-back"></i></span><span class="q"><i class="n" role="img" aria-label="Fri Mar 26, quality day: no game"></i></span><span><i class="s" role="img" aria-label="Sat Mar 27: starts"></i></span><span><i class="n" role="img" aria-label="Sun Mar 28: no game"></i></span></div>
+</div>
+</details>
+<div class="m-tot"><b>Team starts</b><dl><div><dt>Wk19</dt><dd>39</dd></div><div><dt>Wk20</dt><dd>38</dd></div><div><dt>Wk21</dt><dd>33</dd></div><div class="t"><dt>Total</dt><dd>110</dd></div></dl><p class="ul">Used (started / games)</p><dl class="u"><div><dt class="vh">Wk19</dt><dd><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>91%</b><span class="vh"> (90% or more)</span></span><small>39/43</small></dd></div><div><dt class="vh">Wk20</dt><dd><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>93%</b><span class="vh"> (90% or more)</span></span><small>38/41</small></dd></div><div><dt class="vh">Wk21</dt><dd><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>73%</b><span class="vh"> (70% to 89%)</span></span><small>33/45</small></dd></div><div><dt class="vh">Total</dt><dd><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>85%</b><span class="vh"> (70% to 89%)</span></span><small>110/129</small></dd></div></dl><p class="ul">vs ideal</p><dl class="u"><div><dt class="vh">Wk19</dt><dd><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>93%</b><span class="vh"> (90% or more)</span></span><small>39/42</small></dd></div><div><dt class="vh">Wk20</dt><dd><span class="pc p3"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>90%</b><span class="vh"> (90% or more)</span></span><small>38/42</small></dd></div><div><dt class="vh">Wk21</dt><dd><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>79%</b><span class="vh"> (70% to 89%)</span></span><small>33/42</small></dd></div><div><dt class="vh">Total</dt><dd><span class="pc p2"><i class="mtr" aria-hidden="true"><i></i><i></i><i></i></i><b>87%</b><span class="vh"> (70% to 89%)</span></span><small>110/126</small></dd></div></dl><p>19 starts lost to a full lineup (Mitchell 6, White 5, White 3, Buzelis 2, Green 2, Quickley 1) · 4 open slots on quality days</p></div>
+</section>
+<div class="legend" aria-label="Key"><b>Key</b>
+<span><i class="k s"></i>Starts</span>
+<span><i class="k b"></i>Game, sits</span>
+<span><i class="k r"></i>Rests on back-to-back</span>
+<span><i class="k n"></i>No game</span>
+<span><span class="qsw"></span>Quality day</span>
+<span><em class="flag">IL</em>On IL now, counts in the starts</span>
+<span><span class="lo-key">2/4</span>Starts lost</span>
+<span><span class="q-key">2 q</span>Games on quality days</span>
+<span><span class="pc-key"><span class="pc p3"><i class="mtr"><i></i><i></i><i></i></i><b>90%</b></span><span class="pc p2"><i class="mtr"><i></i><i></i><i></i></i><b>70%</b></span><span class="pc p1"><i class="mtr"><i></i><i></i><i></i></i><b>69%</b></span></span>Used and vs ideal: 90% or more, 70% to 89%, less than 70%</span>
+<span><span class="few-key">/<span class="few">2</span></span>2 or fewer games in the week</span>
+</div>
+<p class="foot">Stats: ESPN, 2026–27 regular season to date. Rank: rank by Val. Val = the per-game value of the Basketball Monster projection of 2026-12-07. Starts: the best lineup each day, higher rank first. IL players are in the lineup pool, because they will likely be back by the playoffs. Used: started / the games of your players, with no rest nights. vs ideal: started / the games of the same number of players with the most games of the week, at most 6 starters a day. Both rows use the math of the draft board. Made Fri 12/11.</p>
+</main>
+<dialog class="lab-pmodal" id="lab-pmodal" aria-label="Player profile">
+<div class="lab-pm-bar"><span class="lab-pm-k">Player profile</span>
+<a class="lab-pm-full" id="lab-pm-full" href="../players/">Open full profile</a>
+<button type="button" class="lab-pm-close" id="lab-pm-close">Close <span aria-hidden="true">×</span></button></div>
+<div class="lab-card" id="lab-pm-card"></div>
+<div class="lab-tt" id="lab-tt" role="tooltip" hidden></div>
+</dialog>
+<style>
+/* The player card (issue 186). Each rule has the scope .lab-card, so the page rules do not change the card. */
+.lab-card, .lab-card *, .lab-card *::before, .lab-card *::after { box-sizing: border-box; }
+.lab-card { background: var(--lab-stock); color: var(--lab-ink); font: 400 13px/1.35 var(--lab-face);
+  font-variant-numeric: tabular-nums; text-align: left; }
+.lab-card h2, .lab-card h3, .lab-card p, .lab-card ul, .lab-card dl, .lab-card dd { margin: 0; padding: 0; border: 0;
+  letter-spacing: normal; color: inherit; }
+.lab-card a { color: var(--mark); }
+.lab-card :focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
+.lab-card .lc-msg { padding: 18px 0; color: var(--lab-mute); }
+.lab-card .lc-head { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 16px; padding-bottom: 8px;
+  border-bottom: 3px solid var(--mark); }
+.lab-card .lc-band { flex: none; width: 54px; display: flex; align-items: center; justify-content: center;
+  background: var(--team); color: var(--team-ink); font-weight: 900; font-stretch: 70%; font-size: 19px; }
+.lab-card .lc-name { color: var(--mark); font-weight: 900; font-stretch: 66%; font-size: 38px; line-height: .9;
+  text-transform: uppercase; }
+.lab-card .lc-sub { margin-top: 3px; font-size: 12px; color: var(--lab-mute); }
+.lab-card .lc-sub b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-kv { display: flex; align-items: flex-end; }
+.lab-card .lc-kv div { padding: 0 12px; border-left: 1px solid var(--lab-rule); }
+.lab-card .lc-kv dt { font-size: 11px; color: var(--lab-mute); }
+.lab-card .lc-kv dd { font-weight: 900; font-stretch: 75%; font-size: 24px; line-height: 1; }
+.lab-card .lc-kv dd small { margin-left: 3px; font-size: 11px; font-weight: 600; font-stretch: 100%;
+  color: var(--lab-mute); }
+.lab-card .lc-sigs { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; max-width: 330px;
+  list-style: none; }
+.lab-card .lc-sigs a { display: flex; gap: 6px; align-items: baseline; color: var(--lab-ink); text-decoration: none;
+  font-size: 12px; }
+.lab-card .lc-sigs a:hover .lc-t { text-decoration: underline; }
+.lab-card .lc-sig-k { flex: none; padding: 0 4px; border: 1.5px solid var(--lab-ink); font-size: 10.5px;
+  font-weight: 800; white-space: nowrap; }
+.lab-card .lc-none { font-size: 12px; color: var(--lab-mute); }
+.lab-card .lc-none b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-info { position: relative; margin-left: auto; align-self: flex-start; }
+.lab-card .lc-info summary { list-style: none; cursor: pointer; width: 22px; height: 22px; display: flex;
+  align-items: center; justify-content: center; border: 1.5px solid var(--lab-ink); color: var(--lab-ink);
+  font-weight: 900; font-size: 13px; font-style: italic; }
+.lab-card .lc-info summary::-webkit-details-marker { display: none; }
+.lab-card .lc-info[open] summary { background: var(--lab-ink); color: var(--lab-stock); }
+.lab-card .lc-pop { position: absolute; right: 0; top: 28px; z-index: 20; width: min(560px, 86vw); max-height: 70vh;
+  overflow: auto; padding: 10px 14px; border: 1.5px solid var(--lab-ink); background: var(--lab-stock);
+  color: var(--lab-ink); font-size: 12px; }
+.lab-card .lc-pop h3 { margin: 0 0 4px; font-weight: 900; font-stretch: 75%; font-size: 15px; text-transform: uppercase; }
+.lab-card .lc-pop ul { padding-left: 16px; }
+.lab-card .lc-pop li { margin: 4px 0; }
+.lab-card .lc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin-top: 10px; }
+.lab-card .lc-q { min-width: 0; display: flex; flex-direction: column; }
+.lab-card .lc-q h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-bottom: 3px;
+  border-bottom: 1px solid var(--mark); font-weight: 900; font-stretch: 75%; font-size: 17px; line-height: 1.1;
+  text-transform: uppercase; scroll-margin-top: 60px; }
+.lab-card .lc-body { margin-top: 6px; }
+.lab-card .lc-empty { display: flex; align-items: center; justify-content: center; min-height: 120px; padding: 18px; }
+@media (min-width: 800px) {
+  .lab-card .lc-grid { grid-template-rows: auto 1fr; }
+  .lab-card .lc-q[id$="-q-cats"] { grid-area: 1 / 2 / span 2; }
+}
+@media (max-width: 799px) {
+  .lab-card .lc-grid { grid-template-columns: 1fr; gap: 12px; }
+  .lab-card .lc-q { padding: 10px 12px; border: 1.5px solid var(--lab-rule); }
+  .lab-card .lc-info { margin-left: 0; }
+  .lab-card .lc-kv div:first-child { padding-left: 0; border-left: 0; }
+}
+/* The player modal (issue 186): a large centered dialog. Below 800px, a full-screen sheet. */
+/* inline-block: the link box is the line box of the name, so it stays in the name cell. */
+a.lab-pname { display: inline-block; color: inherit; text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: 3px; }
+a.lab-pname:hover { color: var(--mark); text-decoration-thickness: 2px; }
+a.lab-pname:focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
+dialog.lab-pmodal { box-sizing: border-box; width: min(1240px, calc(100vw - 48px)); max-width: none;
+  max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+  border: 1.5px solid var(--lab-ink); border-radius: 0; background: var(--lab-stock); color: var(--lab-ink); }
+dialog.lab-pmodal::backdrop { background: var(--lab-scrim); }
+.lab-pm-bar { display: flex; align-items: center; gap: 6px 14px; padding: 8px 24px 0; font: 400 12px/1.35 var(--lab-face); }
+.lab-pm-k { color: var(--lab-mute); font-weight: 700; }
+.lab-pm-full { color: var(--mark); font-weight: 800; }
+.lab-pm-close { margin-left: auto; min-height: 24px; padding: 3px 9px; border: 1.5px solid var(--lab-ink);
+  border-radius: 0; background: var(--lab-stock); color: var(--lab-ink); font: 800 12px/1.35 var(--lab-face);
+  cursor: pointer; }
+.lab-pm-close:hover { background: var(--lab-ink); color: var(--lab-stock); }
+.lab-pm-bar :focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
+dialog.lab-pmodal .lab-card { padding: 8px 24px 16px; }
+/* The tooltip card of the charts (DESIGN.md "Tooltips"). It sits in the dialog, in the top layer. */
+.lab-tt { position: fixed; z-index: 50; pointer-events: none; box-sizing: border-box; min-width: 168px;
+  max-width: 260px; padding: 7px 10px 8px; border: 1px solid var(--lamp-off); border-radius: 0;
+  background: var(--lab-stock); color: var(--lab-ink); font: 400 12px/1.3 var(--lab-face);
+  font-variant-numeric: tabular-nums; }
+.lab-tt[hidden] { display: none; }
+.lab-tt .lab-tt-ctx { color: var(--lab-mute); font-size: 11px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.lab-tt .lab-tt-key { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 1px; }
+.lab-tt .lab-tt-num { font-size: 20px; font-weight: 800; font-stretch: 85%; line-height: 1.1; }
+.lab-tt .lab-tt-lab { color: var(--lab-mute); font-size: 11px; }
+.lab-tt .lab-tt-rows { display: grid; grid-template-columns: auto auto; gap: 1px 14px; margin: 4px 0 0;
+  padding-top: 4px; border-top: 1px solid var(--lab-rule); }
+.lab-tt .lab-tt-rows dt { color: var(--lab-mute); white-space: nowrap; }
+.lab-tt .lab-tt-rows dd { margin: 0; text-align: right; white-space: nowrap; }
+@media (max-width: 799px) {
+  dialog.lab-pmodal { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; }
+  .lab-pm-bar { position: sticky; top: 0; z-index: 4; padding: 8px 14px; background: var(--lab-stock);
+    border-bottom: 1px solid var(--lab-rule); }
+  .lab-pm-close { min-height: 32px; padding: 4px 12px; }
+  dialog.lab-pmodal .lab-card { padding: 8px 14px 32px; }
+}
+/* The Categories and Luck quadrant: the heading label, the verdict line and the notes. */
+.lab-card .lc-q h3 .lc-lab { font-size: 12px; font-weight: 700; font-stretch: 100%; text-transform: none;
+  color: var(--lab-mute); }
+.lab-card .lc-cats svg { overflow: visible; }
+.lab-card .lc-cats .lc-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px;
+  margin: 2px 0 8px; color: var(--lab-mute); font-size: 12px; }
+.lab-card .lc-cats .lc-verdict b { color: var(--lab-ink); font-weight: 900; font-stretch: 75%; font-size: 20px;
+  line-height: 1; }
+.lab-card .lc-cats .lc-verdict strong { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-cats .lab-c-state { margin: 6px 0 0; }
+.lab-card .lc-cats .lc-verdict b.hot, .lab-card .lc-cats .lab-c-state b.hot { color: var(--lab-hot); }
+.lab-card .lc-cats .lc-verdict b.cold, .lab-card .lc-cats .lab-c-state b.cold { color: var(--lab-cold); }
+/* The Role quadrant (issue 187): the bold words of the head labels and the state line. */
+.lab-card .lc-q h3 .lc-lab b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-chart { position: relative; }
+.lab-card p.lab-c-state { margin: 2px 0 0; color: var(--lab-mute); }
+.lab-card p.lab-c-state b { color: var(--lab-ink); }
+/* The Value quadrant (issues 189 and 281). The quadrant label (.lc-lab) has its rule in core/card_cats.py. */
+.lab-card .lc-q h3 .lc-lab b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-q h3 .lc-lab b.hot, .lab-card .lc-value .lab-c-state b.hot { color: var(--lab-hot); }
+.lab-card .lc-q h3 .lc-lab b.cold, .lab-card .lc-value .lab-c-state b.cold { color: var(--lab-cold); }
+.lab-card .lc-value .lab-c-state { margin: 2px 0 0; }
+.lab-card .lc-value .lc-why { margin: 0 0 10px; font-size: 12px; }
+</style>
+<script>
+window.LabCard = (() => {
+  const QUADS = [["role", "Role", "No minutes chart yet."], ["cats", "Categories and Luck", "No category chart yet."], ["value", "Value", "No value chart yet."]];
+  // The methods notes of the quadrant fills (profile.FILLS): each gives the HTML of its <li> items, or "".
+  const NOTES = [(p, d) => {
+  const c = p.cats || (d.players.find(x => x.cats) || {}).cats, m = d.meta.luck, esc = LabCard.esc;
+  let out = "";
+  if (c && c.rows && c.rows.length) {
+    const ks = c.rows.map(r => `${esc(r.cat)} ${r.k}`).join(", ");
+    out += "<li><b>Categories.</b> The box is the middle half of his ESPN games, and the line in it is the median. A "
+      + "whisker ends at his last game within 1.5 box widths. A small dot is a game outside the whiskers. The large dot "
+      + "is his average: from NBA.com when the luck of the category is ready, else from ESPN. "
+      + "Swing: his SD / the usual SD of a player with his average (10 or more games). "
+      + `Percentile: his place in the pool, the top ${c.pool} players by projected value. It ranks the season line, `
+      + `shrunk toward a target: (n × season + k × target) / (n + k), with n games and k in games: ${ks}. The target is `
+      + "the expected makes per game of the Luck page when the category is ready there (AST, REB, 3PM). Else it is the "
+      + "projection.</li>";
+  }
+  if (m) {
+    const need = Object.entries(m.min_chances).map(([cat, n]) => `${esc(cat)} ${n}`).join(", ");
+    out += "<li><b>Luck.</b> The numbers of the Luck page. Expected = his chances × his baseline rate (his 2025-26 rate, "
+      + "shrunk toward the league rate). Chances: PTS shots (each kind of shot has its own rate), REB rebound chances, AST "
+      + "potential assists, 3PM 3-point attempts, BLK contested 2-point shots, STL deflections. z = (actual − expected) / "
+      + "the spread of chance. Luck = the sum of the z / the square root of their count, corrected for the 3-pointers that "
+      + "PTS and 3PM share. Luck percentile: 99 is the luckiest. Under 1 from 0: as expected. From 2: no "
+      + `"slightly". A real change of skill also moves it. A category needs ${m.min_games} games and these chances: ${need}.`
+      + (p.luck && p.luck.z != null ? ` The overall luck of ${esc(p.name)}: ${LabCard.val(p.luck.z)}.</li>` : "</li>");
+  }
+  return out;
+}, (p, d) => {
+  const r = p.role || (d.players.find(x => x.role) || {}).role;
+  if (!r) return "";
+  return "<li><b>Role.</b> His last 10 games played. Garbage time: the last part of a game, after the leader has about "
+    + "a 99% chance to win for good. The lead is 10 or more when it starts, and it never falls to 5 or fewer after that. "
+    + `Close game: the margin is 5 points or fewer at some time in the last ${r.late} minutes of the fourth quarter or of `
+    + `an overtime. Closed: he played half or more of the last ${r.late} minutes of a close game. Fouls: ESPN `
+    + "play-by-play, with no technical fouls. Minutes signal: "
+    + `the ${r.window}-game average of his total minutes is outside the normal range, the season mean ± 2 × spread / `
+    + `√${r.window}. The spread mixes his own spread with a league spread worth 4 games.</li>`;
+}, (p, d) => {
+  const m = d.meta.value, sgn = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+  if (!m) return "";
+  const lines = m.tiers.map(([r, v]) => `Top ${r} ${sgn(v)}`).join(", ");
+  return `<li><b>Value.</b> The value of each ESPN game above the replacement free agent, on the scale of Val. `
+    + (lines ? `Tier lines: the season average of the player at that rank, among ${m.pool} players with ${m.pool_games} or more games (${lines}). `
+      + `"Playing like": the place of his last ${m.recent} average among the season averages of the other players. `
+      : `The tier lines and the ranks need ${m.tier_players} players with ${m.tier_games_low} or more games. `)
+    + (m.past_season ? `Normal shooting: his real shots at his normal rates, for him and for the other players. A normal rate mixes his ${m.past_season} `
+      + `baseline of the Luck page with his other games this season. ` : "No NBA.com stats: no normal shooting. ")
+    + `The color gets stronger from ${m.color_from} to ${m.color_full} of value. The words hot and cold show from ${m.word_cut}, and on the largest effect from ${m.heat_cut}. `
+    + `Above +${m.cap}, the scale is compressed. Usual usage: his season average, weighted by minutes. `
+    + `Why: his season to his last ${m.recent}. Flat: a change of less than ${m.flat_cut} minutes or usage points. Shooting: hot or cold when it moves `
+    + `the average by ${m.heat_cut} or more. Other stats (REB, AST, STL and BLK a minute): up or down from ${m.other_cut}. `
+    + `Signal: duds (below 0) or spikes (${m.spike == null ? "–" : sgn(m.spike)} or more, the Val of the player at rank ${m.spike_rank}) in `
+    + `${Math.round(m.rate_flag * 100)}% or more of ${m.consistency_min_games} or more games.</li>`;
+}];
+  const MAX = 3;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const val = v => v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+  const fill = {};
+  const out = { data: null, fill, esc, val };
+  let loading = null;
+  out.load = () => {
+    if (!loading) {
+      loading = fetch("../players/players.json").then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+        .then(d => { d.bySlug = new Map(d.players.map(p => [p.slug, p])); out.data = d; return d; });
+      loading.catch(() => { loading = null; });  // the next open tries the file again
+    }
+    return loading;
+  };
+  // No chip is red, because red means hot on the card (#279). ▼ and the text give a warning.
+  const signals = p => {
+    const s = (p.signals || []).slice(0, MAX);
+    if (!s.length) return '<li class="lc-none"><b>No signals: playing to projection</b></li>';
+    return s.map(x => `<li><a href="#" data-q="${esc(x.quadrant)}"><span class="lc-sig-k">`
+      + `${esc(x.kind)} ${x.up ? "▲" : "▼"}</span><span class="lc-t">${esc(x.text)}</span></a></li>`).join("");
+  };
+  const methods = (d, p) => {
+    const m = d.meta, log = m.log_first ? ` ESPN games in the rotation log, ${esc(m.log_first)} to ${esc(m.log_last)}.` : "";
+    return '<h3>Methods and data</h3><ul>'
+      + `<li><b>Players.</b> Each rostered player of the league (${m.rostered}), and each free agent with a Val above 0 (above the replacement free agent) or ${m.min_games} or more games (${m.free_agents}).</li>`
+      + `<li><b>Owners.</b> The Yahoo rostered list of ${esc(m.made)}.</li>`
+      + (m.has_val ? `<li><b>Val.</b> The Val of the Free agents page: ${m.val_basis ? esc(m.val_basis) + " " : ""}Value above a replacement free agent (0 = the free agent at rank ${m.replacement_rank} by value). A player who is in no Yahoo list of the run (no free-agent list and no rostered list) has no Val.</li>`
+        : "<li><b>Val.</b> The run has no replacement free agent, so no player has a Val.</li>")
+      + (m.projections ? `<li><b>Projections.</b> <code>${esc(m.projections)}</code>.</li>` : "")
+      + (log ? `<li><b>Games.</b>${log}</li>` : "")
+      + NOTES.map(note => note(p, d)).join("")
+      + `<li><b>Signals.</b> Each signal comes from a rule of a quadrant and links to it. The header shows ${MAX} at most.</li></ul>`;
+  };
+  // The tooltip card of a card root. In the modal: #lab-tt, in the dialog (the top layer). On the Players page:
+  // #lab-tt-page, outside the closed dialog, so that it can show.
+  out.tip = root => document.getElementById(root.closest("dialog") ? "lab-tt" : "lab-tt-page");
+  // The tooltip card (DESIGN.md "Tooltips"): the context line, the key number and its label, then the rows. The card
+  // goes beside the mark, never over it, and stays 8px inside the viewport.
+  const showTip = (tip, spec, mark) => {
+    const add = (parent, tag, cls, s) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (s != null) node.textContent = s;
+      parent.appendChild(node);
+      return node;
+    };
+    tip.replaceChildren();
+    add(tip, "div", "lab-tt-ctx", spec.ctx);
+    const key = add(tip, "div", "lab-tt-key");
+    add(key, "span", "lab-tt-num", spec.value);
+    add(key, "span", "lab-tt-lab", spec.label);
+    if (spec.rows && spec.rows.length) {
+      const dl = add(tip, "dl", "lab-tt-rows");
+      spec.rows.forEach(([a, b]) => { add(dl, "dt", null, a); add(dl, "dd", null, b); });
+    }
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, gap = 12, pad = 8;
+    let x = mark.right + gap, y = (mark.top + mark.bottom) / 2 - h / 2;
+    if (x + w > innerWidth - pad) x = mark.left - gap - w;
+    if (x < pad) {
+      x = Math.max(pad, Math.min(innerWidth - pad - w, (mark.left + mark.right) / 2 - w / 2));
+      y = mark.top - gap - h >= pad ? mark.top - gap - h : mark.bottom + gap;
+    }
+    y = Math.max(pad, Math.min(innerHeight - pad - h, y));
+    tip.style.left = Math.round(x) + "px";
+    tip.style.top = Math.round(y) + "px";
+  };
+  // The one tooltip function of the quadrant fills. target: a chart target in the card root. The target must have the
+  // class lab-c-hit (core/chart.py): the tap rule below hides the card on a tap outside each lab-c-hit element.
+  // spec: {ctx, value, label, rows: [[name, value]]}. markAt(): the viewport box {left, right, top, bottom} of the
+  // marks of the target. A mouse shows the card on enter and hides it on leave. A tap shows it and keeps it. The focus
+  // shows it.
+  out.bindTip = (target, root, spec, markAt) => {
+    const tip = out.tip(root);
+    if (!tip) return;
+    // A new card hides the crosshair of another target first. A tap on a target stops the event, so the tap rule
+    // below does not see it. bindCrosshair() of this target, bound after bindTip(), then shows its own line.
+    const on = () => { hideCross(); showTip(tip, spec, markAt()); };
+    const off = () => { tip.hidden = true; };
+    target.setAttribute("aria-describedby", tip.id);
+    target.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") on(); });
+    target.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") off(); });
+    target.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") { on(); e.stopPropagation(); } });
+    target.addEventListener("focus", on);
+    target.addEventListener("blur", off);
+  };
+  // The one crosshair function of the trend charts (DESIGN.md "Tooltips"): a 1px lab-c-cross line through the game
+  // column of target for the full plot height. cross: the <line class="lab-c-cross"> of the chart, with
+  // visibility="hidden". x: the x of the game column in the units of the SVG. The line follows the show and hide rules of
+  // bindTip(): a mouse shows it on enter and hides it on leave, a tap or the focus shows it, and a blur, a tap outside
+  // each lab-c-hit element, a scroll or Escape hides it.
+  // Order: call bindTip() on a target before bindCrosshair(). The show of bindTip() hides the crosshair of the last
+  // target first, and this function then shows the line of this target.
+  let crossShown = null;
+  const hideCross = () => { if (crossShown) crossShown.setAttribute("visibility", "hidden"); crossShown = null; };
+  out.bindCrosshair = (target, cross, x) => {
+    const on = () => {
+      hideCross();
+      cross.setAttribute("x1", String(x)); cross.setAttribute("x2", String(x)); cross.setAttribute("visibility", "visible");
+      crossShown = cross;
+    };
+    target.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") on(); });
+    target.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideCross(); });
+    target.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") on(); });
+    target.addEventListener("focus", on);
+    target.addEventListener("blur", hideCross);
+  };
+  document.addEventListener("pointerdown", e => { if (!(e.target.closest && e.target.closest(".lab-c-hit"))) hideCross(); });
+  window.addEventListener("scroll", hideCross, { passive: true, capture: true });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hideCross(); });
+  // A tap outside a chart target, a scroll or Escape hides the card. In the modal, the dialog handles Escape: the
+  // first Escape hides the card, the next one closes the modal. The modal also hides the card on its own scroll.
+  const hideTips = () => document.querySelectorAll(".lab-tt").forEach(t => { t.hidden = true; });
+  document.addEventListener("pointerdown", e => { if (!(e.target.closest && e.target.closest(".lab-c-hit"))) hideTips(); });
+  window.addEventListener("scroll", hideTips, { passive: true });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !(e.target.closest && e.target.closest("dialog"))) hideTips();
+  });
+  // root: the .lab-card element. p: one player of the file. d: the file. id: a prefix for the ids of the card.
+  out.render = (root, p, d, id) => {
+    const owner = p.owner ? `${esc(p.owner)}${p.mine ? " (you)" : ""}` : "FA";
+    root.innerHTML = `<header class="lc-head">
+<div class="lc-band" style="${esc(d.bands[p.team] || d.bands[""])}">${esc(p.team || "–")}</div>
+<div class="lc-who"><h2 class="lc-name" id="${id}-name">${esc(p.name)}</h2>
+<p class="lc-sub">${esc(p.pos || "–")} · <b>${owner}</b></p></div>
+<dl class="lc-kv"><div><dt>Val</dt><dd>${val(p.val)}</dd></div></dl>
+<ul class="lc-sigs" aria-label="Signals">${signals(p)}</ul>
+<details class="lc-info"><summary aria-label="Methods and data" title="Methods and data">i</summary>
+<div class="lc-pop">${methods(d, p)}</div></details>
+</header>
+<div class="lc-grid">${QUADS.map(([k, t]) => `<section class="lc-q" id="${id}-q-${k}" aria-labelledby="${id}-h-${k}">`
+      + `<h3 id="${id}-h-${k}" tabindex="-1">${t}</h3><div class="lc-body" data-q="${k}"></div></section>`).join("")}</div>`;
+    QUADS.forEach(([k, , empty]) => {
+      const body = root.querySelector(`.lc-body[data-q="${k}"]`);
+      if (fill[k]) fill[k](body, p, d);
+      else body.innerHTML = `<div class="lab-c-empty lc-empty">${empty}</div>`;
+    });
+    root.querySelectorAll(".lc-sigs a").forEach(a => a.addEventListener("click", e => {
+      e.preventDefault();
+      const h = document.getElementById(`${id}-h-${a.dataset.q}`);
+      if (h) { h.scrollIntoView({ block: "nearest" }); h.focus({ preventScroll: true }); }
+    }));
+  };
+  return out;
+})();
+(() => {
+  const C = window.LabCard, G = {"SLIM": 480, "T": 22, "ROW": 92, "BOX": 22, "Z": 3.5, "wide": {"L": 92, "R": 158, "GAP": 26, "PCT": 62}, "slim": {"L": 64, "R": 104, "GAP": 16, "PCT": 44}}, R_AVG = 6, R_OUT = 2.5, CHAR_W = 5.6;
+  const esc = C.esc, NO_DATA = "No projection: no category ranks.";
+  const n2 = v => String(Math.round(v * 100) / 100);
+  const f1 = v => v == null ? "–" : (Math.round(v * 10) / 10).toFixed(1);
+  const f2 = v => v == null ? "–" : v.toFixed(2);
+  const sgn = v => { const t = Math.abs(v).toFixed(2); return (+t === 0 ? "" : v > 0 ? "+" : "−") + t; };
+  const ord = v => {
+    const n = Math.round(v), t = n % 100;
+    return n + ((t >= 11 && t <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+  };
+  const count = k => `${k} ${k === 1 ? "game" : "games"}`;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const tag = (t, a) => `<${t}${Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n2(v) : esc(v)}"`).join("")}/>`;
+  const text = (x, y, s, kind, anchor) => `<text class="lab-c-${kind}" x="${n2(x)}" y="${n2(y)}"`
+    + (anchor ? ` text-anchor="${anchor}"` : "") + `>${esc(s)}</text>`;
+  const flat = (kind, x1, x2, y) => tag("line", { class: `lab-c-${kind}`, x1, y1: y, x2, y2: y });
+  const up = (kind, x, y1, y2) => tag("line", { class: `lab-c-${kind}`, x1: x, y1, x2: x, y2 });
+  const rect = (kind, x, y, width, height) => tag("rect", { class: `lab-c-${kind}`, x, y, width, height });
+  const dot = (kind, cx, cy, r) => tag("circle", { class: `lab-c-${kind}`, cx, cy, r });
+  // The chances that each category counts, for the tooltip card.
+  const CHANCES = { PTS: "Shots (FGA + FTA)", REB: "Rebound chances", AST: "Potential assists", "3PM": "3-point attempts", BLK: "Contested 2s", STL: "Deflections" };
+  const sideOf = (z, m) => Math.abs(z) < m.zones[0] ? "near" : z > 0 ? "hot" : "cold";
+
+  // The NBA.com games of the player when they differ from his ESPN games, else null.
+  const otherGames = (c, luck) => luck && luck.gp !== c.games ? luck.gp : null;
+  // One row for each category of cats, with the luck of the category. A ready category takes "act" of luck as its
+  // average. The box scores of ESPN (avg) and NBA.com (act) differ for some players.
+  const join = (c, luck, m) => c.rows.map(r => {
+    const k = luck && luck.rows.find(q => q.cat === r.cat);
+    if (k && k.z != null) {
+      return { ...r, ready: true, ch: k.ch, val: k.act, exp: k.exp, z: k.z, luckPct: k.pct, diff: +(k.act - k.exp).toFixed(2),
+        side: sideOf(k.z, m), differs: r.avg != null && f2(r.avg) !== f2(k.act) };
+    }
+    const need = !k ? "no NBA.com stats" : luck.gp < m.min_games ? `${luck.gp} of ${m.min_games} games`
+      : `${k.n} of ${m.min_chances[r.cat]} chances`;
+    return { ...r, ready: false, ch: k ? k.ch : null, val: r.avg, need };
+  });
+
+  const verdict = (luck, m) => {
+    if (!luck || luck.z == null) {
+      const why = !luck ? "No NBA.com stats for this player." : luck.gp < m.min_games
+        ? `Too few games for luck: ${luck.gp} of ${m.min_games}.` : "Too few chances for luck in each category.";
+      return `<p class="lc-verdict"><b>No luck yet</b><span>${why}</span></p>`;
+    }
+    // The rank counts from the nearer end.
+    const n = m.players, last = n - luck.rank + 1, [place, word] = luck.rank <= last ? [luck.rank, "luckiest"] : [last, "unluckiest"];
+    const ready = luck.rows.filter(r => r.z != null).length, all = luck.rows.length;
+    return `<p class="lc-verdict"><b class="${sideOf(luck.z, m)}">${esc(luck.verdict)}</b>`
+      + `<span><strong>${ord(luck.pct)} percentile luck</strong> · ${place === 1 ? "" : `${ord(place)} `}${word} of ${n} players`
+      + `${ready < all ? ` from ${ready} of ${all} categories` : ""}</span></p>`;
+  };
+
+  const KEY = "Dot: his average ± SD. Box: the middle half of his games. Line in the box: the median. Gray tick: the "
+    + 'expected value. <b class="hot">Red</b> or <b class="cold">blue</b> bar: the part from luck. Gray bar: within 1 SD.<br>'
+    + "Right: luck in SD from expected, on one scale for all categories. A real change of skill also moves luck.";
+  // The key of the marks, then the notes that depend on the player.
+  const state = (c, rows, gp) => {
+    const out = [KEY], { most, least } = c.swing_note;
+    if (!c.games) out.push("<b>No games yet:</b> the percentile ranks his projection.");
+    else if (c.games < 5) out.push(`<b>Too few games for a box:</b> ${c.games} of 5. Each small dot is a game.`);
+    const part = (word, s) => s ? [`<b>${esc(s[0])}</b> ${word} (${s[1].toFixed(1)}×)`] : [];
+    const swings = [...part("swings more", most), ...part("is steadier", least)];
+    if (swings.length) out.push(`SD vs usual for his average: ${swings.join(", ")}.`);
+    const differ = rows.filter(r => r.differs).map(r => `${esc(r.cat)} ${f2(r.avg)}`);
+    if (gp != null && rows.some(r => r.ready)) {
+      out.push(`Average: NBA.com, ${count(gp)}. Box: ESPN, ${count(c.games)}.${differ.length ? ` ESPN average: ${differ.join(", ")}.` : ""}`);
+    } else if (differ.length) out.push(`The average is from NBA.com. ESPN, the source of the box, has a different average: ${differ.join(", ")}.`);
+    return out.join("<br>");
+  };
+
+  // gp: otherGames(). With it, the rows of each source come after the games of that source.
+  const specOf = (r, c, gp) => {
+    const two = gp != null, weight = `punt weight ${r.w.toFixed(2)}`, sd = r.sd == null ? "" : `± ${f1(r.sd)}`, split = two && r.ready;
+    const games = split ? "" : two ? ` · ${c.games} ESPN ${c.games === 1 ? "game" : "games"}` : ` · ${count(c.games)}`;
+    const rows = r.ready ? [["Expected", `${f2(r.exp)} (${sgn(r.diff)})`], ["Luck z · percentile", `${sgn(r.z)} · ${ord(r.luckPct)}`]]
+      : [["Luck", "not ready"], ["Reason", r.need]];
+    if (two && !r.ready) rows.push(["NBA.com games", String(gp)]);
+    if (r.ch != null) rows.push([CHANCES[r.cat] || "Chances", `${f1(r.ch)} a game`]);
+    if (split) rows.push(["ESPN games", String(c.games)], ["SD", sd || "–"]);
+    rows.push(["Middle half", r.box ? `${f1(r.box[1])} to ${f1(r.box[3])}` : "–"], ["Low to high", r.low == null ? "–" : `${r.low} to ${r.high}`],
+      ["Projection", `${f1(r.line)} (${ord(r.proj)} pct)`]);
+    return { ctx: `${r.cat}${games} · ${weight}`, value: f2(r.val),
+      label: split ? `a game · ${gp} NBA.com ${gp === 1 ? "game" : "games"}` : sd ? `${sd} a game` : "a game", rows };
+  };
+  const aria = (s, r) => `${s.ctx}. ${s.value} ${s.label}. Percentile ${ord(r.now)}. ` + s.rows.map(([a, b]) => `${a} ${b}`).join(". ");
+
+  // The games of a category: the box, the whiskers and the outliers. With no box, one dot for each game.
+  const games = (r, x, cy) => {
+    let s = flat("track", x(0), x(r.top), cy);
+    if (r.box) {
+      const [lo, q1, med, q3, hi] = r.box.map(x), h = G.BOX / 2;
+      s += flat("whisker", lo, q1, cy) + flat("whisker", q3, hi, cy) + up("whisker", lo, cy - h / 2, cy + h / 2)
+        + up("whisker", hi, cy - h / 2, cy + h / 2) + rect("box", q1, cy - h, Math.max(3, q3 - q1), G.BOX) + up("median", med, cy - h, cy + h);
+    }
+    return s + (r.dots || []).map(v => dot("game", x(v), cy, R_OUT)).join("");
+  };
+  // The luck strip. A zone starts at one step and ends at the next, with a 1px gap.
+  const strip = (r, zx, cy, m) => {
+    const steps = [...m.zones, G.Z], TIER = ["", "one", "two", "far"];
+    const zone = (a, b, kind) => rect(kind, zx(a) + 0.5, cy - 9, zx(b) - zx(a) - 1, 18);
+    let s = zone(-steps[0], steps[0], "even");
+    for (let i = 1; i < steps.length; i++) {
+      s += zone(-steps[i], -steps[i - 1], `cold lab-c-${TIER[i]}`) + zone(steps[i - 1], steps[i], `hot lab-c-${TIER[i]}`);
+    }
+    return s + up("rim", zx(0), cy - 9, cy + 9) + flat(`${r.side}-line`, zx(0), zx(r.z), cy) + dot(`${r.side} lab-c-ring`, zx(r.z), cy, R_AVG);
+  };
+  // The expected value below the box: a tick, the bar from it to the average (X), and its label.
+  const expected = (r, x, X, cy, low, name, from, to) => {
+    const E = x(r.exp), a = Math.min(X, E), b = Math.max(X, E), label = `${name} ${f2(r.exp)}`, w = label.length * CHAR_W + 8;
+    // The label goes on the side of the expected value, if it has room there.
+    const left = a - w >= from, right = b + w <= to, before = X >= E ? left || !right : left && !right;
+    return rect(r.side === "near" ? "normal" : r.side, a, low - 4, b - a, 8) + up("mean", X, cy, low + 6) + up("expected", E, low - 7, low + 7)
+      + (before ? text(a - 6, low + 4, label, "note", "end") : text(b + 6, low + 4, label, "note"));
+  };
+
+  // The chart at the panel width W: its height, the SVG text and a hit row for each category.
+  const draw = (W, rows, c, m, gp) => {
+    const slim = W < G.SLIM, { L, R, GAP, PCT } = slim ? G.slim : G.wide, end = W - R - GAP, hits = [];
+    const zx = z => W - R + 14 + (R - 22) * (clamp(z, -G.Z, G.Z) + G.Z) / (2 * G.Z), mid = zx(0);
+    let s = text(0, 10, "percentile", "note") + text(zx(-G.Z), 10, "◀ cold", "value lab-c-cold-text")
+      + text(zx(G.Z), 10, "hot ▶", "value lab-c-hot-text", "end");
+    rows.forEach((r, i) => {
+      const y = G.T + G.ROW * i, cy = y + 39, low = y + 69, x = v => L + (end - L) * Math.min(r.top, v) / r.top;
+      let a = L, b = end;
+      s += flat("ref", 0, W, y) + text(0, y + 23, r.cat, "cat") + text(0, y + 44, ord(r.now), "pct");
+      s += rect("even", 0, y + 50, PCT, 6) + rect("normal", 0, y + 50, PCT * r.now / 100, 6) + text(0, low + 4, `×${r.w.toFixed(2)}`, "note");
+      s += text(L - 9, cy + 4, "0", "note", "end") + text(end + 6, cy + 4, String(r.top), "note") + games(r, x, cy);
+      if (r.val != null) {
+        const X = x(r.val), head = f2(r.val) + (r.sd == null ? "" : ` ± ${f1(r.sd)}`), half = head.length * CHAR_W / 2;
+        s += text(clamp(X, L + half, end - half), y + 19, head, "value", "middle");
+        if (r.ready) s += expected(r, x, X, cy, low, slim ? "exp." : "expected", L - 8, W - R + 6);
+        s += dot("avg", X, cy, R_AVG);
+        const all = [r.val, ...(r.dots || []), ...(r.box || [])];
+        a = x(Math.min(...all)); b = x(Math.max(...all));
+      }
+      if (r.ready) {
+        const far = r.side !== "near";
+        s += strip(r, zx, cy, m) + text(mid, low + 4, sgn(r.diff) + (far ? ` ${r.side}` : ""), far ? `value lab-c-${r.side}-text` : "value", "middle");
+      } else s += text(mid, cy, "no luck yet", "note", "middle") + text(mid, cy + 15, r.need, "note", "middle");
+      const spec = specOf(r, c, gp);
+      hits.push({ spec, mark: [a - 8, y + 8, b + 8, low + 8] });
+      s += tag("rect", { class: "lab-c-hit", x: 0, y, width: W, height: G.ROW, tabindex: "0", "aria-label": aria(spec, r) });
+    });
+    return { H: G.T + G.ROW * rows.length, s, hits };
+  };
+
+  C.fill.cats = (body, p, d) => {
+    const c = p.cats, m = d.meta.luck, luck = m ? p.luck : null, head = verdict(luck, m);
+    if (!c || !c.rows || !c.rows.length) {
+      const more = luck && luck.z != null ? ' The <a href="../luck/">Luck page</a> has his luck in each category.' : "";
+      body.innerHTML = `<div class="lc-cats">${head}<div class="lab-c-empty lc-empty"><p>${NO_DATA}${more}</p></div></div>`;
+      return;
+    }
+    const h3 = body.previousElementSibling, gp = otherGames(c, luck);
+    const played = gp == null ? count(c.games) : `ESPN ${count(c.games)}, NBA.com ${gp}`;
+    if (h3) h3.insertAdjacentHTML("beforeend", `<span class="lc-lab">${played} · actual vs expected, per game</span>`);
+    const rows = join(c, luck, m), notes = state(c, rows, gp), tip = C.tip(body);
+    let shown = 0;
+    const show = () => {
+      const W = Math.floor(body.clientWidth);
+      if (!W || W === shown) return;
+      shown = W;
+      // The new drawing keeps the focused row and its tooltip card.
+      const at = [...body.querySelectorAll(".lab-c-hit")].indexOf(document.activeElement), open = tip && !tip.hidden;
+      const { H, s, hits } = draw(W, rows, c, m, gp);
+      body.innerHTML = `<div class="lc-cats">${head}<svg class="lab-chart" viewBox="0 0 ${W} ${H}" role="group"`
+        + ` aria-label="The spread of his games, his average and the expected value in each category">${s}</svg>`
+        + `<p class="lab-c-state">${notes}</p></div>`;
+      const svg = body.querySelector("svg");
+      svg.querySelectorAll(".lab-c-hit").forEach((hit, i) => {
+        const { spec, mark } = hits[i];
+        C.bindTip(hit, body, spec, () => {
+          const box = svg.getBoundingClientRect(), q = box.width / W;
+          return { left: box.left + mark[0] * q, top: box.top + mark[1] * q, right: box.left + mark[2] * q, bottom: box.top + mark[3] * q };
+        });
+      });
+      if (at >= 0) {
+        svg.querySelectorAll(".lab-c-hit")[at].focus({ preventScroll: true });
+        if (tip) tip.hidden = !open;
+      }
+    };
+    show();
+    new ResizeObserver(show).observe(body);
+  };
+})();
+(() => {
+  const LC = window.LabCard;
+  if (!LC) return;
+  // The canvas width, the panel width that gets its own drawing, the top of the lanes, and the row and bar heights.
+  const WIDE = 580, SLIM = 500, T = 42, ROW = 22, BAR = 7;
+  const QUARTER = 720, REG = 2880;  // seconds
+  const FOUL_GAP = 9;  // the smallest gap between two foul numbers
+  const COLORS = ["lab-c-qone", "lab-c-qtwo", "lab-c-qthree", "lab-c-qfour", "lab-c-ot"];
+  const esc = LC.esc;
+  const n = v => { const t = (+v).toFixed(2).replace(/\.?0+$/, ""); return t === "-0" ? "0" : t; };
+  const tag = (name, a) => `<${name}${Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : esc(v)}"`).join("")}/>`;
+  const text = (x, y, s, cls, anchor) => `<text class="${cls}" x="${n(x)}" y="${n(y)}"`
+    + (anchor ? ` text-anchor="${anchor}"` : "") + `>${esc(s)}</text>`;
+  const sum = a => a.reduce((s, v) => s + v, 0);
+  const avg = gs => (sum(gs.map(g => g.min)) / gs.length).toFixed(1);
+  const widthOf = w => w && w < SLIM ? w : WIDE;
+  const ctx = g => `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}` + (g.close ? " · close game" : "");
+  // His time on the floor as [from, to, the index of COLORS, garbage time], cut at the quarters and at the garbage time.
+  const bars = g => {
+    const cuts = [QUARTER, 2 * QUARTER, 3 * QUARTER, REG, g.garbage].filter(c => c != null).sort((a, b) => a - b), out = [];
+    for (let i = 0; i < g.on.length; i += 2) {
+      const at = [g.on[i], ...cuts.filter((c, j) => c > g.on[i] && c < g.on[i + 1] && c !== cuts[j - 1]), g.on[i + 1]];
+      for (let j = 1; j < at.length; j++) out.push([at[j - 1], at[j], Math.min(4, Math.floor(at[j - 1] / QUARTER)), g.garbage != null && at[j - 1] >= g.garbage]);
+    }
+    return out;
+  };
+  const minutes = (bs, want) => sum(bs.filter(want).map(b => b[1] - b[0])) / 60;
+  // Foul numbers less than FOUL_GAP apart move apart by the same amount. They stay between lo and hi.
+  const apart = (xs, lo, hi) => {
+    const at = xs.slice();
+    for (let pass = 0; pass < 40; pass++) {
+      for (let i = 1; i < at.length; i++) {
+        const d = FOUL_GAP - at[i] + at[i - 1];
+        if (d > 0) { at[i - 1] -= d / 2; at[i] += d / 2; }
+      }
+      if (at.length) { at[0] = Math.max(lo, at[0]); at[at.length - 1] = Math.min(hi, at[at.length - 1]); }
+    }
+    return at;
+  };
+  // The SVG text of the chart and its hit rows. role: the "role" field of a player record. width: the panel width.
+  function draw(role, width) {
+    const W = widthOf(width), slim = W < SLIM, late = role.late * 60;
+    const L = slim ? 74 : 80, R = slim ? 100 : 116, cMin = W - R + (slim ? 26 : 34), cClose = cMin + (slim ? 8 : 12);
+    const gs = role.games.slice().reverse(), k = gs.length, end = Math.max(REG, ...gs.map(g => g.end));
+    const x = s => L + (W - R - L) * s / end, bottom = T + ROW * k, H = bottom + 2;
+    const all = gs.map(bars);
+    let out = text(0, 22, "avg min", "lab-c-tick") + text(cMin, 9, "min", "lab-c-tick", "end") + text(cMin, 22, avg(gs), "lab-c-label", "end");
+    for (let q = 0; q < 4; q++) {
+      const mid = x(QUARTER * (q + 0.5));
+      out += tag("rect", { class: COLORS[q], x: mid - 17, y: 1.5, width: 7, height: 7 }) + text(mid + 2, 9, `Q${q + 1}`, "lab-c-tick", "middle")
+        + text(mid, 22, (sum(all.map(bs => minutes(bs, b => b[2] === q))) / k).toFixed(1), "lab-c-label", "middle");
+      if (q) out += tag("line", { class: "lab-c-break", x1: x(QUARTER * q), x2: x(QUARTER * q), y1: T, y2: bottom });
+    }
+    if (end > REG) out += tag("line", { class: "lab-c-break", x1: x(REG), x2: x(REG), y1: T, y2: bottom }) + text(x((REG + end) / 2), 9, "OT", "lab-c-tick", "middle");
+    // The bracket names the boxes. It sits over the boxes of the regulation games, else over the box of the newest OT game.
+    const close = gs.filter(g => g.close), named = close.find(g => g.end <= REG) || close[0];
+    if (named) {
+      out += tag("path", { class: "lab-c-bracket", d: `M${n(x(named.end - late))},${T}V${T - 4}H${n(x(named.end))}V${T}` })
+        + text(x(named.end), T - 8, `last ${role.late} min, close game`, "lab-c-tick", "end");
+    }
+    let fouls = "";
+    const rows = gs.map((g, i) => {
+      const cy = T + ROW * i + ROW / 2 + 2, bs = all[i];
+      out += tag("line", { class: "lab-c-track", x1: x(0), x2: x(g.end), y1: cy, y2: cy });
+      bs.forEach(([a, b, q, faint]) => {
+        const r = { x: x(a), y: cy - BAR / 2, width: Math.max(0.8, x(b) - x(a)), height: BAR };
+        if (faint) out += tag("rect", { class: "lab-c-under", ...r });  // the track does not show through a faint bar
+        out += tag("rect", { class: COLORS[q] + (faint ? " lab-c-faint" : ""), ...r });
+      });
+      const from = g.end - late;
+      const inBox = sum(bs.map(([a, b]) => Math.max(0, b - Math.max(a, from)))) / 60;
+      // Below the half, round down, so that a row with no "closed" never shows the half.
+      const boxMin = (inBox < role.late / 2 ? Math.floor(inBox * 10 + 1e-6) / 10 : inBox).toFixed(1);
+      if (g.close) out += tag("rect", { class: "lab-c-bracket", x: x(from), y: cy - 6.5, width: x(g.end) - x(from), height: 13 });
+      apart((g.fouls || []).map(x), x(0), x(end)).forEach((v, j) => {
+        fouls += text(v, cy - 5, String(j + 1), (j > 3 ? "lab-c-trouble" : "lab-c-foul") + " lab-c-halo", "middle");
+      });
+      out += text(0, cy + 4, g.d, "lab-c-tick") + text(slim ? 38 : 42, cy + 4, g.opp, "lab-c-tick")
+        + text(cMin, cy + 4, String(Math.round(g.min)), "lab-c-label", "end");
+      if (g.close) out += text(cClose, cy + 4, g.closed ? "closed" : `${boxMin} of ${role.late} min`, g.closed ? "lab-c-label" : "lab-c-tick");
+      const ot = g.end > REG;
+      const spec = { ctx: ctx(g), value: g.min.toFixed(1), label: "min", rows: [
+        ["Q1 · Q2 · Q3 · Q4", [0, 1, 2, 3].map(q => minutes(bs, b => b[2] === q).toFixed(1)).join(" · ")],
+        [ot ? "OT · garbage time" : "Garbage time", (ot ? `${minutes(bs, b => b[2] === 4).toFixed(1)} · ` : "") + `${minutes(bs, b => b[3]).toFixed(1)} min`],
+        g.fouls ? ["Fouls", String(g.fouls.length)] : [`Last ${role.late} minutes`, `${boxMin} min`]] };
+      return { y: cy - ROW / 2, left: x(0), right: x(g.end), top: cy - 8, bottom: cy + 8, spec };
+    });
+    const hit = rows.map((r, i) => tag("rect", { class: "lab-c-hit", x: 0, y: r.y, width: W, height: ROW, tabindex: "0", "data-i": String(i),
+      "aria-label": `${r.spec.ctx}. ${r.spec.value} ${r.spec.label}. ` + r.spec.rows.map(([a, b]) => `${a} ${b}`).join(". ") })).join("");
+    const svg = `<svg class="lab-chart" viewBox="0 0 ${n(W)} ${H}" role="group" aria-label="His time on the floor in each of his last ${k} games">`
+      + out + fouls + hit + "</svg>";
+    return { svg, rows, W };
+  }
+  function heads(role) {
+    const gs = role.games, close = gs.filter(g => g.close);
+    const closed = close.length ? `Closed <b>${close.filter(g => g.closed).length} of ${close.length}</b> close game${close.length > 1 ? "s" : ""}` : "No close games";
+    return `<span class="lc-lab">Started <b>${gs.filter(g => g.start).length} of ${gs.length}</b> · ${closed} · <b>${avg(gs)}</b> min</span>`;
+  }
+  const list = days => days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}` : days[0];
+  // The games with foul data, in few words. The collector adds fouls to new games only, so the newest games have them.
+  function foulNote(gs) {
+    const has = gs.filter(g => g.fouls), none = gs.filter(g => !g.fouls), days = a => esc(list(a.map(g => g.d)));
+    if (!has.length) return "No foul data for these games.";
+    const key = "Small numbers: his fouls, in order.";
+    if (!none.length) return key;
+    if (has.length > 3 && gs.slice(0, has.length).every(g => g.fouls)) return `${key} <b>Foul data only from ${esc(has[has.length - 1].d)} on.</b>`;
+    return has.length > 3 && none.length <= 3 ? `${key} <b>No foul data for ${days(none)}.</b>` : `${key} <b>Foul data only for ${days(has)}.</b>`;
+  }
+  function state(role) {
+    const gs = role.games.slice().reverse(), close = gs.filter(g => g.close), out = [];
+    if (role.n < role.flag_min) out.push(`<b>Few games:</b> ${role.n} played. The Minutes signal needs ${role.flag_min}.`);
+    out.push("Faint bar: garbage time." + (close.length ? ` Closed: he played half or more of the boxed ${role.late} minutes.` : ""));
+    out.push((close.some(g => g.end > REG) ? "OT game: the box is in the last OT. " : "") + foulNote(gs));
+    return out.join("<br>");
+  }
+  LC.role = { draw, heads, state };
+  LC.fill.role = (body, p) => {
+    const role = p.role;
+    if (!role || !role.games || !role.games.length) {
+      body.innerHTML = '<div class="lab-c-empty lc-empty">No games in the rotation log: no rotation lanes.</div>';
+      return;
+    }
+    const h3 = body.previousElementSibling;
+    if (h3) h3.insertAdjacentHTML("beforeend", heads(role));
+    body.innerHTML = `<div class="lc-chart"></div><p class="lab-c-state">${state(role)}</p>`;
+    const box = body.querySelector(".lc-chart");
+    let drawn = 0;
+    const paint = () => {
+      const { svg, rows, W } = draw(role, body.clientWidth);
+      drawn = W;
+      box.innerHTML = svg;
+      const el = box.querySelector("svg");
+      el.querySelectorAll(".lab-c-hit").forEach(r => {
+        const m = rows[+r.dataset.i];
+        LC.bindTip(r, body, m.spec, () => {
+          const b = el.getBoundingClientRect(), s = b.width / W;
+          return { left: b.left + m.left * s, right: b.left + m.right * s, top: b.top + m.top * s, bottom: b.top + m.bottom * s };
+        });
+      });
+    };
+    paint();
+    // A closed modal has no width. The chart then keeps its drawing.
+    new ResizeObserver(() => { if (body.clientWidth && widthOf(body.clientWidth) !== drawn) paint(); }).observe(body);
+  };
+})();
+(() => {
+  const C = window.LabCard, G = {"W": 580, "SLIM": 500, "H": 290, "T": 36, "KNEE": 64, "B": 196, "U0": 250, "UH": 36, "GAP": 12}, CHAR_W = 5.6, TXT_H = 11;
+  if (!C) return;
+  const esc = C.esc, MINUS = "−";
+  const n = v => String(Math.round(v * 100) / 100);
+  const sgn = v => (v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v).toFixed(2);
+  const tag = (t, a) => `<${t}${Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : esc(v)}"`).join("")}/>`;
+  const text = (x, y, s, kind, anchor) => `<text class="lab-c-${kind}" x="${n(x)}" y="${n(y)}"`
+    + (anchor ? ` text-anchor="${anchor}"` : "") + `>${esc(s)}</text>`;
+  const line = (cls, x1, x2, y, more) => tag("line", { class: `lab-c-${cls}`, x1, x2, y1: y, y2: y, ...more });
+  const aria = s => `${s.ctx}. ${s.value} ${s.label}. ` + s.rows.map(([a, b]) => `${a} ${b}`).join(". ");
+  const pct = v => v == null ? "–" : `${Math.round(v)}%`;
+  const tone = w => w === "hot" || w === "cold" ? `<b class="${w}">${w}</b>` : `<b>${w || "–"}</b>`;
+
+  const headText = (v, m) => {
+    const season = v.season == null ? "" : ` · season <b>#${v.season}</b>`;
+    if (v.l5 == null) return `Last ${m.recent}: needs ${m.recent} games${season}`;
+    if (v.last == null) return `Last ${m.recent}: average <b>${sgn(v.l5)}</b>`;
+    const normal = v.normal == null ? "" : ` · <b>#${v.normal}</b> with normal shooting`;
+    return `Last ${m.recent}: playing like <b>#${v.last}</b>${normal}`
+      + (v.heat === "hot" || v.heat === "cold" ? ` (${tone(v.heat)})` : "") + season;
+  };
+  const whyText = (v, m) => {
+    const w = v.why, need = Math.max(m.pool_games || m.tier_games_low, m.recent + 1);
+    if (!w && v.n < need) return `<b>Too few games to compare:</b> ${v.n} of ${need}.`;
+    if (!w) return "<b>Too early in the season for ranks.</b>";
+    const move = ([a, b], u) => a == null || b == null ? "–" : Math.abs(b - a) < m.flat_cut ? "flat" : `${Math.round(a)}${u} → ${Math.round(b)}${u}`;
+    return `<b>Why:</b> minutes ${move(w.min, "")} · usage ${move(w.usg, "%")} · shooting ${tone(w.shooting)} · other stats ${w.other || "–"}`;
+  };
+  const stateText = (v, m, cut) => {
+    const bars = v.past == null ? "Tick: the game. <b>No shooting baseline:</b> the bars do not show hot or cold shooting."
+      : 'Tick: the game. Gray: normal shooting. <b class="hot">Red ▲</b>: hot shooting added it. <b class="cold">Blue ▼</b>: cold shooting lost it.';
+    const lines = !m.tiers.length ? `<b>Too early for tier lines:</b> they need ${m.tier_players} players with ${m.tier_games_low} games.`
+      : v.past === false ? `<b>No ${esc(m.past_season)} shots:</b> his normal shooting starts at the league rate.`
+      : "Tier line: the season average of the player at that rank.";
+    return `${bars}<br>${lines}${cut ? " Slash: the scale is compressed above it." : ""}`;
+  };
+  // The tier labels move apart until each gap is GAP.
+  const spread = ys => {
+    const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]), at = order.map(i => ys[i]), out = [];
+    for (let k = 0; k < 40; k++) for (let i = 1; i < at.length; i++) {
+      const d = G.GAP - at[i] + at[i - 1];
+      if (d > 0) { at[i - 1] -= d / 2; at[i] += d / 2; }
+    }
+    order.forEach((i, j) => { out[i] = at[j]; });
+    return out;
+  };
+
+  const draw = (body, v, m) => {
+    const wide = body.clientWidth, slim = wide > 0 && wide < G.SLIM, W = slim ? wide : G.W;
+    const { H, T, B, U0 } = G, L = 2, right = W - (slim ? 62 : 82), gs = v.games, k = gs.length, cap = m.cap;
+    const normal = g => g.x == null ? g.v : g.x;  // with no baseline, the whole bar is gray
+    const all = gs.flatMap(g => [g.v, normal(g)]), lo = Math.min(-0.4, ...all), top = Math.max(...all), tall = top > cap;
+    // Above the cap, the scale is compressed, so one large game does not squeeze the tier lines.
+    const knee = tall ? G.KNEE : T + 8, over = Math.max(5, top - cap);
+    const y = z => z <= cap ? B - (B - knee) * (z - lo) / (cap - lo) : Math.max(T, knee - (knee - T) * (z - cap) / over);
+    const step = (right - L) / k, x = i => L + step * (i + 0.5), bw = slim ? 13 : 18, hits = [], words = [];
+    let o = "";
+    const tiers = [...m.tiers.map(([r, z]) => [`Top ${r}`, z, r === m.tier_key]), [slim ? "repl." : "replacement", 0, false]];
+    const heights = spread(tiers.map(t => y(t[1])));
+    tiers.forEach(([name, z, key], i) => {
+      o += line(key ? "tier-key" : "tier", L, right, y(z)) + text(right + 6, heights[i] + 4, name, key ? "label" : "tick");
+    });
+    if (v.l5 != null) {
+      const x5 = L + step * (k - m.recent), avg = v.last == null ? sgn(v.l5) : `#${v.last}`;
+      o += tag("path", { class: "lab-c-bracket", d: `M${n(x5 + 3)},19V15H${n(right - 1)}V19` });
+      o += text((x5 + right) / 2, 10, slim ? `last ${m.recent}: avg ${avg} (dashed)` : `last ${m.recent} games: average ${avg} (dashed line)`, "label", "middle");
+    }
+    const most = Math.max(40, ...gs.map(g => g.usg || 0)), u = z => U0 - G.UH * z / most;
+    const bar = (i, a, b, more) => tag("rect", { x: x(i) - bw / 2, width: bw, y: Math.min(y(a), y(b)), height: Math.abs(y(a) - y(b)), ...more });
+    const effects = gs.map(g => g.v - normal(g)), first = f => effects.indexOf(f(...effects));  // a tie: the first game
+    gs.forEach((g, i) => {
+      const z = normal(g), d = effects[i], hot = d > 0, px = Math.abs(y(g.v) - y(z)), left = x(i) - bw / 2;
+      const near = g.v * z > 0 ? (Math.abs(g.v) < Math.abs(z) ? g.v : z) : 0;
+      const t = Math.max(0, Math.min(1, (Math.abs(d) - m.color_from) / (m.color_full - m.color_from)));
+      o += bar(i, 0, near, { class: "lab-c-normal" });
+      if (px > 0.4) o += hot ? bar(i, g.v, z, { class: "lab-c-hot", "fill-opacity": 0.25 + 0.65 * t })
+        : tag("rect", { class: "lab-c-lost", x: left + 0.75, width: bw - 1.5, y: Math.min(y(g.v), y(z)) + 0.5, height: Math.max(0.5, px - 1),
+          "fill-opacity": 0.1 + 0.28 * t, "stroke-opacity": 0.3 + 0.7 * t });
+      const high = Math.max(g.v, z), cut = high > cap, c = (y(g.v) + y(z)) / 2;
+      if (px >= 12 && Math.abs(d) >= m.heat_cut && !(cut && Math.abs(c - knee - 6.5) < 8)) {  // not below the slash
+        const q = hot ? -3 : 3;
+        o += tag("path", { class: hot ? "lab-c-up" : "lab-c-cold", d: `M${n(x(i) - 3.5)},${n(c - q)}H${n(x(i) + 3.5)}L${n(x(i))},${n(c + q)}Z` });
+      }
+      o += line("actual", left - 2, left + bw + 2, y(g.v));
+      if (cut) o += tag("path", { class: "lab-c-cut", d: `M${n(left - 3)},${n(knee + 9)}l${bw + 6},-5` });
+      const big = Math.abs(d) >= m.word_cut || (Math.abs(d) >= m.heat_cut && i === first(hot ? Math.max : Math.min));
+      const word = big ? (hot ? "hot" : "cold") : "", rank = cut && g.place != null ? `#${g.place}` : "";
+      if (word || rank) words.push({ i, word, rank, size: Math.abs(d), at: high <= 0 ? y(Math.min(g.v, z)) + 13 : y(high) - 5 });
+      if (g.usg != null) {
+        o += tag("rect", { class: "lab-c-use", x: left, width: bw, y: u(g.usg), height: U0 - u(g.usg) });
+        if (v.usual != null && g.usg > v.usual) o += tag("rect", { class: "lab-c-more", x: left, width: bw, y: u(g.usg), height: u(v.usual) - u(g.usg) });
+      }
+      const high_use = g.usg != null && v.usual != null && g.usg >= v.usual + m.usage_cut;
+      o += text(x(i), U0 + 13, g.usg == null ? "–" : String(Math.round(g.usg)), high_use ? "label" : "tick", "middle");
+      if (!slim || (k - 1 - i) % 2 === 0) o += text(x(i), U0 + 31, g.d, "tick", "middle");
+      const ys = [y(g.v), y(z), y(0)], known = g.x != null;
+      const spec = { ctx: `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}${g.close ? " · close game" : ""}`,
+        value: g.place == null ? sgn(g.v) : `#${g.place}`, label: `${g.place == null ? "value" : "level"} · usage ${pct(g.usg)}`,
+        rows: [["Value · normal shooting", `${sgn(g.v)} · ${known ? sgn(g.x) : "–"}`], ["PTS · 3PM", `${g.pts} · ${g.tpm}`],
+          ["Normal PTS · 3PM", known ? `${g.xpts.toFixed(1)} · ${g.xtpm.toFixed(1)}` : "–"]] };
+      hits.push({ spec, cx: x(i), box: [left, left + bw, Math.min(...ys), Math.max(...ys)] });
+    });
+    if (v.l5 != null) o += line("mean", L + step * (k - m.recent), right, y(v.l5), { "stroke-dasharray": "5 3" });
+    // The capped bars get their labels first, then the largest effects. A label that has no room loses its word. A
+    // label that still has no room does not show. The tooltip card has the same facts.
+    const placed = [];
+    words.sort((a, b) => !!b.rank - !!a.rank || b.size - a.size).forEach(w => {
+      for (const word of w.rank && w.word ? [w.word, ""] : [w.word]) {
+        const s = [word, w.rank].filter(Boolean).join(" "), half = s.length * CHAR_W / 2;
+        const cx = Math.max(half, Math.min(right + 4 - half, x(w.i)));
+        if (placed.some(p => Math.abs(p.cx - cx) < p.half + half && Math.abs(p.at - w.at) < TXT_H)) continue;
+        placed.push({ cx, half, at: w.at });
+        o += `<text class="lab-c-label lab-c-halo" text-anchor="middle" x="${n(cx)}" y="${n(w.at)}">`
+          + (word ? `<tspan class="lab-c-${word}-text">${word}</tspan>` : "") + `${word && w.rank ? " " : ""}${w.rank}</text>`;
+        break;
+      }
+    });
+    if (v.usual != null) o += line("mean", L, right, u(v.usual)) + text(right + 6, u(v.usual) + 4, `usual ${pct(v.usual)}`, "tick");
+    o += text(right + 6, U0 + 13, "usage %", "tick");
+    o += tag("line", { class: "lab-c-cross", x1: 0, x2: 0, y1: T, y2: U0, visibility: "hidden" });
+    o += hits.map((h, i) => tag("rect", { class: "lab-c-hit", x: x(i) - step / 2, y: 0, width: step, height: U0 + 16, tabindex: "0", "aria-label": aria(h.spec) })).join("");
+    body.innerHTML = `<div class="lc-value"><p class="lab-c-state lc-why">${whyText(v, m)}</p>`
+      + `<svg class="lab-chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="The value of each of his last ${k} games on the tier lines, with his usage">${o}</svg>`
+      + `<p class="lab-c-state">${stateText(v, m, tall)}</p></div>`;
+    const svg = body.querySelector("svg"), cross = svg.querySelector(".lab-c-cross");
+    svg.querySelectorAll(".lab-c-hit").forEach((r, i) => {
+      const { spec, cx, box } = hits[i];
+      C.bindTip(r, body, spec, () => {
+        const b = svg.getBoundingClientRect(), q = b.width / W;
+        return { left: b.left + box[0] * q, right: b.left + box[1] * q, top: b.top + box[2] * q, bottom: b.top + box[3] * q };
+      });
+      C.bindCrosshair(r, cross, n(cx));  // after bindTip(): see the order note of bindCrosshair()
+    });
+    return slim ? wide : 0;
+  };
+
+  C.fill.value = (body, p, d) => {
+    const v = p.value, m = d.meta.value;
+    if (!v || !m || !v.games) {
+      body.innerHTML = `<div class="lab-c-empty lc-empty">${esc((v && v.empty) || "No value chart yet.")}</div>`;
+      return;
+    }
+    const h3 = body.previousElementSibling;
+    if (h3) h3.insertAdjacentHTML("beforeend", ` <span class="lc-lab">${headText(v, m)}</span>`);
+    // A new panel width below SLIM, or a change to or from it, draws the chart again.
+    let shown = draw(body, v, m);
+    new ResizeObserver(() => {
+      const wide = body.clientWidth;
+      if (wide && (wide < G.SLIM ? wide : 0) !== shown) shown = draw(body, v, m);
+    }).observe(body);
+  };
+})();
+(() => {
+  const dlg = document.getElementById("lab-pmodal");
+  if (!dlg || !window.LabCard) return;
+  const card = document.getElementById("lab-pm-card"), full = document.getElementById("lab-pm-full");
+  const closer = document.getElementById("lab-pm-close"), tip = document.getElementById("lab-tt");
+  let openSlug = null, pushed = false, ask = 0;
+  const slugOf = () => { const m = location.hash.match(/^#player=([a-z0-9-]+)$/); return m ? m[1] : null; };
+  // A page script can draw its names again, so the name is found again by its slug, the shown one first.
+  const nameOf = slug => {
+    const all = [...document.querySelectorAll(`a.lab-pname[data-player="${slug}"]`)].filter(a => !dlg.contains(a));
+    return all.find(a => a.getClientRects().length) || all[0] || null;
+  };
+  const draw = (slug, d) => {
+    const p = d.bySlug.get(slug);
+    if (!p) {
+      card.innerHTML = '<p class="lc-msg">No profile for this player: he is not in the player file.</p>';
+      dlg.setAttribute("aria-label", "Player profile");
+      return;
+    }
+    LabCard.render(card, p, d, "lab-pm");
+    dlg.setAttribute("aria-label", `${p.name}, player profile`);
+  };
+  function show(slug) {
+    openSlug = slug;
+    full.href = `../players/#${slug}`;
+    if (!dlg.open) { dlg.showModal(); document.body.classList.add("lab-locked"); }
+    const n = ++ask;
+    if (LabCard.data) draw(slug, LabCard.data);
+    else {
+      card.innerHTML = '<p class="lc-msg">Loading the player file…</p>';
+      LabCard.load().then(d => { if (n === ask && dlg.open) draw(slug, d); }, () => {
+        if (n === ask && dlg.open) card.innerHTML = '<p class="lc-msg">The player file did not load. Try again later.</p>';
+      });
+    }
+    dlg.scrollTop = 0;
+    closer.focus();
+  }
+  function hide() {
+    if (!dlg.open) return;
+    const slug = openSlug;
+    tip.hidden = true;
+    dlg.close();
+    document.body.classList.remove("lab-locked");
+    openSlug = null; pushed = false;
+    const back = slug && nameOf(slug);
+    if (back) back.focus();
+  }
+  function requestClose() {
+    if (pushed) { pushed = false; history.back(); }
+    else { history.replaceState(null, "", location.href.split("#")[0]); hide(); }
+  }
+  closer.addEventListener("click", requestClose);
+  dlg.addEventListener("cancel", e => {
+    e.preventDefault();
+    const info = dlg.querySelector(".lc-info[open]");
+    if (info) { info.open = false; info.querySelector("summary").focus(); return; }
+    if (!tip.hidden) { tip.hidden = true; return; }
+    requestClose();
+  });
+  dlg.addEventListener("click", e => { if (e.target === dlg) requestClose(); });
+  dlg.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
+  // The focus stays in the modal: Tab from the last control goes to the first, Shift+Tab from the first to the last.
+  dlg.addEventListener("keydown", e => {
+    if (e.key !== "Tab") return;
+    const f = [...dlg.querySelectorAll('a[href], button, summary, [tabindex="0"]')].filter(n => n.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  // A name link changes the hash itself. The capture stops the click there, so a click handler of a table row
+  // (for example the trade builder) does not also act on it.
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("a.lab-pname") && !dlg.open) e.stopPropagation();
+  }, true);
+  window.addEventListener("hashchange", () => {
+    const slug = slugOf();
+    if (slug) { if (slug !== openSlug) { show(slug); pushed = true; } }
+    else hide();
+  });
+  const first = slugOf();
+  if (first) show(first);
+})();
+</script>
+<script>
+(() => {
+  const btn = document.querySelector(".lab-open"), nav = document.getElementById("lab-menu");
+  const scrim = document.querySelector(".lab-scrim");
+  if (!btn || !nav) return;
+  const behind = [...document.querySelectorAll(".lab-main, .lab-bar")];
+  const set = open => {
+    nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open);
+    document.body.classList.toggle("lab-locked", open);
+    scrim.hidden = !open; behind.forEach(el => el.inert = open);
+    if (open) nav.querySelector(".lab-close").focus();
+  };
+  nav.querySelector(".lab-close").addEventListener("click", () => { set(false); btn.focus(); });
+  btn.addEventListener("click", () => set(!nav.classList.contains("open")));
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && nav.classList.contains("open")) { set(false); btn.focus(); }
+  });
+  scrim.addEventListener("click", () => set(false));
+})();
+(() => {
+  const root = document.documentElement, btns = [...document.querySelectorAll(".lab-seg button")];
+  const show = () => {
+    const t = root.dataset.theme || "system";
+    btns.forEach(b => b.setAttribute("aria-pressed", b.dataset.set === t));
+  };
+  btns.forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.set;
+    if (t === "system") delete root.dataset.theme; else root.dataset.theme = t;
+    try {
+      if (t === "system") localStorage.removeItem("lab-theme"); else localStorage.setItem("lab-theme", t);
+    } catch (e) {}
+    show();
+  }));
+  show();
+})();
+</script>
+</body>
+</html>
