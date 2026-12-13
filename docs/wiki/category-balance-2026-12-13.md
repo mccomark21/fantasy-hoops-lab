@@ -109,6 +109,16 @@ On 2026-12-13, the owner said: "lets be more open to trade options. Lets keep on
 - Next best 2-for-2: Miller + C. White for Boozer + Hunter (+.205), C. White + Mitchell for Lendeborg + Jaren Jackson Jr. (+.195). Best 1-for-1 is unchanged: C. White for Queta (+.155).
 - Limits: no injury risk, no streaming, opponent set fixed at the baseline.
 
+## Free agents in playoff mode of 2026-12-13
+
+On 2026-12-13, the owner asked to see the new values for free agents too: "Alex Sarr is a FA. Could he improve my chances to win in playoffs given his blocks and C position?"
+
+- The subagent ran add/drop moves (`tav-fa-moves.py`, `tav-fa-moves.csv` in the session scratchpad) with the same baseline, opponents and untouchable rule. The pool was the 132 players on `output/adds/free_agents.html` of the refresh of 2026-12-13. That page does not separate free agents from waiver players. 226 more projected players on no fantasy team were skipped, because they had no position or Val on that page.
+- Alex Sarr ranked 1 of 132 adds. Add Sarr, drop Coby White: mean playoff win chance +.132, P(win all 3) +.110, weekly .764 / .799 / .342. The chief of staff checked the projections of 2026-12-07 (49 games, 26.0 min, 9.4 pts, 6.3 reb, 1.27 blk) and `data/schedule.csv` (WSH 3-3-4).
+- Sarr for Draymond Green, Mitchell or Buzelis gives +.065 each. Sarr for Okongwu gives −.099.
+- The best add 2 / drop 2 is Sarr + Keegan Murray (SAC 4-4-3, marked Q) for Coby White + one of Green, Mitchell or Buzelis: +.137.
+- The subagent said that Sarr and the trade of Coby White + Mitchell for Adebayo + Reed "do not exclude each other". Both moves give up Coby White, so the chief of staff corrected this: with the trade, Sarr must replace another player, for example Draymond Green. The combination was not tested on 2026-12-13.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
