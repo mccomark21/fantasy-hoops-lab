@@ -354,6 +354,7 @@ def value_record(bars=BARS, **changes):
     """The "value" block of a player with bars as his last games, in the shape of players/tiers.py tier_block()."""
     games = [
         {"d": f"Nov {i + 1}", "opp": "SA", "start": i % 2 == 0, "close": i == 1, "v": v, "x": x, "place": place}
+        | {"reb": 7, "ast": 5, "stl": 1, "blk": 0}
         | {"pts": 20, "tpm": 2, "xpts": None if x is None else 18.4, "xtpm": None if x is None else 1.6}
         | {"usg": 29.0 if i == 3 else 22.0}
         for i, (v, x, place) in enumerate(bars)
@@ -446,8 +447,14 @@ def test_a_game_column_shows_the_tooltip_card_and_the_crosshair(modal_site):
     assert tip.locator(".lab-tt-ctx").inner_text() == "Nov 2 vs SA · bench · close game"
     assert tip.locator(".lab-tt-num").inner_text() == "#130"
     assert tip.locator(".lab-tt-lab").inner_text() == "level · usage 22%"
-    assert tip.locator("dt").all_inner_texts() == ["Value · normal shooting", "PTS · 3PM", "Normal PTS · 3PM"]
-    assert tip.locator("dd").all_inner_texts() == ["+0.80 · +2.20", "20 · 2", "18.4 · 1.6"]
+    assert tip.locator("dt").all_inner_texts() == [
+        "Value · normal shooting",
+        "PTS · 3PM",
+        "REB · AST",
+        "STL · BLK",
+        "Normal PTS · 3PM",
+    ]
+    assert tip.locator("dd").all_inner_texts() == ["+0.80 · +2.20", "20 · 2", "7 · 5", "1 · 0", "18.4 · 1.6"]
     assert q.locator(".lab-c-cross").get_attribute("visibility") == "visible"
     pg.mouse.move(5, 5)
     tip.wait_for(state="hidden")

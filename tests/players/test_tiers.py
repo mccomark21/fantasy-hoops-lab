@@ -118,6 +118,15 @@ def test_the_block_has_the_three_ranks_and_the_effect_of_hot_shooting():
     assert last["d"] == "Nov 10"
 
 
+def test_each_game_row_has_the_reb_ast_stl_and_blk_of_the_tooltip_card():
+    stats = {"reb": 7.0, "ast": 5.0, "stl": 2.0, "blk": 1.0}
+    games = {k: [game(i, twos=(5, 10), **stats) for i in range(6)] for k in ("ace", "b", "c")}
+    found = valued(games)
+    block = tiers.tier_block("ace", found["ace"], tiers.make_pool(found, S), base(), SCALE, CFG, S)
+    last = block["games"][-1]
+    assert (last["reb"], last["ast"], last["stl"], last["blk"]) == (7, 5, 2, 1)
+
+
 def test_a_player_with_few_games_has_no_rank_and_no_why():
     games = {k: [game(i, twos=(5, 10)) for i in range(6)] for k in "abc"}
     games |= {"four": [game(i) for i in range(4)], "five": [game(i) for i in range(5)]}
