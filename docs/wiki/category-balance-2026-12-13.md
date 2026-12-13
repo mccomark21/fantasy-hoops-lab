@@ -49,9 +49,19 @@ Per-game totals of the top 10 players by Val of each team. This ignores games pl
 - The refresh of 2026-12-13 read a local, uncommitted change in `config.toml`: `[adds] stream_spots = 1` (committed value 3).
 - On 2026-12-13, `uv run` in the project venv imported pandas with no Application Control error. Compare [Environment gaps](environment-gaps.md).
 
+## Prototype result of 2026-12-13
+
+On 2026-12-13, a subagent built the prototype in the session scratchpad (`tav-trade.py`, `tav-trades.csv`). It changed no repo file. Its model is the noise model of `draft/matchups.py`: weekly total = per-game sum of the top 10 by Val x 3.5, variance = k x mean (k = 2 for PTS, 1 for the others), P(win) = normal CDF of the difference. Expected wins = sum over 6 categories and 13 opponents.
+
+- Owner baseline, expected wins of 13: PTS 10.82, REB 2.12, AST 12.20, 3PM 9.19, BLK 3.41, STL 8.80. Total 46.5 of 78, rank 3 of 14.
+- The raw best 1-for-1 trades are superstar swaps (Wembanyama, Dončić, Jokić) that cost the other team 10 to 16 expected wins. Not realistic.
+- With the other team limited to a loss of 0.25 expected wins or less, the best trades that bring a C-eligible player were: Coby White for Joel Embiid (+1.65 owner, +0.20 other team), Coby White for Evan Mobley (+1.41, −0.22), Ajay Mitchell for Jarrett Allen (+0.54, +0.11).
+- The chief of staff checked the projections file of 2026-12-07: Embiid has 33 projected rest-of-season games, Mobley 46, Coby White 49. The model ignores games played, so it overstates Embiid.
+- Limits: no games played, no IL, no streaming, no position-slot check.
+
 ## Follow-ups
 
-- Prototype of team-aware value and a trade search for a center (started 2026-12-13).
+- Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
 - Owner decision: balanced roster or guard build.
 
 Related: [Rankings across pages of 2026-11-01](rankings-across-pages-2026-11-01.md), [Trade fit notes of 2026-11-13](trade-fit-notes-2026-11-13.md), [Hold vs stream study of 2026-11-24](hold-vs-stream-study-2026-11-24.md), [index](index.md).
