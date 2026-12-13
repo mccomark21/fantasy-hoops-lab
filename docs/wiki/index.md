@@ -6,6 +6,7 @@ Each page records dated facts. A claim about code cites a commit as `mccomark21/
 
 ## Projects
 
+- [Category balance of 2026-12-13](category-balance-2026-12-13.md): the owner losing REB, STL and BLK, why Val leans to PTS and AST, the position and category-group numbers, the team against the league, and the team-aware value proposal.
 - [Categories and Luck panel of 2026-12-07](categories-luck-panel-2026-12-07.md): the three samples, the owner choice of sample A, and the ESPN and NBA.com differences.
 - [Player card redesign of 2026-12-06](player-card-redesign-2026-12-06.md): the rotation lanes, the tier bars, red for hot and blue for cold, the foul file and the new `closed` rule (PRs #282 to #284, #286 and #287), with the owner decisions and the open follow-ups.
 
