@@ -67,6 +67,17 @@ Later on 2026-12-13, the owner said: "reminder, this is a 9 category league. We 
 - The prototype above scored 6 categories only. Its expected wins and trade ranks do not include FG%, FT% or TO. A 9-category rerun started on 2026-12-13.
 - Cause of the mistake: [category_weights.md](../draft/category_weights.md) says "Head-to-head categories: PTS, REB, AST, 3PM, STL, BLK" and lists FG%, FT% and TO as punted. The chief of staff read that as a 6-category league.
 
+## 9-category rerun of 2026-12-13
+
+On 2026-12-13, the subagent reran the prototype with 9 categories (`tav9-trade.py`, `tav9-trades.csv` in the session scratchpad). FG% and FT%: p = M/A, Var(p) = p(1−p)/A, attempts fixed. TO: variance = mean, lower wins. Matchup win chance: P(5 or more of 9), Poisson-binomial over independent categories.
+
+- Owner baseline, expected wins of 13: PTS 10.82, REB 2.12, AST 12.20, 3PM 9.19, STL 8.80, BLK 3.41, FG% 3.12, FT% 9.14, TO 3.18. Mean matchup win chance 0.604, rank 5 of 14. So the owner wins FT% often, a punted category.
+- Coby White for Evan Mobley fails the filter in this run: the other team loses 1.50 expected wins. This supersedes the 6-category pick of that trade.
+- Realistic trades (other team loses at most 0.25 expected wins), by change in matchup win chance: Mitchell for Embiid +.044, D. White for Embiid +.034, D. White for Şengün +.026, C. White for Podziemski +.017, D. White for Bane +.015, Mitchell for Jaren Jackson Jr. +.014.
+- The chief of staff checked the Şengün row: dVal = Val in − Val out = +3.24, so the other team gives up 3.24 Val. The subagent report said the opposite. A manager who judges by Val would likely refuse.
+- The model uses per-game lines x 3.5 games. It does not discount a player for missed games. Embiid has 33 projected games in the projections file of 2026-12-07, which `core/season_value.py` describes as a rest-of-season export.
+- Idea from this run: the trades most likely to happen raise the owner's win chance and cost the other team little or no Val (dVal near 0 or below). The model and a Val-minded manager judge different things.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
