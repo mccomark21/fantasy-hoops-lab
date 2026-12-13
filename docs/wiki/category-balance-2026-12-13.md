@@ -137,6 +137,13 @@ On 2026-12-13, the owner said: "Some of these suggestion don't work. I have 10 r
 - On 2026-12-13, the owner asked if the win chance value would cover free-agent adds as well as trades. #293 had put the Free agents page out of scope. The owner chose to file an issue with two columns: playoff win chance and this-week win chance.
 - On 2026-12-13, a subagent filed #294 (blocked by #292). It replaces the Match column with the weekly column. The stream-plan change is an open question in #294, because as of `mccomark21/fantasy-hoops-lab@14710d4` the stream spots rank by blended value, not by the Match weights.
 
+## Builds of 2026-12-13
+
+- On 2026-12-13, the owner said "start #290 and #291 in parallel". Two builder agents opened PR #297 (closes #290, `[categories]` block with 9 categories, `core/categories.py`) and PR #298 (closes #291, `trade/team_rosters.py` writes `data/team_rosters.csv`). CI passed on both. Neither was merged on 2026-12-13. The owner merges code PRs.
+- PR #298: the IL mark comes only for the owner's team. The rostered list of the other teams gives no slot, so their `il` column stays empty. A live run must check the file.
+- On 2026-12-13, the owner reported that the Value tooltip of the player card lost REB, AST, STL and BLK. The cause was the rewrite of PR #286 (`mccomark21/fantasy-hoops-lab@0eda9d6`). A builder filed #295 and opened PR #296. It raised the `DESIGN.md` tooltip limit from 3 rows to 5 for a Value game. The owner had not approved the 5 rows on 2026-12-13.
+- The owner's main checkout has uncommitted `config.toml` changes (`stream_spots`, `untouchable`, `offer`). A merge of #297 makes `git pull` stop on `config.toml` until they are committed or stashed.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
