@@ -59,6 +59,14 @@ On 2026-12-13, a subagent built the prototype in the session scratchpad (`tav-tr
 - The chief of staff checked the projections file of 2026-12-07: Embiid has 33 projected rest-of-season games, Mobley 46, Coby White 49. The model ignores games played, so it overstates Embiid.
 - Limits: no games played, no IL, no streaming, no position-slot check.
 
+## Correction of 2026-12-13: 9 categories
+
+Later on 2026-12-13, the owner said: "reminder, this is a 9 category league. We are punting FG% FT% & TO but it's still a 9 category league."
+
+- This supersedes the "wins 4 of 6" claims above. A matchup has 9 categories, and a team needs 5 to win. If the owner loses all 3 punted categories, the owner must win 5 of the 6 counting categories. The guard build of 4 counting categories then loses 4–5.
+- The prototype above scored 6 categories only. Its expected wins and trade ranks do not include FG%, FT% or TO. A 9-category rerun started on 2026-12-13.
+- Cause of the mistake: [category_weights.md](../draft/category_weights.md) says "Head-to-head categories: PTS, REB, AST, 3PM, STL, BLK" and lists FG%, FT% and TO as punted. The chief of staff read that as a 6-category league.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
