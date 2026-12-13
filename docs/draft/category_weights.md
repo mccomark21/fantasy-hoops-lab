@@ -3,8 +3,8 @@
 ## League settings
 
 - 14 teams, 10 active roster spots, 3 IL spots.
-- Head-to-head categories: PTS, REB, AST, 3PM, STL, BLK.
-- Punted categories: FG%, FT% and TO. These categories get no weight.
+- The league has 9 head-to-head categories: PTS, REB, AST, 3PM, STL, BLK, FG%, FT% and TO. A team needs 5 of 9 to win a matchup. The lower TO total wins TO. `[categories]` in `config.toml` holds these settings.
+- Punted categories: FG%, FT% and TO. A punted category still counts in a matchup. Val weights only the 6 counting categories, because the owner punts FG%, FT% and TO.
 
 ## Weights
 
