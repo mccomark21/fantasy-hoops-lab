@@ -119,6 +119,23 @@ On 2026-12-13, the owner asked to see the new values for free agents too: "Alex 
 - The best add 2 / drop 2 is Sarr + Keegan Murray (SAC 4-4-3, marked Q) for Coby White + one of Green, Mitchell or Buzelis: +.137.
 - The subagent said that Sarr and the trade of Coby White + Mitchell for Adebayo + Reed "do not exclude each other". Both moves give up Coby White, so the chief of staff corrected this: with the trade, Sarr must replace another player, for example Draymond Green. The combination was not tested on 2026-12-13.
 
+## IL roster rule of 2026-12-13
+
+On 2026-12-13, the owner said: "Some of these suggestion don't work. I have 10 roster spots and then IL spots. I have 2 players on IL. I can't drop an IL player and add a healthy one."
+
+- The Roster page of the refresh of 2026-12-13 marks Paolo Banchero and Draymond Green as IL. The active 10: Flagg, Fears, D. Murray, B. Miller, Okongwu, Quickley, Coby White, Derrick White, Mitchell, Buzelis.
+- `config.toml` has `roster_spots = 10` and no IL count. Only [category_weights.md](../draft/category_weights.md) says 3 IL spots.
+- The chief of staff added the rule to #293 as acceptance criteria (comment of 2026-12-13): an add drops an active player, the healthy players received are not more than the active players given, and the playoff pool is the best 10 with IL players.
+- The subagent reran the searches with the rule (`tav-il-search.py`, `tav-il-moves.csv`, `tav-il2-combos.py` in the session scratchpad). 3 free-agent rows of the earlier run dropped Draymond Green and were illegal. All earlier trades were legal.
+- Legal results: trade C. White + Mitchell for Adebayo + Reed +.215 (unchanged), add Sarr / drop C. White +.132, 2-for-1 C. White + Green for Queta +.163.
+- Each combination of a trade with a Sarr add did worse than the trade alone: Adebayo trade + Sarr for Buzelis +.179, + Sarr for Quickley +.117, Queta 2-for-1 + Sarr for Buzelis +.093. More bigs lose starts to slot clashes (5 to 7 against 2).
+- The chief of staff said the 2-for-1 with Green frees an active spot. The subagent corrected this: Green is on IL, so the trade frees an IL spot only.
+- Limit: the prototype picks the March 10 by Val. It does not pick the cut that gives the best win chance.
+
+## Free agents in the build
+
+- On 2026-12-13, the owner asked if the win chance value would cover free-agent adds as well as trades. #293 had put the Free agents page out of scope. The owner chose to file an issue with two columns: playoff win chance and this-week win chance.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
