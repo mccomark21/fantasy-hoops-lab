@@ -97,6 +97,18 @@ The subagent then built a playoff run (`tav-po-trade.py`, `tav-po-trades.csv` in
 - The chief of staff checked the game counts in `data/schedule.csv`: BOS 4-3-4, TOR 3-4-4, CHI 3-3-4. They match.
 - Limit seen by the chief of staff: the opponent set keeps its baseline lines. Queta's team (Shady McGrady) and Murray-Boyles' team (Protect Ya Net) are both in the opponent set, and the model does not give them Coby White after the trade. Murray-Boyles' team gains 2.97 expected wins.
 
+## Untouchable players and the wider search of 2026-12-13
+
+On 2026-12-13, the owner said: "lets be more open to trade options. Lets keep only Cooper Flagg, Jeremiah Fears, Paolo Banchero, and Dejounte Murray as "no-trade" players. For the rest, I'm open to considering trades as long as it improves my chances of winning in playoffs."
+
+- The chief of staff set `[trade] untouchable` to those 4 players and `offer = []` in the local `config.toml`. Not committed on 2026-12-13.
+- On 2026-12-13, a subagent filed #290 to #293 for the build (9 categories in config, a rosters data file, a `core/team_value.py` module with a playoff mode, and the Trades page). #293 holds 3 open owner questions: the Val band, the 0.25 fairness filter, and which players the clash rule protects.
+- The subagent reran the playoff search (`tav-po2-trade.py`, `tav-po2-trades.csv` in the session scratchpad): 8 offer players, clash rule on the 4 untouchable players only, 1-for-1 and 2-for-2, and the other team's lines recomputed after each trade.
+- Best 2-for-2: Coby White + Ajay Mitchell for Bam Adebayo + Paul Reed (both of A Team Has No Name). Mean playoff win chance +.215 from .503, P(win all 3) +.252. Weekly win chance .805 / .819 / .531 against the baseline .576 / .685 / .249. dVal −1.01. The other team gains 1.12 expected wins and is not in the playoff opponent set.
+- The chief of staff checked this row: both players are on A Team Has No Name in the League page data, MIA plays 4-3-3 and DET 4-3-4 in weeks 19 to 21, and Paul Reed's Val is 0.22.
+- Next best 2-for-2: Miller + C. White for Boozer + Hunter (+.205), C. White + Mitchell for Lendeborg + Jaren Jackson Jr. (+.195). Best 1-for-1 is unchanged: C. White for Queta (+.155).
+- Limits: no injury risk, no streaming, opponent set fixed at the baseline.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
