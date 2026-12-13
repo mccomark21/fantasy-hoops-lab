@@ -78,6 +78,25 @@ On 2026-12-13, the subagent reran the prototype with 9 categories (`tav9-trade.p
 - The model uses per-game lines x 3.5 games. It does not discount a player for missed games. Embiid has 33 projected games in the projections file of 2026-12-07, which `core/season_value.py` describes as a rest-of-season export.
 - Idea from this run: the trades most likely to happen raise the owner's win chance and cost the other team little or no Val (dVal near 0 or below). The model and a Val-minded manager judge different things.
 
+## Playoff mode of 2026-12-13
+
+On 2026-12-13, the owner asked if the value considers the chance to win across the season, and asked to tune it to the playoffs. The owner set two rules:
+- "I don't want to trade for a Center who has a conflict with my top 6/7 players."
+- "I don't want a center who plays 2 games in playoffs etc."
+
+The chief of staff answered that the earlier runs scored one generic week (per-game x 3.5 games), with no schedule and no lineup slots.
+
+The subagent then built a playoff run (`tav-po-trade.py`, `tav-po-trades.csv` in the session scratchpad). It uses `lineup_fit` and `playoff_days` of `core/roster.py` (which call `best_lineup` of `core/lineup.py`) on weeks 19 to 21, with the rests_b2b rule of the Playoffs page. Weekly total = per-game line x starts.
+
+- Core 7 (top 7 by Val, not confirmed by the owner): Flagg, Fears, Banchero, B. Miller, D. Murray, Okongwu, Quickley.
+- Filters: 0 core starts lost, no playoff week with 2 or fewer games, the other team loses at most 0.25 expected wins.
+- Opponents: the 7 teams with the highest baseline playoff win chance, led by Protect Ya Net (.818).
+- Owner baseline: starts of games wk19 34/37, wk20 33/36, wk21 29/38. Win chance wk21 .249, the other weeks .576 and .685. Mean .503, P(win all 3) .098.
+- Best trades, all give Coby White (CHI starts 2, 3, 2 in weeks 19 to 21): Neemias Queta (C, BOS, 4-3-4 games, +.155 mean win chance, dVal −1.62), Collin Murray-Boyles (PF/C, TOR, +.143), Caleb Wilson (+.139), Lendeborg (+.137), P.J. Washington (+.128).
+- The filters removed Peyton Watson (4-3-2), Jarrett Allen (4-3-2) and Gobert (4-2-4).
+- The chief of staff checked the game counts in `data/schedule.csv`: BOS 4-3-4, TOR 3-4-4, CHI 3-3-4. They match.
+- Limit seen by the chief of staff: the opponent set keeps its baseline lines. Queta's team (Shady McGrady) and Murray-Boyles' team (Protect Ya Net) are both in the opponent set, and the model does not give them Coby White after the trade. Murray-Boyles' team gains 2.97 expected wins.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
