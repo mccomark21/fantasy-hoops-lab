@@ -516,6 +516,25 @@ Limits:
 | NBA schedule and game times | `data/schedule.csv` (`fetch/espn.py`) |
 | Minutes, starts and closes (the role line) | The rotation log: `data/rotation_log.csv` and `data/rotation_scores.csv` (`fetch/rotation.py`). The planning run does not update the log. Run `python -m fantasyhoops.fetch.rotation` first. |
 
+### Team rosters file
+
+Since #291, each planning run that reads the rostered list writes `data/team_rosters.csv` (`trade/team_rosters.py`). The file lists the players of every fantasy team, your team included. The run makes no extra Yahoo read for it:
+
+- The players of the other teams come from the rostered list, in the projected view.
+- Your players come from your team page. A row of your team in the rostered list is not kept.
+
+| Column | Value |
+| --- | --- |
+| `read_at` | The time of the read of the rostered list, ISO 8601 with the UTC offset. All rows have the same time. |
+| `team_id`, `team_name` | The fantasy team of the player. |
+| `name` | The Yahoo name of the player. |
+| `name_key` | `name_key()` of the name (`core/common.py`). The projections file and the other data files join on this key. |
+| `positions` | The Yahoo positions, joined with `/`, for example `PF/C`. |
+| `nba_team` | The NBA team code of the player. |
+| `il` | `1` if your player is in an IL slot, `0` if not. Empty for the players of the other teams, because the rostered list gives no slot. |
+
+A failed read of the rostered list, a read with no player of another team, or a run with `--no-publish` writes no file. The run prints "Warning: the run has no rostered list of the other teams." and the last good file stays. `.gitignore` covers the file with `*.csv`, as the other generated CSV files under `data/`.
+
 Only players with status FA are free agents. Players on waivers (W) are not. The planner reads the waiver players separately, each with his clear day:
 
 - A waiver player can play for you from the day after his clear day. Example: a player who clears on Wed can start on Thu. The team plan does not know the waiver players, so check the clear day before you claim him for an add.

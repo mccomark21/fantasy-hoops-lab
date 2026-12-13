@@ -167,6 +167,15 @@ def read_record(html):
     return "-".join(found.groups()) if found else None
 
 
+def read_team_name(html):
+    """The name of your team on your team page, or None if the page has no team overview (#291).
+
+    The name is in the team overview (data-tst="fantasy-team-overview-name"), as for read_record().
+    """
+    name = _soup(html).select_one('[data-tst="fantasy-team-overview-name"]')
+    return name.get_text(" ", strip=True) or None if name else None
+
+
 def read_standings(html):
     """The season record (W-L-T) of each team in the standings of the league home page (/nba/<league>/), #218.
 
