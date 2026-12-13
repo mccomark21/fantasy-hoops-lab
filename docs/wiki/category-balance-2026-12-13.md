@@ -135,6 +135,7 @@ On 2026-12-13, the owner said: "Some of these suggestion don't work. I have 10 r
 ## Free agents in the build
 
 - On 2026-12-13, the owner asked if the win chance value would cover free-agent adds as well as trades. #293 had put the Free agents page out of scope. The owner chose to file an issue with two columns: playoff win chance and this-week win chance.
+- On 2026-12-13, a subagent filed #294 (blocked by #292). It replaces the Match column with the weekly column. The stream-plan change is an open question in #294, because as of `mccomark21/fantasy-hoops-lab@14710d4` the stream spots rank by blended value, not by the Match weights.
 
 ## Follow-ups
 
