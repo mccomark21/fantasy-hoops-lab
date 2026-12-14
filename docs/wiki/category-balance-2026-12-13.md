@@ -144,6 +144,16 @@ On 2026-12-13, the owner said: "Some of these suggestion don't work. I have 10 r
 - On 2026-12-13, the owner reported that the Value tooltip of the player card lost REB, AST, STL and BLK. The cause was the rewrite of PR #286 (`mccomark21/fantasy-hoops-lab@0eda9d6`). A builder filed #295 and opened PR #296. It raised the `DESIGN.md` tooltip limit from 3 rows to 5 for a Value game. The owner had not approved the 5 rows on 2026-12-13.
 - The owner's main checkout has uncommitted `config.toml` changes (`stream_spots`, `untouchable`, `offer`). A merge of #297 makes `git pull` stop on `config.toml` until they are committed or stashed.
 
+## Owner decisions of the evening of 2026-12-13
+
+The owner said "yes please do all" to four questions of the chief of staff:
+- The 5 tooltip rows of PR #296: approved. The chief of staff squash-merged PR #296 as `mccomark21/fantasy-hoops-lab@8eea655`.
+- A config PR for the local settings: PR #299 (`stream_spots = 1`, 4 untouchable players, `offer = []`). Not merged on 2026-12-13.
+- The 3 recommendations for #293: accepted. The Decision comment on #293 records them (Val band as a column only, the fairness filter with its limit in config, the clash rule on the untouchable players only).
+- Two schedules:
+  - Monday refresh: the Windows Task Scheduler task "Fantasy Hoops Lab Monday refresh" runs `C:\Users\mccom\.fantasy-hoops-lab\monday-refresh.cmd` each Monday at 07:00, local time. The script runs `uv run refresh` in the main checkout and writes `monday-refresh.log` beside it. It runs only while the owner is signed in to Windows, because the refresh needs the saved Yahoo sign-in. First run: 2026-12-14.
+  - Weekly wiki lint: the cloud scheduled task "fantasy-hoops-lab weekly wiki lint" (`trig_01452wqzFkmgysmvGg7MomHi`) runs each Sunday at 18:00 America/New_York on Sonnet 5.5. It fixes orphan index entries and broken links, writes other findings to `lint-<date>.md`, and pushes wiki-only commits to `main`. First run: 2026-12-20.
+
 ## Follow-ups
 
 - Prototype of team-aware value and a trade search for a center: done on 2026-12-13 (above).
