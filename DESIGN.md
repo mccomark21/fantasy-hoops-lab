@@ -273,8 +273,8 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 - **Line order:**
   1. The context line: 11px `lab-mute`, one line, cut with an ellipsis. For a game: "Oct 28 vs SA · start · close game" ("bench" when he did not start).
   2. The key number: 20px, weight 800, width 85%. Next to it, an 11px `lab-mute` label ("min", "level · usage 22%", "± 3.1 a game").
-  3. Up to 3 rows (a category: up to 8) below a 1px `lab-rule`: a `lab-mute` name at the left and the value at the right, with a 14px gap.
-- **Rows:** minutes: the quarters, Garbage time, Fouls (or the last 5 minutes). Value: Value · normal shooting, PTS · 3PM, Normal PTS · 3PM. Category: Expected, Luck z · percentile (or "Luck: not ready" and the reason), his chances, Middle half, Low to high, Projection. When the ESPN games and the NBA.com games differ, the card also gives the games of each source.
+  3. Up to 3 rows (a Value game: 5, a category: up to 8) below a 1px `lab-rule`: a `lab-mute` name at the left and the value at the right, with a 14px gap.
+- **Rows:** minutes: the quarters, Garbage time, Fouls (or the last 5 minutes). Value: Value · normal shooting, PTS · 3PM, REB · AST, STL · BLK, Normal PTS · 3PM. Category: Expected, Luck z · percentile (or "Luck: not ready" and the reason), his chances, Middle half, Low to high, Projection. When the ESPN games and the NBA.com games differ, the card also gives the games of each source.
 - **Number formats:** minutes "31.4 min" (1 decimal). Value with a sign and 2 decimals ("+1.23", "−0.94", with a true minus sign). Usage "22.0%". Percentile as an ordinal ("62nd"). A missing value is "–". An average that needs more games is "needs 3 games".
 - **Edge flip:** the card goes 12px right of the mark, centered on it in height. If it does not fit, it goes 12px left. If neither side fits, it goes 12px above, centered, else 12px below. The card stays 8px inside the viewport. It never covers the mark.
 - **Crosshair:** on a trend chart, a 1px `lamp-off` vertical line runs through the game column for the full plot height while the card shows. The category chart has no crosshair. The rotation lanes have none.

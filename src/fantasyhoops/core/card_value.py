@@ -148,6 +148,7 @@ _SCRIPT = r"""(() => {
       const spec = { ctx: `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}${g.close ? " · close game" : ""}`,
         value: g.place == null ? sgn(g.v) : `#${g.place}`, label: `${g.place == null ? "value" : "level"} · usage ${pct(g.usg)}`,
         rows: [["Value · normal shooting", `${sgn(g.v)} · ${known ? sgn(g.x) : "–"}`], ["PTS · 3PM", `${g.pts} · ${g.tpm}`],
+          ["REB · AST", `${g.reb} · ${g.ast}`], ["STL · BLK", `${g.stl} · ${g.blk}`],
           ["Normal PTS · 3PM", known ? `${g.xpts.toFixed(1)} · ${g.xtpm.toFixed(1)}` : "–"]] };
       hits.push({ spec, cx: x(i), box: [left, left + bw, Math.min(...ys), Math.max(...ys)] });
     });

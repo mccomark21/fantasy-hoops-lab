@@ -250,6 +250,7 @@ def tier_block(key, found, pool, base, scale, cfg, s):
                 "x": None if line is None else round(found.normal[i], 2),
                 "pts": round(g.line["pts"]),
                 "tpm": round(g.line["threes"]),
+                **{cat: round(g.line[cat]) for cat in ("reb", "ast", "stl", "blk")},
                 "xpts": None if line is None else round(line["pts"], 1),
                 "xtpm": None if line is None else round(line["threes"], 1),
                 "usg": _round(g.usage),
