@@ -66,7 +66,7 @@ league = 22820             # Yahoo league ID
 team = 10                  # your team ID in the league
 team_name = "TradeMark™"   # the team name at the top of the home page (#120)
 core = []                  # names of your core players: the planner never suggests to drop them
-stream_spots = 3           # stream spots: the empty spots, then the lowest non-core players up to this number
+stream_spots = 1           # stream spots: the empty spots, then the lowest non-core players up to this number
 add_delay_days = 0         # days between an add and the first day that the player can start
 # The time that the planner waits on each Yahoo page for the element that its reader needs (#74).
 # The planner stops with an error that names the page and the element when the element does not appear.
@@ -300,11 +300,11 @@ avoid_week_games = 2
 # The trade tool (src/fantasyhoops/trade/, docs/trade/README.md). The trade deadline comes from the Yahoo league
 # settings, so this section has no deadline value.
 [trade]
-untouchable = ["Cooper Flagg"]  # the tool never offers these players. They are always in your kept set.
+untouchable = ["Cooper Flagg", "Jeremiah Fears", "Paolo Banchero", "Dejounte Murray"]  # the tool never offers these players. They are always in your kept set.
 # The players that you are willing to trade. Edit the list through the season. The suggestions give only these
 # players. An empty list offers each player who is not untouchable. untouchable wins over offer. The trade builder
 # still allows any player.
-offer = ["Ajay Mitchell", "Coby White", "Matas Buzelis", "Derrick White"]
+offer = []
 value_band = [0.95, 1.10]       # the value of the player you get: give - 5% to give + 10% of |give|
 band_floor = 0.30               # each side of the value band is at least this wide, so a Val near 0 has trades
 kept = 8                        # the playoff starts count this number of players of a team (the kept set)
