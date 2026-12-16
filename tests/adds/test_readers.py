@@ -14,6 +14,7 @@ from fantasyhoops.adds.readers import (
     read_record,
     read_roster,
     read_standings,
+    read_team_name,
     read_waiver_players,
     read_week,
 )
@@ -291,3 +292,9 @@ def test_read_week_gives_the_days_of_the_current_week():
     assert week.number == 1
     # Week 1 is Tuesday to Sunday.
     assert (week.start, week.end, len(week.days)) == (date(2026, 10, 20), date(2026, 10, 25), 6)
+
+
+def test_read_team_name_reads_the_name_of_the_team_overview():
+    """#291: the team page gives the name of your team for the team rosters file."""
+    assert read_team_name(fixture("team_record.html")) == "TradeMark™"
+    assert read_team_name(fixture("team.html")) is None

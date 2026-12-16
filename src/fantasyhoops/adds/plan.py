@@ -54,6 +54,8 @@ One planning run:
     The Yahoo reads step reads the rostered list of all teams for them, in the views of the free-agent lists, through the same-day
     cache of the trade run. The Val of the Players page is the Val of the Free agents page. --no-publish skips that read and the Players page.
     The page shows how many pages came from the cache (PageCache.line()).
+    team_rosters.save() writes the players of every fantasy team to data/team_rosters.csv (trade/team_rosters.py,
+    #291), from the rostered list and your team page. With no rostered list, it writes no file and prints a warning.
     The terminal prints a short summary (#130): the page path, one line for each add of the team plan, the URL or
     the --no-publish line (publish_page()), then the basis line of Val and the warnings (print_summary()). The page
     shows all other results.
@@ -68,7 +70,7 @@ NBA schedule: data/schedule.csv (fetch/espn.py).
 import argparse
 from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, datetime
 
 from fantasyhoops.adds import page, timing
 from fantasyhoops.adds.cache import PageCache
@@ -80,7 +82,7 @@ from fantasyhoops.adds.matchup import matchup_weights, read_matchup, weighted_cf
 from fantasyhoops.adds import grid, week_file
 from fantasyhoops.adds.planner import StreamSpot, rank_teams, teams_to_read
 from fantasyhoops.adds.roles import read_roles
-from fantasyhoops.adds.readers import Adds, read_adds, read_record, read_roster, read_week
+from fantasyhoops.adds.readers import Adds, read_adds, read_record, read_roster, read_team_name, read_week
 from fantasyhoops.adds.rest import DEFAULT_REST_CHANCE, read_rest_names, second_nights, with_rests
 from fantasyhoops.adds.role_up import mark_role_ups, read_absences
 from fantasyhoops.adds.session import WAIT_SECONDS, open_league
@@ -108,6 +110,7 @@ from fantasyhoops.luck import page as luck_page
 from fantasyhoops.players import luck
 from fantasyhoops.players import page as players_page
 from fantasyhoops.playoffs import page as playoffs_page
+from fantasyhoops.trade import team_rosters
 
 URL = site.URL + "adds/"
 
@@ -119,6 +122,7 @@ class LeagueData:
     next_week: True if today is the last day of the current week, so that the run plans the next week.
     matchup: the matchup.Matchup of the week to plan, or None if the matchup page shows no category scores.
     record: your season record (W-L-T) from the team page, for example "4-2-1", or None (#142).
+    team_name: the name of your team from the team page, or None (#291).
     """
 
     roster: list
@@ -127,6 +131,7 @@ class LeagueData:
     next_week: bool = False
     matchup: object = None
     record: str = None
+    team_name: str = None
 
 
 @dataclass(frozen=True)
@@ -200,6 +205,7 @@ def read_league(yahoo, cfg, today):
         next_week=next_week,
         matchup=read_matchup(matchup_page, team),
         record=read_record(team_page),
+        team_name=read_team_name(team_page),
     )
 
 
@@ -337,6 +343,7 @@ def main(today=None, publish=True, timed=True, cache=True):
     plan, read, options, warnings, weights, match_replacement = None, [], [], [], None, None
     ladder = ()
     recent, skip_line, market_text, owners, standings = [], None, None, None, None
+    owners_read_at = None
     pages = PageCache(today, use=cache)
     pages.remove_old_days()
     with step("season values"):
@@ -393,10 +400,14 @@ def main(today=None, publish=True, timed=True, cache=True):
             with part("rostered list", yahoo):
                 owner_skip = not read or skips_recent_view(recent_weight_limit(sched, today)[1], cfg)
                 owners = players_page.read_owners(pages.rostered(yahoo), owner_skip)
+                owners_read_at = datetime.now().astimezone()
             if owners is not None:
                 # The records of the League page (#218): one more page, the standings of the league home page.
                 with part("standings", yahoo):
                     standings = league_page.read_records(yahoo)
+    # The players of every fantasy team (#291): the rostered list and your team page, with no extra Yahoo read.
+    # With no rostered list (a failed read or --no-publish), the file of the last good read stays.
+    team_rosters.save(owners, data.roster, cfg["adds"]["team"], data.team_name, owners_read_at)
     if read:
         weights = matchup_weights(data.matchup, cfg, len(window) / len(data.week.days))
         mcfg = weighted_cfg(cfg, weights)

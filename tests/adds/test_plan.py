@@ -22,6 +22,13 @@ from fantasyhoops.core.season_value import SeasonLine
 from tests.adds.test_page import SKIP_LINE, WEEK, option, run_time, text
 from tests.luck import test_page as tests_luck
 
+
+def rosters_warning():
+    """The warning of team_rosters.save() (#291) when the run has no rostered list. Call it after run_command(),
+    which points common.DATA at common.OUT / "no_data"."""
+    return f"Warning: the run has no rostered list of the other teams. It keeps the old {common.DATA / 'team_rosters.csv'}."
+
+
 MON = date(2027, 1, 4)
 
 
@@ -53,6 +60,7 @@ def test_the_command_writes_the_page_and_publishes_it(monkeypatch, tmp_path, cap
     # #236: the Schedule Skyline shows the add as a leg with a link to the Free agents page.
     assert "?days=2027-01-04,2027-01-05&amp;pos=&amp;teams=PHI&amp;" in path.read_text(encoding="utf-8")
     assert out.splitlines() == [
+        rosters_warning(),  # the fake read of the rostered list fails (#291)
         "",
         f"Wrote the plan page: {path}",
         f"Wrote the Free agents page: {free_agents}",
@@ -839,6 +847,7 @@ def test_the_terminal_shows_only_the_page_path_the_team_plan_and_the_warnings(mo
     out = capsys.readouterr().out.replace(str(page.page_path()), "<page>")
     out = out.replace(str(page.free_agents_path()), "<free agents>")
     assert out.splitlines() == [
+        rosters_warning(),  # --no-publish skips the read of the rostered list (#291)
         "",
         "Wrote the plan page: <page>",
         "Wrote the Free agents page: <free agents>",
@@ -1106,3 +1115,33 @@ def test_read_luck_rows_gives_the_rows_by_name_key_and_nothing_for_a_bad_file(mo
     monkeypatch.setattr(command.luck, "read_luck", bad)
     assert command.read_luck_rows({}) == {}
     assert "could not read the luck (KeyError" in capsys.readouterr().out
+
+
+def test_the_run_saves_the_team_rosters_from_its_reads_with_no_extra_yahoo_read(monkeypatch, tmp_path):
+    """#291: the run gives the rostered list, your roster, your team and its name to team_rosters.save()."""
+    from fantasyhoops.trade.rostered import RosteredPlayer, RosteredRead
+
+    saved = []
+    monkeypatch.setattr(command.team_rosters, "save", lambda *args: saved.append(args))
+    mine = [Player("Mine One", "PHI", ("C",), slot="IL")]
+    league = command.LeagueData(roster=mine, adds=Adds(4, 5), week=Week(12, tuple(WEEK[:2])), team_name="Mine")
+    owners = RosteredRead([RosteredPlayer(Player("Their One", "BOS", ("PG",)), 0, {}, 2, "Theirs")], [], {}, [], True)
+    without = run_command(monkeypatch, tmp_path, [], publish=False, league=league, owners=owners, settings={"core": []})
+    assert saved == [(None, mine, 1, "Mine", None)]  # --no-publish skips the rostered list
+    monkeypatch.setattr(command, "publish_page", lambda *args: None)
+    monkeypatch.setattr(command.players_page, "write_site", lambda *args: (None, (None,)))
+    for name in ("playoffs_page", "league_page", "luck_page"):
+        monkeypatch.setattr(getattr(command, name), "write_site", lambda *args: None)
+    monkeypatch.setattr(command.league_page, "read_records", lambda yahoo: {})
+    with_file = run_command(
+        monkeypatch, tmp_path, [], publish=True, league=league, owners=owners, settings={"core": []}
+    )
+    assert saved[1][:4] == (owners, mine, 1, "Mine") and saved[1][4].tzinfo is not None
+    assert with_file.paths == without.paths
+
+
+def test_a_run_with_no_rostered_list_writes_no_team_rosters_file(monkeypatch, tmp_path, capsys):
+    """#291: a skipped read of the rostered list (--no-publish) prints a warning and writes no file."""
+    run_command(monkeypatch, tmp_path, [], publish=False)
+    assert "Warning: the run has no rostered list of the other teams" in capsys.readouterr().out
+    assert not (common.DATA / "team_rosters.csv").exists()
