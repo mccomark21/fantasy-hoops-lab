@@ -156,7 +156,7 @@ def test_the_basis_line_names_the_date_of_the_projections_file(monkeypatch):
 
 def test_the_basis_line_warns_when_the_projections_file_is_older_than_stale_days(monkeypatch):
     monkeypatch.setattr(season_value, "latest_projections", lambda cfg: Path("data/Projections_2026-11-18.csv"))
-    warning = "Warning: the projections file is 8 days old. Download a new Basketball Monster export."
+    warning = "Warning: the projections file is 8 days old. Run python -m fantasyhoops.fetch.bbm to read the Basketball Monster page."
     assert season_value.stale_warning(CFG, date(2026, 11, 26)) == warning
     assert season_value.basis_text(CFG, date(2026, 11, 26)).endswith(f"2026-11-18. {warning}")
     assert season_value.stale_warning(CFG, date(2026, 11, 25)) is None  # 7 days: not older than stale_days

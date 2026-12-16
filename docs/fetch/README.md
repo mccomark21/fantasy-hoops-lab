@@ -1,10 +1,31 @@
+# Download scripts
+
+## Basketball Monster projections
+
+`fantasyhoops.fetch.bbm` reads the Basketball Monster (BBM) projections page (Members > Projections, rest of season) with Playwright (#301). The refresh run runs it as step 1. To run it by itself, run `python -m fantasyhoops.fetch.bbm` from the repo root.
+
+The script opens Microsoft Edge with the saved sign-in in `.auth/bbm/`. When the session has expired, an Edge window opens. Sign in by hand in that window within 5 minutes.
+
+Before the read, the script clears each row filter of the page: All Players, All Teams, all positions, no status and no box score tag. It also shows Total Stats. After the read, it puts the original filters back. The projection source stays as you set it on the page.
+
+| File | Contents |
+| --- | --- |
+| `data/Projections_<YYYY-MM-DD>.csv` | The columns of the BBM export, one row for each player. A second run on the same day replaces the file of that day. |
+| The `[risk]` file of `config.toml` (`data/projection_risk.csv`) | `name`, `team`, `conf`, `inj_risk`, `b2b` (rest-of-season back-to-backs) and `rests_b2b` (1 when the page shows the bed icon). The name is the Yahoo name of `data/name_overrides.csv`, if it has one. |
+
+The page has no made field goals, no made free throws and no rebound split. The script calculates made free throws from the attempts and the percentage. It calculates made field goals (1 decimal) from the points, so the points stay the same as on the page. All rebounds go in `defensive_rebounds`, and `offensive_rebounds` is 0. The columns `threes_attempted`, `fouls`, `technicals`, `double_doubles`, `triple_doubles` and `comments` are empty. No tool reads them.
+
+The script writes no file when the table has fewer than 400 players. Then the last good files stay.
+
+The script reads the page and not the CSV or Excel export, by owner decision of 2026-12-16. The BBM terms forbid scraping. See the [wiki](../wiki/bbm-terms-2026-11-18.md).
+
 # NBA.com stats collector
 
 `fantasyhoops.fetch.nba_stats` downloads the hustle and tracking stats of a season from stats.nba.com (#251, #252). The luck module (#254) uses the makes and chances columns. The Luck page (`/luck/`) shows the result.
 
 ## Usage
 
-The refresh run runs the collector as step 3. To run it by itself, run it from the repo root:
+The refresh run runs the collector as step 4. To run it by itself, run it from the repo root:
 
 ```sh
 python -m fantasyhoops.fetch.nba_stats                    # The current season: data/nba_stats.csv and a dated copy
