@@ -248,9 +248,10 @@ def test_a_name_of_the_offer_list_that_is_not_on_your_roster_gets_a_warning():
 
 def test_the_trade_section_of_the_config_has_no_deadline():
     trade = common.load_config()["trade"]
-    assert isinstance(trade.pop("offer"), list)  # the owner edits the offer list through the season
+    # The owner edits the offer list and the untouchable list through the season (#299), so check only their type.
+    assert isinstance(trade.pop("offer"), list)
+    assert isinstance(trade.pop("untouchable"), list)
     assert trade == {
-        "untouchable": ["Cooper Flagg"],
         "value_band": [0.95, 1.10],
         "band_floor": 0.30,
         "kept": 8,
