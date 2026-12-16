@@ -152,8 +152,17 @@ close = { pts = 40, reb = 15, ast = 10, threes = 5, blk = 3, stl = 3 }
 large = { pts = 120, reb = 45, ast = 30, threes = 15, blk = 9, stl = 9 }
 min_weight = 0.5           # the lowest weight. Above 0, so a lost or won category still counts a little
 
+# The head-to-head categories of the league (#290, core/categories.py). A matchup has all 9 categories.
+# Names: the keys of [weights], plus fg_pct (FG%), ft_pct (FT%) and to (TO).
+[categories]
+head_to_head = ["pts", "reb", "ast", "threes", "stl", "blk", "fg_pct", "ft_pct", "to"]
+punted = ["fg_pct", "ft_pct", "to"]  # you do not try to win these. A punted category still counts in a matchup
+win_line = 5               # a team needs this number of categories of 9 to win a matchup
+lower_wins = ["to"]        # the lower total wins these categories
+
 # Weight for each category z-score. See docs/draft/category_weights.md.
-# Punted categories (FG%, FT%, TO) are not in this list.
+# [weights] is for Val only. It is not the list of matchup categories (see [categories]).
+# Val weights the 6 counting categories, because you punt FG%, FT% and TO.
 [weights]
 pts = 1.00
 reb = 1.00
