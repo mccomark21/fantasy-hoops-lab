@@ -57,6 +57,7 @@ The terms that more than one tool uses. Each term has one meaning in the code, t
 | Term | Meaning |
 |---|---|
 | Per-game value | The value of a player per game on the 6 ranked categories, with the category weights in `config.toml` (`core/valuation.py`). The stat line can change: the draft tools use the season projections file. |
+| Matchup win chance | The chance to win 5 or more of the 9 categories of a head-to-head week (`core/team_value.py`, #292). See [Matchup win chance](trade/README.md#matchup-win-chance). |
 | Projected value | The per-game value of Yahoo's projection for the next 7 days (from Rotowire). |
 | Recent value | The per-game value of a player's averages in the last 14 days, from Yahoo. |
 | Blended value | The per-game value of a blend of the projected line and the recent line. The weight of the recent line = games in the last 14 days ÷ 14. |
