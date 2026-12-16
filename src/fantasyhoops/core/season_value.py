@@ -1,7 +1,7 @@
 """Season value (#222, #248): the custom value of a player on his Basketball Monster projection.
 
-Each page that shows Val reads it from this module. No page computes it. The owner downloads the rest-of-season
-projections export of Basketball Monster (BBM) by hand into data/Projections_<date>.csv. The box scores do not feed
+Each page that shows Val reads it from this module. No page computes it. fetch/bbm.py reads the rest-of-season
+projections page of Basketball Monster (BBM) into data/Projections_<date>.csv (#301). The box scores do not feed
 Season value (owner decision of 2026-11-18, #248). The formula:
 1. Per-game value: pg_value() of core/valuation.py on the per-game line of the newest projections file. The
    category scale is the scale of the projections file.
@@ -123,7 +123,7 @@ def stale_warning(cfg, today=None):
     age = ((today or date.today()) - made).days
     if age <= cfg["season_value"]["stale_days"]:
         return None
-    return f"Warning: the projections file is {age} days old. Download a new {SOURCE} export."
+    return f"Warning: the projections file is {age} days old. Run python -m fantasyhoops.fetch.bbm to read the {SOURCE} page."
 
 
 def read_season_lines(cfg):

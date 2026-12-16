@@ -1,13 +1,14 @@
-"""The refresh run (#220): run the 5 steps of the README in order, to get fresh data and pages.
+"""The refresh run (#220): run the 6 steps of the README in order, to get fresh data and pages.
 
 Run it with: refresh (in the venv), or python -m fantasyhoops.refresh. Add --no-publish to write the pages and not
 publish them.
 The steps:
-1. fantasyhoops.fetch.espn: the NBA rosters and the schedule.
-2. fantasyhoops.fetch.rotation: the new games, minutes and usage.
-3. fantasyhoops.fetch.nba_stats: the NBA.com hustle and tracking stats, with a dated copy (#252). It is optional.
-4. fantasyhoops.adds.plan: the Adds, Players, Playoffs and League pages. It publishes.
-5. fantasyhoops.trade: the Trades page. It publishes.
+1. fantasyhoops.fetch.bbm: the Basketball Monster projections and the [risk] file (#301). It is optional.
+2. fantasyhoops.fetch.espn: the NBA rosters and the schedule.
+3. fantasyhoops.fetch.rotation: the new games, minutes and usage.
+4. fantasyhoops.fetch.nba_stats: the NBA.com hustle and tracking stats, with a dated copy (#252). It is optional.
+5. fantasyhoops.adds.plan: the Adds, Players, Playoffs and League pages. It publishes.
+6. fantasyhoops.trade: the Trades page. It publishes.
 Each step runs as python -m <module> from the repo root, so it writes the files that its own module names.
 This module writes no files. The run stops at the first required step that fails. It names the step and gives its
 command. When an optional step fails, the run names the step, gives its command and continues.
@@ -35,6 +36,8 @@ class Step:
 
 
 STEPS = (
+    # Basketball Monster can need a manual sign-in, or change its page. The script then keeps the last good files.
+    Step("BBM projections", "fantasyhoops.fetch.bbm", optional=True),
     Step("NBA rosters and schedule", "fantasyhoops.fetch.espn"),
     Step("Rotation log", "fantasyhoops.fetch.rotation"),
     # NBA.com can block or time out a request. The script then keeps the last good file, and the pages do not need it.
@@ -68,7 +71,7 @@ def main(argv=None, run=None, clock=time.monotonic):
     """
     run = run or run_module
     parser = argparse.ArgumentParser(
-        prog="refresh", description="Get fresh data and pages: run the 5 steps of the README in order."
+        prog="refresh", description="Get fresh data and pages: run the 6 steps of the README in order."
     )
     parser.add_argument("--no-publish", action="store_true", help="Write the pages, but do not publish them.")
     args = parser.parse_args(argv)

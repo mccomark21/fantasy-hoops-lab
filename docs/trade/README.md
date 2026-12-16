@@ -108,7 +108,7 @@ The value of each player on both sides is his Val: the Season value of `core/sea
 | The rostered list, projected view (next 7 days) | `players?status=T&...&stat1=S_PS7` | `trade/rostered.py` |
 | The trade deadline ("Trade End Date") | The league settings page, `settings` | `trade/deadline.py` |
 | The playoff days | `data/schedule.csv` (`python -m fantasyhoops.fetch.espn`) | `core/roster.py` `playoff_days()` |
-| The season lines | The newest projections file (a Basketball Monster export that the owner downloads by hand), `data/schedule.csv`, `data/rosters.csv` and `data/name_overrides.csv` | `core/season_value.py` `read_season_lines()` |
+| The season lines | The newest projections file (from the Basketball Monster projections page, `fetch/bbm.py`, #301), `data/schedule.csv`, `data/rosters.csv` and `data/name_overrides.csv` | `core/season_value.py` `read_season_lines()` |
 | The replacement value | `output/players/players.json` of the planning run of the same day | `players/page.py` `read_season_replacement()` |
 | The rest list | `[risk] file` | `trade/run.py` `read_risk()`, with the rules of `draft/rankings.py` `load_risk()` |
 

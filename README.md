@@ -149,7 +149,7 @@ The Bluesky tool makes the images and the text of a weekly Schedule Skyline post
 
 ## How it works
 
-1. **Data.** The tools read my league from the league site with Playwright and a saved sign-in in Microsoft Edge. The NBA rosters, the schedule and the season stats come from public NBA stats. A rotation log of each check-in and check-out comes from the public play-by-play of each game. The luck numbers come from the NBA.com hustle and tracking stats. A season projections file gives the projected stats. It is a Basketball Monster export that I download by hand.
+1. **Data.** The tools read my league from the league site with Playwright and a saved sign-in in Microsoft Edge. The NBA rosters, the schedule and the season stats come from public NBA stats. A rotation log of each check-in and check-out comes from the public play-by-play of each game. The luck numbers come from the NBA.com hustle and tracking stats. A season projections file gives the projected stats. It comes from the Basketball Monster projections page. A Playwright script reads the page with a saved sign-in (#301).
 2. **Analysis.** The Python package `fantasyhoops` computes player values, lineups, plans and trades. It has one subpackage for each tool and a `core` package for the shared code.
 3. **Publish.** The adds planner and the trade tool write static HTML pages and push them to the `gh-pages` branch. GitHub Pages serves the site. The planning run publishes the Roster, Adds plan, Free agents, Players, Playoffs, League and Luck pages. The trade run publishes the Trades page. Each publish also writes the Home page at `/`.
 
@@ -180,7 +180,7 @@ The Bluesky tool makes the images and the text of a weekly Schedule Skyline post
    python -m playwright install chromium
    ```
 
-3. Put the season projections in `data/Projections_YYYY-MM-DD.csv`. Use the download date. The tools use the newest file. The file is the projections export of Basketball Monster. Download a new export by hand at least each `[season_value] stale_days` (7) days, because Val uses it.
+3. Get the season projections. Run `python -m fantasyhoops.fetch.bbm`, or run `refresh`. The script reads the Basketball Monster projections page and writes `data/Projections_YYYY-MM-DD.csv` with the date of the run. The tools use the newest file. The first run opens an Edge window. Sign in to Basketball Monster by hand in that window. Later runs use the saved session in `.auth/bbm/`.
 
 All settings are in [`config.toml`](config.toml). The `[league]` section applies to all tools.
 
@@ -189,15 +189,16 @@ All settings are in [`config.toml`](config.toml). The `[league]` section applies
 To get fresh data and pages, run one command in the venv:
 
 ```sh
-refresh                # Run the 5 steps below in order and publish the pages
+refresh                # Run the 6 steps below in order and publish the pages
 refresh --no-publish   # Write the pages, but do not publish them
 ```
 
-`python -m fantasyhoops.refresh` is the same command. The install step 1 adds `refresh` to the venv. An install from before the command needs step 1 again. The command prints one line for each step and the total time. If a step fails, the command stops and gives the command to run that step again by itself. The NBA.com stats step is optional. If it fails, the command keeps the last good file and continues.
+`python -m fantasyhoops.refresh` is the same command. The install step 1 adds `refresh` to the venv. An install from before the command needs step 1 again. The command prints one line for each step and the total time. If a step fails, the command stops and gives the command to run that step again by itself. The Basketball Monster step and the NBA.com stats step are optional. If one fails, the command keeps the last good file and continues.
 
 To run one tool, run it from the repo root with `python -m`:
 
 ```sh
+python -m fantasyhoops.fetch.bbm        # Read the Basketball Monster projections page and write the projections and [risk] files
 python -m fantasyhoops.fetch.espn       # Download the NBA rosters and the schedule (public NBA stats)
 python -m fantasyhoops.fetch.rotation   # Add the finished games to the rotation log and the box scores
 python -m fantasyhoops.fetch.nba_stats  # Download the NBA.com hustle and tracking stats, with a dated copy
