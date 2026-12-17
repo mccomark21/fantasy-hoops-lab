@@ -43,7 +43,7 @@ from fantasyhoops.players.page import read_season_replacement
 from fantasyhoops.trade import page
 from fantasyhoops.trade.reads import TradeInputs, read_deadline
 from fantasyhoops.trade.rostered import read_rostered
-from fantasyhoops.core.playoff_chance import playoff_board, read_stat_lines
+from fantasyhoops.core.playoff_chance import playoff_board, read_stat_lines, team_games
 from fantasyhoops.trade import win_rank
 from fantasyhoops.trade.suggest import Suggestions, TradePlayer, TradeSettings
 
@@ -93,12 +93,15 @@ class LocalFiles:
 
     season: the core/season_value.SeasonValues of the run. basis: the basis line of Val on the page (basis_line()).
     lines: the per-game stat lines of the newest projections file (core/playoff_chance.read_stat_lines()).
+    games: the game dates of each NBA team from today (core/playoff_chance.team_games()), for the back day of each
+    player who is out (#310).
     """
 
     days: list
     season: SeasonValues
     basis: str
     lines: dict = field(default_factory=dict)
+    games: dict = field(default_factory=dict)
 
 
 def read_season(cfg, today):
@@ -130,7 +133,8 @@ def read_local_files(cfg, today):
     sched = schedule()
     season, planned = read_season(cfg, today)
     days = roster_page.playoff_days(sched, cfg)
-    return LocalFiles(days, season, basis_line(cfg, planned, today), read_stat_lines(cfg))
+    games = team_games(sched, today)
+    return LocalFiles(days, season, basis_line(cfg, planned, today), read_stat_lines(cfg), games)
 
 
 def rank_trades(mine, others, local, cfg, settings):
@@ -145,7 +149,7 @@ def rank_trades(mine, others, local, cfg, settings):
         rosters.setdefault(p.team_id, []).append(p.roster_player())
     if len(rosters) < 2:
         return Suggestions((), [], [], 0, 0, 0), ()
-    board = playoff_board(rosters, local.lines, local.season.ranks(), local.days, cfg, own)
+    board = playoff_board(rosters, local.lines, local.season.ranks(), local.days, cfg, own, local.games)
     result = win_rank.suggest(mine, others, board, settings, win_rank.WinSettings.from_config(cfg))
     return result, tuple(p.name for p in board.pools[own].cut)
 

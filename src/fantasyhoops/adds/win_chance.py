@@ -10,7 +10,8 @@ the drop of one of your players (core/playoff_chance.py):
 Limits:
 - The matchup page gives the score of the 6 counting categories only (adds/readers.py STAT_COLUMNS). FG%, FT% and
   TO count only the games left.
-- The other teams come from data/team_rosters.csv (trade/team_rosters.py). Their players have no IL mark.
+- The other teams come from data/team_rosters.csv (trade/team_rosters.py). Their players have no IL mark and no
+  status, so they play each game. Your players and the free agents miss games when they are out (#310).
 - The free agent starts on the first day of the window. The column does not count [adds] add_delay_days.
 """
 
@@ -66,12 +67,13 @@ def chances(board, week, players, untouchable=()):
     return out
 
 
-def read_chances(cfg, roster, players, ranks, sched, dates, games, matchup, rosters):
+def read_chances(cfg, roster, players, ranks, sched, dates, games, matchup, rosters, today=None):
     """({name: Chance}, None) of the free agents of the planning run, or (None, the reason) if the run cannot score them.
 
     roster: your Players (adds/readers.py, with the IL slot). players: the free agents. ranks: {name key: rank by Val}.
     sched: data/schedule.csv. dates, games: the days left in the week and {date: NBA teams}. matchup: the
     adds/matchup.py Matchup, or None. rosters: trade/team_rosters.read(). Your players come from roster.
+    today: the day of the run. A player who is out then misses games from today (#310). None: no player misses games.
     """
     if not rosters.ok:
         return None, f"data/team_rosters.csv is {rosters.status}."
@@ -81,7 +83,8 @@ def read_chances(cfg, roster, players, ranks, sched, dates, games, matchup, rost
     own = cfg["adds"]["team"]
     teams = {t: list(r.players) for t, r in rosters.teams.items() if t != own}
     teams[own] = [roster_player(p) for p in roster]
-    board = pc.playoff_board(teams, lines, ranks, playoff_days(sched, cfg), cfg, own)
+    out = pc.team_games(sched, today) if today is not None else None
+    board = pc.playoff_board(teams, lines, ranks, playoff_days(sched, cfg), cfg, own, out)
     week = None
     opponent = next(
         (r for t, r in rosters.teams.items() if t != own and matchup and r.team_name == matchup.opponent), None

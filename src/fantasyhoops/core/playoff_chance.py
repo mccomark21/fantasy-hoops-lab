@@ -11,11 +11,18 @@ The shared glue between the reads of a run and core/team_value.py:
 4. For a free-agent add and drop (#294): drop_candidates() gives the players that you can drop, and best_drop() scores
    the add with each of them. week_board() scores the same move in the current matchup (the "This week win %").
 
+Games out (#310): playoff_board() with team_games() gives each player who is out a back day (back_dates()). An Out,
+Not Active or suspended player misses the next [team_value] games_out games of his NBA team from today. An Out for
+Season player misses all games. lineup_fit() gives him no game before his back day, in the playoff weeks and in the
+days left of this week. A player who is back before the playoffs counts in full there. The estimate is one number for
+all players: the tool has no model for return dates. Other statuses (for example GTD, DTD, Q, INJ) count in full.
+
 A roster is a list of roster.RosterPlayer. The playoff pool of a team is its best [league] roster_spots players by
 rank, IL players included (team_value.playoff_pool()). A player with no stat line adds 0 to the weekly totals.
 """
 
 from dataclasses import dataclass, replace
+from datetime import date
 
 import pandas as pd
 
@@ -69,6 +76,59 @@ def read_stat_lines(cfg):
     return stat_lines(pd.read_csv(path).fillna(0), overrides)
 
 
+# Games out (#310) ----------------------------------------------------------------------------------------------
+
+# The statuses of a player who is out for some games: Out, Not Active and suspended, as in adds/readers.py
+# OUT_STATUSES. Out for Season is apart: he misses all games. The titles match when the code is not known.
+OUT_STATUSES = frozenset({"O", "NA", "SUSP"})
+OUT_TITLES = ("out", "not active", "suspen")
+SEASON_STATUSES = frozenset({"OFS"})
+SEASON_TITLES = ("out for season", "out for the season")
+NEVER = date.max  # the back day of a player who misses all games
+
+
+def games_missed(player, games_out):
+    """The games of his NBA team that the player misses from today: 0, games_out, or None for all games.
+
+    player: a RosterPlayer with a Yahoo status and status_name. games_out: [team_value] games_out.
+    """
+    title = player.status_name.lower()
+    if player.status in SEASON_STATUSES or title.startswith(SEASON_TITLES):
+        return None
+    if player.status in OUT_STATUSES or title.startswith(OUT_TITLES):
+        return games_out
+    return 0
+
+
+def team_games(sched, today):
+    """{NBA team: the dates of its games on or after today, in order} from data/schedule.csv (columns date, team)."""
+    dates = pd.to_datetime(sched.date).dt.date
+    out = {}
+    for d, team in sorted(zip(dates, sched.team)):
+        if d >= today:
+            out.setdefault(team, []).append(d)
+    return out
+
+
+def back_day(player, games, games_out):
+    """The first day that the player can play, or None if he plays each day. games: team_games().
+
+    A player who misses more games than his team has left gets NEVER.
+    """
+    missed = games_missed(player, games_out)
+    if missed == 0:
+        return None
+    left = games.get(player.team, [])
+    if missed is None or missed >= len(left):
+        return NEVER
+    return left[missed]
+
+
+def games_out_of(cfg):
+    """[team_value] games_out of the config: the games that an Out player misses from today (0 if not set)."""
+    return int(cfg.get("team_value", {}).get("games_out", 0))
+
+
 @dataclass(frozen=True)
 class Pool:
     """The playoff pool of a team and its lineup fit.
@@ -114,6 +174,7 @@ class PlayoffBoard:
 
     rosters: {team: list of RosterPlayer with a rank}. lines: {name key: stat line}. ranks: {name key: rank}.
     own: your team. opponents: the opponent set of the baseline. pools: {team: Pool}. base: your PlayoffOutlook.
+    games: team_games() from today, or {} for no back days. games_out: [team_value] games_out.
     """
 
     rosters: dict
@@ -128,10 +189,19 @@ class PlayoffBoard:
     pools: dict
     base: tv.PlayoffOutlook
     _wins: dict
+    games: dict
+    games_out: int = 0
+
+    def back(self, player):
+        """The player with his back day (back_day()). With no games, the player does not change."""
+        if not self.games:
+            return player
+        return replace(player, back=back_day(player, self.games, self.games_out))
 
     def ranked(self, player):
-        """The player with his rank from ranks (None with no rank), for a player who is not on a roster yet."""
-        return replace(player, rank=self.ranks.get(name_key(player.name)))
+        """The player with his rank from ranks (None with no rank) and his back day, for a player who is not on a
+        roster yet."""
+        return self.back(replace(player, rank=self.ranks.get(name_key(player.name))))
 
     def pool(self, players):
         """The Pool of a roster."""
@@ -161,7 +231,7 @@ class PlayoffBoard:
         give = set(give)
         mine = [p for p in self.rosters[self.own] if p.name not in give]
         out = [p for p in self.rosters[self.own] if p.name in give]
-        mine += [self.ranked(p) if p.rank is None else p for p in get]
+        mine += [self.ranked(p) if p.rank is None else self.back(p) for p in get]
         pools = dict(self.pools)
         pools[self.own] = self.pool(mine)
         if other is not None:
@@ -182,20 +252,20 @@ class PlayoffBoard:
         )
 
 
-def playoff_board(rosters, lines, ranks, days, cfg, own):
+def playoff_board(rosters, lines, ranks, days, cfg, own, games=None):
     """The PlayoffBoard of the league.
 
     rosters: {team: iterable of RosterPlayer}, your team too (for example trade/team_rosters.read()).
     lines: {name key: per-game stat line} (read_stat_lines()). ranks: {name key: rank, 1 = best}, for example
     core/season_value.SeasonValues.ranks(). days: roster.playoff_days(). cfg: the config ([league] slots and
-    roster_spots, [team_value] opponents, [categories]). own: your team. Raises ValueError if own has no roster or
-    the league has no other team.
+    roster_spots, [team_value] opponents and games_out, [categories]). own: your team. games: team_games() from
+    today. Each player who is out then misses games (back_day()). None: each player plays each game of his team.
+    Raises ValueError if own has no roster or the league has no other team.
     """
     if own not in rosters or len(rosters) < 2:
         raise ValueError("The playoff board needs your roster and 1 or more other rosters.")
-    ranked = {t: [replace(p, rank=ranks.get(name_key(p.name))) for p in ps] for t, ps in rosters.items()}
     board = PlayoffBoard(
-        ranked,
+        {},
         lines,
         ranks,
         days,
@@ -207,7 +277,11 @@ def playoff_board(rosters, lines, ranks, days, cfg, own):
         {},
         None,
         {},
+        dict(games or {}),
+        games_out_of(cfg),
     )
+    ranked = {t: [board.ranked(p) for p in ps] for t, ps in rosters.items()}
+    board.rosters = ranked
     board.pools = {t: board.pool(ps) for t, ps in ranked.items()}
     totals = {t: p.totals for t, p in board.pools.items()}
     board.opponents = tv.pick_opponents(totals, own, int(cfg["team_value"]["opponents"]), board.mdl)
