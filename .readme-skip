@@ -1,0 +1,7 @@
+# Directories that need no README. One glob on each line, relative to the repo root.
+# The rule: C:/Users/mccom/repos/home/docs/directory-readmes.md
+# Test fixtures: saved pages and data files that the tests read.
+tests/*/fixtures
+# Vendored font files and their license.
+docs/design/fonts
+src/fantasyhoops/core/fonts

@@ -232,7 +232,7 @@ The `close` and `large` margins in `config.toml` are for a whole week. The plann
 
 The matchup value of a free agent is his value with each category weight times its matchup weight, on the same category scale. A holder in a stream spot gets no matchup value. With all categories tied, all weights are 1, so the matchup value equals the blended value. On the first day of a week, and when the planner plans the next week, the totals are 0, so the weights are 1.
 
-Example: you lead 3PM by 15 with the whole week left. The weight of 3PM goes from 0.70 to 0.35. A free agent who adds 3PM then has a lower Match value on the page. If you trail blocks by 2, blocks keep their weight.
+Example: you lead 3PM by 15 with the whole week left. The weight of 3PM goes from 0.70 to 0.35. The Matchup section of the page shows the lower weight. If you trail blocks by 2, blocks keep their weight.
 
 If the matchup page has no score table, all weights are 1, and the page says so.
 
