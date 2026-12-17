@@ -253,6 +253,9 @@ def test_the_trade_section_of_the_config_has_no_deadline():
     assert isinstance(trade.pop("untouchable"), list)
     assert trade == {
         "value_band": [0.95, 1.10],
+        "min_week_games": 3,
+        "fairness": 0.25,
+        "pair_seeds": 30,
         "band_floor": 0.30,
         "kept": 8,
         "per_player": 3,

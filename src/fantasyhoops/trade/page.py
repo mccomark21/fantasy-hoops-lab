@@ -178,11 +178,29 @@ def _player_cell(p, note=""):
     )
 
 
+def chance_text(d):
+    """A change of a win chance in percentage points, for example "+15.5" or "−0.3". "±0.0" for no change."""
+    p = round(d * 100, 1)
+    return ("+" if p > 0 else MINUS if p < 0 else "±") + f"{abs(p):.1f}"
+
+
 def _value_cells(s):
-    minus = " minus" if s.dv < 0 else ""
+    """The win-chance cells (#293): your mean playoff win chance, P(win all weeks), Val and the partner change."""
+    minus = " minus" if s.d_mean < 0 else ""
     return (
-        f'<td class="v s1{minus}">{change_text(s.dv)}<small>{percent(s.dv, s.give.value)}</small></td>'
-        f'<td class="v">{change_text(s.partner_dv)}</td>'
+        f'<td class="v s1{minus}">{chance_text(s.d_mean)}</td>'
+        f'<td class="v">{chance_text(s.d_all)}</td>'
+        f'<td class="v">{change_text(s.dv)}</td>'
+        f'<td class="v">{change_text(s.their_wins)}</td>'
+    )
+
+
+def _extra(players, word):
+    """The line of the second player of a 2-for-2 trade, for example "+ Jarrett Allen (CLE, C)". "" for none."""
+    return "".join(
+        f'<small class="ex">{word} {profile.name_link(p.name)}{_flag(p)} ({_e(p.team)}, {_e("/".join(p.positions))}, '
+        f"{_values(p)})</small>"
+        for p in players
     )
 
 
@@ -193,14 +211,15 @@ def desk_table(result, weeks):
     now = "".join(f"<td>{b}</td>" for b in base)
     head = (
         '<colgroup><col class="c-rk"><col class="c-band"><col><col class="c-band"><col><col class="c-pt">'
-        f'<col class="c-w" span="{len(weeks)}"><col class="c-t"><col class="c-v"><col class="c-v2"></colgroup>'
+        f'<col class="c-w" span="{len(weeks)}"><col class="c-t"><col class="c-v"><col class="c-v2" span="3"></colgroup>'
         f'<thead><tr class="grp"><td colspan="6"></td><th colspan="{len(weeks) + 1}" scope="colgroup" '
-        'class="fine s1">Playoff starts</th><th colspan="2" scope="colgroup" class="s1">Value change</th></tr>'
+        'class="fine s1">Playoff starts</th><th colspan="4" scope="colgroup" class="s1">Playoff win chance</th></tr>'
         '<tr><th scope="col">#</th><th scope="col" class="l" colspan="2">You give</th>'
         '<th scope="col" class="l" colspan="2">You get</th><th scope="col" class="l">Partner, est. starts</th>'
-        f'{head_weeks}<th scope="col">Total</th><th scope="col" class="s1">You</th><th scope="col">Them</th></tr>'
+        f'{head_weeks}<th scope="col">Total</th><th scope="col" class="s1">You</th><th scope="col">All 3</th>'
+        '<th scope="col">Val</th><th scope="col">Them, exp. wins</th></tr>'
         f'<tr class="now"><th colspan="6" class="l" scope="row">Your starts now</th>{now}<td>{total}</td>'
-        '<td colspan="2"></td></tr></thead>'
+        '<td colspan="4"></td></tr></thead>'
     )
     rows = []
     for k, s in enumerate(result.rows, 1):
@@ -211,12 +230,13 @@ def desk_table(result, weeks):
         cls, inner = week_cell(total, sum(s.after), total=True)
         rows.append(
             f'<tr data-give="{_e(s.give.name)}" data-k="{k - 1}"><td class="rk">{_load(k)}</td>{_band(s.give.team)}'
-            f'{_player_cell(s.give)}{_band(s.get.team)}{_player_cell(s.get, fit_note(s))}<td class="pt">{_e(s.get.team_name)}'
+            f"{_player_cell(s.give, _extra(s.extra_give, '+'))}{_band(s.get.team)}"
+            f'{_player_cell(s.get, _extra(s.extra_get, "+") + fit_note(s))}<td class="pt">{_e(s.get.team_name)}'
             f'{partner_starts(s)}</td>{"".join(cells)}<td class="{cls}">{inner}</td>{_value_cells(s)}</tr>'
         )
     return (
-        '<table class="sg desk lab-t" id="sg-desk"><caption class="vh">Suggested 1-for-1 trades, the best gain in '
-        f"playoff starts first.</caption>{head}<tbody>{''.join(rows)}</tbody></table>"
+        '<table class="sg desk lab-t" id="sg-desk"><caption class="vh">Suggested trades, the best gain in your '
+        f"mean playoff win chance first.</caption>{head}<tbody>{''.join(rows)}</tbody></table>"
     )
 
 
@@ -232,19 +252,19 @@ def mob_list(result, weeks):
     for k, s in enumerate(result.rows, 1):
         nums = [_num(week_label(w), *week_cell(b, a)) for w, b, a in zip(weeks, base, s.after)]
         nums.append(_num("Total", *week_cell(total, sum(s.after), total=True)))
-        minus = " minus" if s.dv < 0 else ""
-        nums.append(
-            f'<span class="v{minus}"><em>You</em>{change_text(s.dv)}<small>{percent(s.dv, s.give.value)}</small></span>'
-        )
-        nums.append(f'<span class="v"><em>Them</em>{change_text(s.partner_dv)}</span>')
+        minus = " minus" if s.d_mean < 0 else ""
+        nums.append(f'<span class="v{minus}"><em>Win %</em>{chance_text(s.d_mean)}</span>')
+        nums.append(f'<span class="v"><em>All 3</em>{chance_text(s.d_all)}</span>')
+        nums.append(f'<span class="v"><em>Val</em>{change_text(s.dv)}</span>')
+        nums.append(f'<span class="v"><em>Them</em>{change_text(s.their_wins)}</span>')
         g, r = s.give, s.get
         items.append(
             f'<li class="ms" data-give="{_e(g.name)}" data-k="{k - 1}"><span class="rk">{_load(k)}</span>'
             f"{_band(g.team, 'span')}"
             f'<span class="nm"><b>{profile.name_link(g.name)}</b>{_flag(g)}<small>You give · {_e("/".join(g.positions))} · '
-            f"{_values(g)}</small></span>{_band(r.team, 'span')}"
+            f"{_values(g)}</small>{_extra(s.extra_give, '+')}</span>{_band(r.team, 'span')}"
             f'<span class="nm"><b>{profile.name_link(r.name)}</b>{_flag(r)}<small>You get from {_e(r.team_name)} · '
-            f'{_e("/".join(r.positions))} · {_values(r)}</small>{fit_note(s)}</span><span class="nums">{"".join(nums)}</span>'
+            f'{_e("/".join(r.positions))} · {_values(r)}</small>{_extra(s.extra_get, "+")}{fit_note(s)}</span><span class="nums">{"".join(nums)}</span>'
             f"{partner_line(s)}</li>"
         )
     # --cols: one column for each playoff week and one for the total (#160). The CSS of .nums and .mnow reads it.
@@ -327,7 +347,14 @@ def builder_data(result, mine, others, days, slots, weeks, settings):
         team = teams.setdefault(p.team_id, {"id": p.team_id, "name": p.team_name, "roster": []})
         team["roster"].append(_player_data(p, f"t{i}", settings))
         ids[p] = f"t{i}"
-    sugg = [{"team": s.get.team_id, "give": [me[mine.index(s.give)]["id"]], "get": [ids[s.get]]} for s in result.rows]
+    sugg = [
+        {
+            "team": s.get.team_id,
+            "give": [me[mine.index(p)]["id"] for p in (s.give, *s.extra_give)],
+            "get": [ids[p] for p in (s.get, *s.extra_get)],
+        }
+        for s in result.rows
+    ]
     engine = {
         "slots": list(slots),
         "util": UTIL,
@@ -435,7 +462,8 @@ def render(result, weeks, cfg, made, today, deadline=None, rostered_line="", bui
         "Fits: your starts do not go down, no kept player loses a start, and he starts in all of his games. "
         "Conflict: your starts go down, a kept player loses starts to him, or he sits in some of his games. "
         f"{_e(basis or VAL_NOTE)} At most {per} trades for each player you give. "
-        f"{result.pairs:,} pairs, {result.in_band:,} in the value band, {result.gains:,} with a gain. {EST_NOTE}"
+        f"{result.pairs:,} trades scored, {result.in_band:,} passed the filters, {result.gains:,} raise your mean "
+        f"playoff win chance. {WIN_NOTE} {EST_NOTE}"
     )
     offer = offer_block(result, cfg["trade"].get("offer", []))
     if result.rows:
@@ -462,6 +490,15 @@ def render(result, weeks, cfg, made, today, deadline=None, rostered_line="", bui
         .replace("__BUILDER_JS__", builder_script(builder) if builder else "")
     )
 
+
+# The rank and the limits of the win-chance columns (#293). See docs/trade/README.md, "Win-chance rank".
+WIN_NOTE = (
+    "<b>Rank: the change of your mean playoff win chance</b> against the opponents of the baseline, in percentage "
+    "points, then the change of P(win all 3 weeks) (All 3). Val is a column only. Them, exp. wins: the change of the "
+    "expected category wins of the other team in one matchup. Filters: no untouchable player loses a start, each "
+    "player you get has no short playoff week, and the other team loses at most the [trade] fairness limit. "
+    "Limit: the rostered list gives no IL slot for the other teams, so the page cannot check their IL rule."
+)
 
 KEY = (
     '<p class="key" aria-hidden="true"><span><span class="cb"><i class="up" style="--d:2"></i></span>2 more starts'
@@ -557,10 +594,12 @@ td.v small { display: block; font-size: 11px; color: var(--lab-mute); }
 .ms .nm b { font-weight: 900; font-stretch: 66%; font-size: 18px; text-transform: uppercase; overflow-wrap: anywhere; }
 .ms .nm small { display: block; font-size: 12px; line-height: 1.25; color: var(--lab-mute); margin-top: 3px; }
 .ms .nums { grid-column: 1 / -1; display: grid;
-  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)) minmax(min-content, 1.1fr) minmax(min-content, .9fr);
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); row-gap: 6px;
   padding: 6px 6px 8px 8px; border-top: 1px solid var(--lab-rule); }
 .ms .nums > span { padding: 0 4px; text-align: right; min-width: 0; }
 .ms .nums > span + span { border-left: 1px solid var(--vrule); }
+.ms .nums > span.v:nth-last-child(4) { border-left: 0; grid-column-start: 1; }  /* the win-chance cells: a second line (#293) */
+.sg small.ex, .ms small.ex { display: block; font-size: 12px; margin-top: 3px; }
 .ms .nums em { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--mark); margin-bottom: 2px; }
 .ms .nums .v { font-size: 14px; }
 .ms .nums .v small { display: block; font-size: 11px; color: var(--lab-mute); }

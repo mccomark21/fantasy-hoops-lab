@@ -1,0 +1,213 @@
+"""The playoff win chance of a roster change: a trade (#293) or a free-agent add and drop (#294). It writes no files.
+
+The shared glue between the reads of a run and core/team_value.py:
+1. stat_lines() makes the per-game stat line of each player (the keys of team_value.Model.stat_keys()) from a
+   projections table, by the Yahoo name key. read_stat_lines() reads the newest projections file for it.
+2. playoff_board() puts the ranks and the lines on the rosters of the league, picks the opponents of your team
+   (team_value.pick_opponents()) and scores the baseline.
+3. PlayoffBoard.after() scores one roster change against the opponents of the baseline: your PlayoffOutlook after
+   the change, the change of your mean playoff win chance and of P(win all weeks), the starts of your playoff pool,
+   and for a trade the change of the expected category wins of the other team.
+
+A roster is a list of roster.RosterPlayer. The playoff pool of a team is its best [league] roster_spots players by
+rank, IL players included (team_value.playoff_pool()). A player with no stat line adds 0 to the weekly totals.
+"""
+
+from dataclasses import dataclass, replace
+
+import pandas as pd
+
+from fantasyhoops.core import common
+from fantasyhoops.core import team_value as tv
+from fantasyhoops.core.common import latest_projections, name_key
+from fantasyhoops.core.roster import lineup_fit
+
+# The per-game key of the stat line -> its season total in a projections table (data/Projections_<date>.csv)
+PROJECTION_TOTALS = {
+    "pts": lambda d: 2 * d.field_goals + d.threes + d.free_throws,
+    "reb": lambda d: d.offensive_rebounds + d.defensive_rebounds,
+    "ast": lambda d: d.assists,
+    "threes": lambda d: d.threes,
+    "stl": lambda d: d.steals,
+    "blk": lambda d: d.blocks,
+    "to": lambda d: d.turnovers,
+    "fgm": lambda d: d.field_goals,
+    "fga": lambda d: d.field_goals_attempted,
+    "ftm": lambda d: d.free_throws,
+    "fta": lambda d: d.free_throws_attempted,
+}
+
+
+def stat_lines(projections, overrides=None):
+    """{Yahoo name key: per-game stat line} of the rows of a projections table with games > 0.
+
+    overrides: data/name_overrides.csv as text (player_id, yahoo_name), or None. A row gets its Yahoo name from it,
+    as in core/season_value.py. Two rows with one key: the first row stays.
+    """
+    df = projections[projections.games > 0]
+    names = {}
+    if overrides is not None and len(overrides):
+        names = {str(i): n for i, n in zip(overrides.player_id, overrides.yahoo_name) if n}
+    out = {}
+    for _, row in df.iterrows():
+        shown = names.get(str(row.player_id)) or f"{row.first_name} {row.last_name}"
+        line = {k: float(f(row) or 0.0) / row.games for k, f in PROJECTION_TOTALS.items()}
+        out.setdefault(name_key(shown), line)
+    return out
+
+
+def read_stat_lines(cfg):
+    """stat_lines() of the newest projections file and data/name_overrides.csv. {} with no projections file."""
+    try:
+        path = latest_projections(cfg)
+    except FileNotFoundError:
+        return {}
+    overrides_path = common.DATA / "name_overrides.csv"
+    overrides = pd.read_csv(overrides_path, dtype=str).fillna("") if overrides_path.exists() else None
+    return stat_lines(pd.read_csv(path).fillna(0), overrides)
+
+
+@dataclass(frozen=True)
+class Pool:
+    """The playoff pool of a team and its lineup fit.
+
+    players: the pool (best spots by rank, IL included). cut: the players that do not fit in the pool.
+    starts, games: {week: {name: starts}} and {week: {name: games}} in the playoff days. totals: {week: weekly total}.
+    """
+
+    players: tuple
+    cut: tuple
+    starts: dict
+    games: dict
+    totals: dict
+
+    def team_starts(self):
+        """The team starts of each week, in the week order."""
+        return tuple(sum(s.values()) for s in self.starts.values())
+
+
+@dataclass(frozen=True)
+class Change:
+    """The result of PlayoffBoard.after().
+
+    outlook: your team_value.PlayoffOutlook after the change. mean, all_weeks: the change of outlook.mean and of
+    outlook.all_weeks from the baseline. pool, base_pool: your Pool after and before. other_wins: the change of the
+    expected category wins of the other team of a trade (team_value.expected_category_wins()), or None for a
+    free-agent move. other_pool, other_base: the Pool of the other team after and before, or None.
+    """
+
+    outlook: tv.PlayoffOutlook
+    mean: float
+    all_weeks: float
+    pool: Pool
+    base_pool: Pool
+    other_wins: float | None = None
+    other_pool: Pool | None = None
+    other_base: Pool | None = None
+
+
+@dataclass
+class PlayoffBoard:
+    """The rosters of the league in playoff mode, and the baseline of your team. Make it with playoff_board().
+
+    rosters: {team: list of RosterPlayer with a rank}. lines: {name key: stat line}. ranks: {name key: rank}.
+    own: your team. opponents: the opponent set of the baseline. pools: {team: Pool}. base: your PlayoffOutlook.
+    """
+
+    rosters: dict
+    lines: dict
+    ranks: dict
+    days: list
+    slots: list
+    spots: int
+    mdl: tv.Model
+    own: object
+    opponents: list
+    pools: dict
+    base: tv.PlayoffOutlook
+    _wins: dict
+
+    def ranked(self, player):
+        """The player with his rank from ranks (None with no rank), for a player who is not on a roster yet."""
+        return replace(player, rank=self.ranks.get(name_key(player.name)))
+
+    def pool(self, players):
+        """The Pool of a roster."""
+        chosen, cut = tv.playoff_pool(players, self.spots)
+        fit = lineup_fit(chosen, self.days, self.slots)
+        starts, games = {}, {}
+        for w in fit.weeks:
+            weeks = [fit.player_week(i, w) for i in range(len(fit.players))]
+            starts[w] = {p.name: x[0] for p, x in zip(fit.players, weeks)}
+            games[w] = {p.name: x[1] for p, x in zip(fit.players, weeks)}
+        lines = {p.name: self.lines.get(name_key(p.name)) for p in chosen}
+        totals = {w: tv.weekly_totals(lines, s, self.mdl) for w, s in starts.items()}
+        return Pool(tuple(chosen), tuple(cut), starts, games, totals)
+
+    def other_wins(self, team, totals=None):
+        """team_value.expected_category_wins() of team against the other teams. totals: {team: {week: total}}."""
+        if totals is None:
+            return self._wins.setdefault(team, self.other_wins(team, {t: p.totals for t, p in self.pools.items()}))
+        return tv.expected_category_wins(totals, team, [t for t in totals if t != team], self.mdl)
+
+    def after(self, give=(), get=(), other=None):
+        """The Change of your playoff outlook when you give the players named in give and get the players in get.
+
+        get: RosterPlayers. For a trade, other is the team of the players you get, and that team gets your players.
+        For a free-agent add and drop, other is None: get holds the free agents (ranked() gives them a rank).
+        """
+        give = set(give)
+        mine = [p for p in self.rosters[self.own] if p.name not in give]
+        out = [p for p in self.rosters[self.own] if p.name in give]
+        mine += [self.ranked(p) if p.rank is None else p for p in get]
+        pools = dict(self.pools)
+        pools[self.own] = self.pool(mine)
+        if other is not None:
+            taken = {p.name for p in get}
+            pools[other] = self.pool([p for p in self.rosters[other] if p.name not in taken] + out)
+        totals = {t: p.totals for t, p in pools.items()}
+        outlook = tv.playoff_outlook_of(totals, self.own, self.opponents, self.mdl)
+        wins = None if other is None else self.other_wins(other, totals) - self.other_wins(other)
+        return Change(
+            outlook,
+            outlook.mean - self.base.mean,
+            outlook.all_weeks - self.base.all_weeks,
+            pools[self.own],
+            self.pools[self.own],
+            wins,
+            pools.get(other) if other is not None else None,
+            self.pools.get(other) if other is not None else None,
+        )
+
+
+def playoff_board(rosters, lines, ranks, days, cfg, own):
+    """The PlayoffBoard of the league.
+
+    rosters: {team: iterable of RosterPlayer}, your team too (for example trade/team_rosters.read()).
+    lines: {name key: per-game stat line} (read_stat_lines()). ranks: {name key: rank, 1 = best}, for example
+    core/season_value.SeasonValues.ranks(). days: roster.playoff_days(). cfg: the config ([league] slots and
+    roster_spots, [team_value] opponents, [categories]). own: your team. Raises ValueError if own has no roster or
+    the league has no other team.
+    """
+    if own not in rosters or len(rosters) < 2:
+        raise ValueError("The playoff board needs your roster and 1 or more other rosters.")
+    ranked = {t: [replace(p, rank=ranks.get(name_key(p.name))) for p in ps] for t, ps in rosters.items()}
+    board = PlayoffBoard(
+        ranked,
+        lines,
+        ranks,
+        days,
+        list(cfg["league"]["slots"]),
+        int(cfg["league"]["roster_spots"]),
+        tv.model(cfg),
+        own,
+        [],
+        {},
+        None,
+        {},
+    )
+    board.pools = {t: board.pool(ps) for t, ps in ranked.items()}
+    totals = {t: p.totals for t, p in board.pools.items()}
+    board.opponents = tv.pick_opponents(totals, own, int(cfg["team_value"]["opponents"]), board.mdl)
+    board.base = tv.playoff_outlook_of(totals, own, board.opponents, board.mdl)
+    return board

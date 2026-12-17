@@ -170,7 +170,10 @@ def playoff_outlook(mine, opponents, mdl):
     """The PlayoffOutlook of your weekly totals against the weekly totals of each opponent.
 
     mine: {week: weekly total}. opponents: {opponent: {week: weekly total}}. All teams have the same weeks.
+    Raises ValueError with no opponents.
     """
+    if not opponents:
+        raise ValueError("The playoff outlook needs 1 or more opponents. Set [team_value] opponents to 1 or more.")
     chances, their_wins = {}, {o: 0.0 for o in opponents}
     for o, theirs in opponents.items():
         for w, total in mine.items():
@@ -193,6 +196,18 @@ def baseline_chances(totals, mdl):
         others = {o: v for o, v in totals.items() if o != t}
         out[t] = playoff_outlook(mine, others, mdl).mean if others else 0.0
     return out
+
+
+def expected_category_wins(totals, team, others, mdl):
+    """The mean expected category wins of team in one matchup, over each week and each team of others.
+
+    totals: team_playoff_totals(). others: the other teams. The fairness filter of the Trades page (#293) compares
+    this number before and after a trade. Raises ValueError with no other teams.
+    """
+    if not others:
+        raise ValueError("The expected category wins need 1 or more other teams.")
+    wins = [matchup(total, totals[o][w], mdl).expected_wins for o in others for w, total in totals[team].items()]
+    return mean(wins)
 
 
 def pick_opponents(totals, own, n, mdl):
