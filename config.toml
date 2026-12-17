@@ -322,11 +322,15 @@ untouchable = ["Cooper Flagg", "Jeremiah Fears", "Paolo Banchero", "Dejounte Mur
 # players. An empty list offers each player who is not untouchable. untouchable wins over offer. The trade builder
 # still allows any player.
 offer = []
-value_band = [0.95, 1.10]       # the value of the player you get: give - 5% to give + 10% of |give|
+value_band = [0.95, 1.10]       # the trade builder only: the value band of the player you get. The suggestions do not use it (#293).
 band_floor = 0.30               # each side of the value band is at least this wide, so a Val near 0 has trades
 kept = 8                        # the playoff starts count this number of players of a team (the kept set)
 per_player = 3                  # suggestions for each player you give, at most
 rows = 20                       # suggestions in all, at most
+# The win-chance rank of the suggestions (#293, trade/win_rank.py)
+min_week_games = 3              # each player you get has this number of games or more in each playoff week
+fairness = 0.25                 # the other team loses at most this number of expected category wins in a matchup
+pair_seeds = 30                 # 2-for-2 trades pair the best 1-for-1 trades of this number
 
 # The Categories and Luck quadrant of the player card (src/fantasyhoops/players/categories.py, #188). The "now"
 # line of a category is (n x season + k x projection) / (n + k), with n games played and k from shrink.

@@ -52,7 +52,20 @@ def test_the_table_has_the_columns_of_the_suggestions_and_the_starts_now_row():
     html = render()
     table = html.split('<table class="sg desk lab-t" id="sg-desk">')[1].split("</table>")[0]
     heads = re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table)
-    assert heads == ["#", "You give", "You get", "Partner, est. starts", "Wk19", "Wk20", "Wk21", "Total", "You", "Them"]
+    assert heads == [
+        "#",
+        "You give",
+        "You get",
+        "Partner, est. starts",
+        "Wk19",
+        "Wk20",
+        "Wk21",
+        "Total",
+        "You",
+        "All 3",
+        "Val",
+        "Them, exp. wins",
+    ]
     assert '<tr class="now"><th colspan="6" class="l" scope="row">Your starts now</th><td>28</td><td>27</td>' in table
     assert "<td>81</td>" in table
     assert table.count('<tr data-give="') == 4
@@ -79,7 +92,7 @@ def test_each_row_shows_both_players_the_partner_the_week_cells_and_both_value_c
     assert '<td class="wk up s1"><span aria-hidden="true"><b>29</b><small>+1</small>' in row
     assert '<span class="vh">29 starts, up 1 from 28</span>' in row
     assert '<td class="wk up t"><span aria-hidden="true"><b>86</b><small>+5</small>' in row
-    assert '<td class="v s1">+0.19<small>+10%</small></td><td class="v">−0.19</td>' in row
+    assert '<td class="v">+0.19</td>' in row
 
 
 def test_a_loss_a_no_change_and_a_status_show_in_the_rows():
@@ -88,7 +101,7 @@ def test_a_loss_a_no_change_and_a_status_show_in_the_rows():
     assert '<td class="wk eq"><span aria-hidden="true"><b>27</b><small>±0</small>' in html
     assert '<span class="status">GTD</span>' in html
     assert "<small>Val <i>−1.83</i></small>" in html
-    assert '<td class="v s1 minus">−0.10<small>−6%</small></td>' in html
+    assert '<td class="v">−0.10</td>' in html
 
 
 def test_the_filter_row_has_a_chip_for_each_player_you_give_with_the_count():
@@ -104,7 +117,7 @@ def test_the_filter_row_has_a_chip_for_each_player_you_give_with_the_count():
 def test_the_line_under_the_table_and_the_read_time_of_the_cached_pages():
     html = render()
     assert html.index("<b>Starts count your 8 kept players.</b>") > html.index("</table>")
-    assert "1,595 pairs, 36 in the value band, 12 with a gain." in html
+    assert "1,595 trades scored, 36 passed the filters, 12 raise your mean" in html
     assert f'<p class="foot" id="sg-read">{READ}</p>' in html
 
 
@@ -118,7 +131,7 @@ def test_the_header_shows_the_deadline_the_starts_now_and_the_time_of_the_run():
 
 def test_with_no_suggestion_the_page_says_so_and_has_no_table():
     html = render(Suggestions(BASE, [], [], 10, 0, 0))
-    assert '<div class="empty"><p>No trade in the value band of an offered player.</p></div>' in html
+    assert '<div class="empty"><p>No trade of an offered player passed the filters.</p></div>' in html
     assert 'id="sg-desk"' not in html and 'id="give-chips"' not in html
 
 
@@ -176,7 +189,7 @@ def test_with_no_suggestion_the_page_still_shows_the_offered_players_and_the_rea
     result = Suggestions(BASE, [], [], 10, 0, 0, ("Big Man",), (("Big Man", KEPT_LINE),))
     html = page.render(result, WEEKS, OFFER_CFG, MADE, TODAY, DEADLINE, READ)
     assert f"<li>No suggestion for Big Man: {KEPT_LINE}</li>" in html
-    assert '<div class="empty"><p>No trade in the value band of an offered player.</p></div>' in html
+    assert '<div class="empty"><p>No trade of an offered player passed the filters.</p></div>' in html
 
 
 def test_with_an_empty_offer_list_the_page_says_that_each_player_but_the_untouchable_is_offered():
@@ -304,8 +317,11 @@ def test_the_phone_row_list_has_a_column_for_each_playoff_week_and_the_total(n):
             """() => [".mnow", "#sg-mob .nums"].map(s =>
                 getComputedStyle(document.querySelector(s)).gridTemplateColumns.split(" ").length)"""
         )
-        assert cols == [n + 2, n + 3]  # .mnow: the label after the total. .nums: You and Them after the total.
-        assert pg.locator("#sg-mob .nums").first.locator(":scope > span").count() == n + 3
+        assert cols == [
+            n + 2,
+            n + 1,
+        ]  # .mnow: the label after the total. .nums: the win-chance cells wrap to a 2nd line.
+        assert pg.locator("#sg-mob .nums").first.locator(":scope > span").count() == n + 5
 
 
 @pytest.mark.parametrize("n", [2, 4])
@@ -677,3 +693,10 @@ def test_the_fit_note_says_fits_or_conflict_with_the_spot_the_starts_and_the_los
     assert "Conflict: no free spot" in page.fit_note(replace(fits, out=None))
     assert page.fit_note(replace(fits, starts=8, games=11)).startswith('<small class="fit cf">Conflict:')
     assert page.fit_note(fits) in page.render(Suggestions((28, 26, 25), [], [fits], 1, 1, 1), WEEKS, CFG, MADE, TODAY)
+
+
+def test_the_il_cut_line_names_the_players_to_cut_and_no_cut_gives_no_line():
+    cfg = {"league": {"roster_spots": 10}}
+    assert page.cut_block((), cfg) == ""
+    line = page.cut_block(("Coby White", "Ajay Mitchell"), cfg)
+    assert 'id="il-cut"' in line and "you must cut: Coby White, Ajay Mitchell." in line

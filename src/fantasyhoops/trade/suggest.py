@@ -135,6 +135,11 @@ class Suggestion:
     starts: int = 0
     games: int = 0
     lost: tuple = ()
+    d_mean: float = 0.0
+    d_all: float = 0.0
+    their_wins: float = 0.0
+    extra_give: tuple = ()
+    extra_get: tuple = ()
 
 
 @dataclass(frozen=True)

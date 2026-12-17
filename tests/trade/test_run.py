@@ -224,11 +224,12 @@ def test_the_basis_line_names_the_projections_date_and_warns_when_the_file_is_ol
 def test_the_best_line_and_the_warnings():
     give = TradePlayer("Give Guy", "ATL", ("PG",), value=1.0)
     get = TradePlayer("Get Guy", "BOS", ("PG",), value=1.05, team_name="Rivals")
-    best = Suggestion(give, get, (8, 8, 8), (9, 8, 8), 1, 0, 0.05, -0.05)
+    best = Suggestion(give, get, (8, 8, 8), (9, 8, 8), 1, 0, 0.05, -0.05, d_mean=0.155, d_all=0.04)
     assert run.best_line(Suggestions((8, 8, 8), [], [best], 1, 1, 1)) == (
-        "Best: give Give Guy, get Get Guy (Rivals): 24 -> 25 playoff starts (+1), value +0.05."
+        "Best: give Give Guy, get Get Guy (Rivals): mean playoff win chance +15.5 points, "
+        "P(win all weeks) +4.0 points, value +0.05."
     )
-    assert run.best_line(Suggestions((8, 8, 8), [], [], 1, 0, 0)) == "No trade in the value band of an offered player."
+    assert run.best_line(Suggestions((8, 8, 8), [], [], 1, 0, 0)) == "No trade of an offered player passed the filters."
     read = RosteredRead([], [], {}, ["Lost Row"], False)
     lines = run.warnings([TradePlayer("No Value", "ATL", ("C",))], TradeInputs(read, None, "No date."))
     assert lines == [
@@ -253,6 +254,9 @@ def test_the_trade_section_of_the_config_has_no_deadline():
     assert isinstance(trade.pop("untouchable"), list)
     assert trade == {
         "value_band": [0.95, 1.10],
+        "min_week_games": 3,
+        "fairness": 0.25,
+        "pair_seeds": 30,
         "band_floor": 0.30,
         "kept": 8,
         "per_player": 3,
@@ -402,3 +406,26 @@ def test_any_playwright_timeout_stops_the_run_with_no_publish(fake_run, tmp_path
     with pytest.raises(run.YahooReadFailed, match=re.escape(message)):
         run.main([])
     assert not (tmp_path / "trade" / "index.html").exists()
+
+
+def test_rank_trades_builds_the_board_from_the_reads_of_the_run_and_names_the_il_cut():
+    from datetime import date as d
+
+    from fantasyhoops.core.roster import Day
+    from fantasyhoops.core.season_value import SeasonLine, SeasonValues
+
+    cfg = common.load_config()
+    own = cfg["adds"]["team"]
+    names = [f"Mine {w}" for w in "abcdefghijk"] + ["Their a", "Their b"]
+    keys = {n: common.name_key(n) for n in names}
+    season = SeasonValues({keys[n]: SeasonLine(n, 60, 5.0 - i * 0.1, 1.0) for i, n in enumerate(names)}, 0.0, 1.0)
+    line = {k: 1.0 for k in ("pts", "reb", "ast", "threes", "stl", "blk", "to", "fgm", "fga", "ftm", "fta")}
+    days = [Day(d(2027, 3, 8 + i), "wk19", teams=frozenset({"BOS"})) for i in range(3)]
+    local = run.LocalFiles(days, season, "", {keys[n]: line for n in names})
+    mine = [TradePlayer(n, "BOS", ("C",), slot="IL" if n == "Mine a" else "", team_id=own) for n in names[:11]]
+    others = [TradePlayer(n, "BOS", ("C",), team_id=2, team_name="Rivals") for n in names[11:]]
+    result, cut = run.rank_trades(mine, others, local, cfg, TradeSettings.from_config(cfg))
+    assert cut == ("Mine k",)
+    assert result.pairs >= 1
+    empty, none = run.rank_trades(mine, [], local, cfg, TradeSettings.from_config(cfg))
+    assert (empty.rows, none) == ([], ())
