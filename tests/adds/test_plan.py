@@ -139,6 +139,7 @@ STEPS = [
     "absence read",
     "value options",
     "team plan",
+    "win chance",
     "role read",
     "page write and publish",
 ]
@@ -504,15 +505,14 @@ def run_command(
         monkeypatch.setattr(command, "read_lists", lists_reader(pages, free_agents or {}, market))
     monkeypatch.setattr(command, "read_week_trends", reader("trends", dict))
     monkeypatch.setattr(command, "read_roles", lambda players, cfg, today: {})
+    monkeypatch.setattr(command, "read_chances", lambda *args: (None, "test"))
     monkeypatch.setattr(command.players_page.role, "read_roles", lambda cfg, overrides: {})
     options = options or [option("Phi One", "PHI", 0.3)]
     if free_agents is None:
         monkeypatch.setattr(
             command,
             "value_options",
-            lambda fas, cfg, recent=(), matchup_cfg=None, scale=None: (
-                options(fas, recent) if callable(options) else options
-            ),
+            lambda fas, cfg, recent=(), scale=None: options(fas, recent) if callable(options) else options,
         )
     scale = pd.DataFrame({"pts": [10.0, 5.0]}, index=["mean", "std"]) if free_agents is not None else None
     monkeypatch.setattr(command, "projection_scale", lambda cfg: scale)

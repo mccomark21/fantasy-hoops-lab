@@ -14,6 +14,7 @@ import pytest
 from fantasyhoops.adds import lists, page, timing
 from fantasyhoops.adds import plan as command
 from fantasyhoops.adds.matchup import Matchup, matchup_weights, read_matchup
+from fantasyhoops.adds.win_chance import Chance
 from fantasyhoops.adds.planner import Option, StreamSpot, TeamRank
 from fantasyhoops.adds.readers import Adds, Player, Week
 from fantasyhoops.adds.roles import Role
@@ -186,10 +187,22 @@ def test_the_luck_column_shows_from_600px_as_next_7_and_recent(width, shown):
         assert pg.locator("#fa-table td.lk").first.is_visible() is shown
 
 
-def test_the_free_agent_data_has_the_matchup_value_next_to_the_value():
-    shooter = Option(Player("Shooter", "PHI", ("SF",)), 1.0, matchup_value=0.4)
-    data = page.free_agent_data([shooter, PHI], DAYS, GAMES, replacement=0.5, match_replacement=0.2)
-    assert [(p["value"], p["match"]) for p in data["players"]] == [(0.5, 0.2), (-0.19, 0.11)]
+def test_the_free_agent_data_has_the_win_chances_and_the_drop_of_each_row():
+    shooter = Option(Player("Shooter", "PHI", ("SF",)), 1.0)
+    chances = {"Shooter": Chance("Coby White", 0.132, -0.021)}
+    data = page.free_agent_data([shooter, PHI], DAYS, GAMES, replacement=0.5, chances=chances)
+    rows = [(p["value"], p["playoff"], p["week"], p["drop"]) for p in data["players"]]
+    assert rows == [(0.5, 0.132, -0.021, "Coby White"), (-0.19, None, None, None)]
+    assert "match" not in data["players"][0]
+
+
+def test_the_free_agents_page_names_the_drop_and_the_drop_rule():
+    html = fa(chances={"Star": Chance("Coby White", 0.132, None)})
+    assert '"drop": "Coby White"' in html and '"playoff": 0.132' in html
+    assert "An IL player is never the drop." in html and "[trade] untouchable" in html
+    assert "Match" not in html.split('id="fa-notes"')[1].split("</details>")[0]
+    note = fa(chance_note="data/team_rosters.csv is missing.")
+    assert "The columns are empty: data/team_rosters.csv is missing." in note
 
 
 def test_the_page_shows_the_matchup_score_and_the_weight_of_each_category():
@@ -605,7 +618,9 @@ def test_the_page_script_puts_a_button_in_each_sort_header_and_names_the_chips_a
         '<th class="sort s1" aria-sort="descending"><button type="button" data-sort="value">Val'
         '<span aria-hidden="true"> ▼</span></button></th>'
     ) in table
-    assert '<th class="sort "><button type="button" data-sort="match">Match</button></th>' in table
+    assert '<th class="sort wc"><button type="button" data-sort="playoff">Playoff win %</button></th>' in table
+    assert '<th class="sort wc"><button type="button" data-sort="week">This week win %</button></th>' in table
+    assert "Match" not in table
     assert table.count("aria-sort") == 1
     assert 'role="img" aria-label="game in an open slot"' in table and 'role="img" aria-label="game"' in table
     # Mon has 2 open slots and 5 NBA games. The aria-label keeps the date and the two counts apart.
@@ -637,7 +652,8 @@ def test_a_keyboard_user_sorts_each_column_and_the_focus_stays_on_the_sort_butto
         pg.set_content(fa())
         for name, key in (
             ("Next 7", "next7"),
-            ("Match", "match"),
+            ("Playoff win %", "playoff"),
+            ("This week win %", "week"),
             ("Recent", "recent"),
             ("Gms", "games"),
             ("Val", "value"),

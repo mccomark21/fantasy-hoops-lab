@@ -168,7 +168,7 @@ def matchup_section(matchup, weights, min_weight=0.5):
     title = "<h2>Matchup</h2>"
     note = (
         '<p class="legend">Weight: the matchup weight of the category. A close category keeps weight 1. '
-        "A large lead or deficit lowers the weight. Match in the free-agent table uses these weights.</p>"
+        "A large lead or deficit lowers the weight.</p>"
     )
     if matchup is None:
         return (
@@ -229,7 +229,7 @@ def free_agent_data(
     days,
     games,
     replacement,
-    match_replacement=None,
+    chances=None,
     nights=None,
     roles=None,
     next_days=(),
@@ -243,8 +243,8 @@ def free_agent_data(
 
     value: his Val, the Season value of season (core/season_value.SeasonValues, #222), or None with no season line.
     season None: Val is the Next 7 value. next7: the blended value minus replacement (Next 7). A player with no Val
-    comes after the players with a Val. match: the matchup value minus match_replacement, the
-    matchup value of a replacement free agent. plays: his team plays on the day. fits: he plays and
+    comes after the players with a Val. chances: {name: win_chance.Chance} (#294), or None. playoff, week, drop:
+    the change of the playoff and this-week win chance for his add and the drop that they use, or None. plays: his team plays on the day. fits: he plays and
     one of the open slots of the day takes one of his positions (Util takes all positions). b2b: he plays on the
     second night of a back-to-back (nights, from rest.second_nights()).
     roles: {(name, team): Role} from adds/roles.py. role: the text of role_text(). rise: the minutes mark.
@@ -258,6 +258,7 @@ def free_agent_data(
     roles = roles or {}
     next_games = next_games or {}
     luck_rows = luck_rows or {}
+    chances = chances or {}
 
     def market(v, base=replacement):
         return None if v is None or base is None else round(v - base, 2)
@@ -273,6 +274,7 @@ def free_agent_data(
         fits = [_fits(p, d, games) for d in days]
         role = roles.get((p.name, p.team))
         lk = luck_cell(luck_rows.get(name_key(p.name)))
+        ch = chances.get(p.name)
         players.append(
             {
                 "name": p.name,
@@ -283,7 +285,9 @@ def free_agent_data(
                 "value": val(o),
                 "next7": market(o.value),
                 "recent": market(o.recent_value),
-                "match": market(o.match, match_replacement),
+                "playoff": ch.playoff if ch else None,
+                "week": ch.week if ch else None,
+                "drop": ch.drop if ch else None,
                 "trend": o.trend.adds_today if o.trend else None,
                 "plays": plays,
                 "fits": fits,
@@ -401,6 +405,19 @@ def fa_key(roles, minutes_rise, next_days):
     return f'<p class="key" id="fa-key"><span class="vh">Key: </span>{spans}</p>\n'
 
 
+def chance_legend(run):
+    """The legend text of the Playoff win % and This week win % columns (#294), with the reason if they are empty."""
+    note = f" The columns are empty: {_e(run.chance_note)}" if run.chance_note else ""
+    return (
+        "Playoff win %: the change of your mean playoff win chance (the playoff weeks, against the likely playoff "
+        "opponents), in percentage points, when you add him and drop the player that his row names. The drop is "
+        "the active player, not in [trade] untouchable, that gives the best playoff win chance. An IL player is "
+        "never the drop. This week win %: the change of your win chance in the current matchup for the same add "
+        "and drop: the current score plus the games left. FG%, FT% and TO count only the games left. "
+        f"An empty cell: he has no projection or no Val.{note} "
+    )
+
+
 def free_agents_section(run):
     """The free-agent table of a PlanningRun with its filters. A script fills the table from the data. Nothing
     with no options.
@@ -424,7 +441,7 @@ def free_agents_section(run):
         run.days,
         run.games,
         run.replacement,
-        run.match_replacement,
+        run.chances,
         run.nights,
         roles,
         next_days,
@@ -456,8 +473,9 @@ def free_agents_section(run):
         f"a replacement free agent (0 = the free agent at rank {REPLACEMENT_RANK} by Season value). A Val above 0 "
         "counts his share of games: his projected games over the remaining games of his NBA team. "
         "Next 7: blended value per game (Yahoo's projection for the next 7 days, moved toward the last 14 days) "
-        "above a replacement free agent. Match: the Next 7 value with the matchup weights. "
-        "A filter does not change Val, Next 7 or Match. Gms: his games on the selected days. "
+        "above a replacement free agent. "
+        f"{chance_legend(run)}"
+        "A filter does not change Val, Next 7 or the win chances. Gms: his games on the selected days. "
         '<span class="flag">FA?</span> a value this high is unusual for a free agent. '
         '<span class="flag up">UP</span> role up: a starter at his position is absent.</p>\n'
         '<p class="legend">Luck: his overall luck z from the <a href="../luck/">Luck page</a>: his makes against the '
@@ -615,7 +633,7 @@ def render(run):
     """The plan page of a PlanningRun (plan.py) as HTML text. The page uses these fields of run:
 
     data (week, adds, roster, next_week, matchup), days, spots, skyline, ladder, record (the Schedule Skyline,
-    skyline_plan.plan_section()), options, ranking, read, today, replacement, match_replacement, warnings, weights (None: no
+    skyline_plan.plan_section()), options, ranking, read, today, replacement, warnings, weights (None: no
     matchup section), nights (the B2B marks), roles, next_days, next_games, timings (the Run time table) and the run
     lines recent_skip, market and cache (timings_section()).
     [adds] minutes_rise and [adds.flags] of run.cfg give the legends of the role marks.
@@ -805,6 +823,9 @@ label.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--q
                      min-height: 28px; padding: 0 6px 6px; display: flex; align-items: flex-end;
                      justify-content: flex-end; }
 .fa th.sort[aria-sort] { box-shadow: inset 0 -3px var(--q); }
+/* The win chance headers (issue 294) wrap to 2 or 3 lines, so that their columns stay as narrow as the numbers. */
+.fa th.sort.wc { white-space: normal; width: 64px; }
+.fa th.sort.wc button { text-align: right; }
 .fa th.day, .fa td.day { text-align: center; width: 26px; padding: 0 0 6px; }
 .fa td.day { padding: 0; }
 .fa th.day.sel { box-shadow: inset 0 -3px var(--q); }
@@ -886,8 +907,11 @@ const TEAMS = [...new Set(DATA.players.map(p => p.team))].sort();
 const hits = p => state.fit ? p.fits : p.plays;
 const games = p => hits(p).filter((h, i) => h && (!state.days.size || state.days.has(i))).length;
 const SORTS = {value: p => p.value ?? -99, games: p => games(p) * 100 + (p.value ?? -99),
-  next7: p => p.next7 ?? -99, recent: p => p.recent ?? -99, match: p => p.match ?? -99};
-const SORT_NAMES = {value: "Val", next7: "Next 7", match: "Match", recent: "Recent", luck: "Luck", games: "Gms"};
+  next7: p => p.next7 ?? -99, recent: p => p.recent ?? -99, playoff: p => p.playoff ?? -99, week: p => p.week ?? -99};
+const SORT_NAMES = {value: "Val", next7: "Next 7", playoff: "Playoff win %", week: "This week win %", recent: "Recent",
+  luck: "Luck", games: "Gms"};
+// A win chance change in percentage points, for example +13.2.
+const pct = v => v == null ? "—" : (v >= 0 ? "+" : "") + (100 * v).toFixed(1);
 // Luck (issue 255) sorts in both directions: the first click shows the most unlucky first, the next click turns the
 // order. A player with no Luck comes last in both directions. The other columns sort the highest first.
 const order = (a, b) => {
@@ -954,7 +978,7 @@ function render() {
   $("fa-table").innerHTML = `<caption class="vh">Free agents, sorted by ${SORT_NAMES[state.sort]}, `
     + `${state.asc ? "lowest" : "highest"} first`
     + `</caption><thead><tr><th scope="col" class="l">Team</th><th scope="col" class="l">Player</th>`
-    + `${th("value", "s1")}${th("next7", "wide")}${th("match")}${th("recent", "wide")}${th("luck", "wide")}${th("games")}${head}</tr></thead><tbody>`
+    + `${th("value", "s1")}${th("next7", "wide")}${th("playoff", "wc")}${th("week", "wc")}${th("recent", "wide")}${th("luck", "wide")}${th("games")}${head}</tr></thead><tbody>`
     + rows.slice(0, DATA.rows).map(p =>
       `<tr><td class="band" style="${esc(p.band)}">${esc(p.team)}</td>`
       + `<th class="pl" scope="row"><b>${p.slug ? `<a class="lab-pname" href="#player=${p.slug}" data-player="${p.slug}">`
@@ -966,10 +990,12 @@ function render() {
       + p.next_open.map(m => ` <span class="flag next">${esc(m)}</span>`).join("")
       + `<small>${esc(p.team)} · ${esc(p.pos.join("/"))}${p.trend ? ` · ${p.trend} adds today` : ""}`
       + `${p.role_up.length ? ` · role up: ${esc(p.role_up.join(", "))} absent` : ""}</small>`
-      + `${p.role ? `<small>${esc(p.role)}</small>` : ""}</th>`
+      + `${p.role ? `<small>${esc(p.role)}</small>` : ""}`
+      + `${p.drop ? `<small class="drop">drop ${esc(p.drop)}</small>` : ""}</th>`
       + `<td class="n s1${p.value < 0 ? " neg" : ""}">${fmt(p.value)}</td>`
       + `<td class="n wide${p.next7 < 0 ? " neg" : ""}">${fmt(p.next7)}</td>`
-      + `<td class="n${p.match < 0 ? " neg" : ""}">${fmt(p.match)}</td><td class="n wide">${fmt(p.recent)}</td>`
+      + `<td class="n${p.playoff < 0 ? " neg" : ""}">${pct(p.playoff)}</td>`
+      + `<td class="n${p.week < 0 ? " neg" : ""}">${pct(p.week)}</td><td class="n wide">${fmt(p.recent)}</td>`
       + `<td class="n wide lk" title="${esc(p.luck_cats)}">${esc(p.luck_text)}</td>`
       + `<td class="n">${games(p)}</td>`
       + DATA.days.map((d, i) => `<td class="day${i ? "" : " s1"}${sel(i)}">${p.fits[i] ? DOT_FIT

@@ -5,9 +5,8 @@
 - matchup_weights(): a weight for each category. A close category keeps weight 1. A category that you lead or trail
   by a large margin gets less weight, down to [adds.matchup] min_weight. The margins in config.toml are for a whole
   week. The function multiplies them by the share of the week that is left.
-- weighted_cfg(): cfg with the category weights times the matchup weights. The matchup value of a stat line is its
-  value with this cfg, on the same category scale. The Match column of the plan page shows it.
-With all categories tied, all weights are 1, and the matchup value equals the blended value.
+The Matchup section of the Adds plan page shows the weights. The Match column and weighted_cfg() went away in #294:
+the This week win % column of the Free agents page (adds/win_chance.py) replaces them.
 """
 
 import re
@@ -92,8 +91,3 @@ def matchup_weights(matchup, cfg, share_left):
         )
         for cat in cfg["weights"]
     }
-
-
-def weighted_cfg(cfg, weights):
-    """A copy of cfg with each category weight times its matchup weight. A category not in weights keeps its weight."""
-    return {**cfg, "weights": {cat: w * weights.get(cat, 1.0) for cat, w in cfg["weights"].items()}}

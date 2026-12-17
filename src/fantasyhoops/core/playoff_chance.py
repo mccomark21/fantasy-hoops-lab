@@ -8,6 +8,8 @@ The shared glue between the reads of a run and core/team_value.py:
 3. PlayoffBoard.after() scores one roster change against the opponents of the baseline: your PlayoffOutlook after
    the change, the change of your mean playoff win chance and of P(win all weeks), the starts of your playoff pool,
    and for a trade the change of the expected category wins of the other team.
+4. For a free-agent add and drop (#294): drop_candidates() gives the players that you can drop, and best_drop() scores
+   the add with each of them. week_board() scores the same move in the current matchup (the "This week win %").
 
 A roster is a list of roster.RosterPlayer. The playoff pool of a team is its best [league] roster_spots players by
 rank, IL players included (team_value.playoff_pool()). A player with no stat line adds 0 to the weekly totals.
@@ -20,7 +22,7 @@ import pandas as pd
 from fantasyhoops.core import common
 from fantasyhoops.core import team_value as tv
 from fantasyhoops.core.common import latest_projections, name_key
-from fantasyhoops.core.roster import lineup_fit
+from fantasyhoops.core.roster import Day, lineup_fit
 
 # The per-game key of the stat line -> its season total in a projections table (data/Projections_<date>.csv)
 PROJECTION_TOTALS = {
@@ -211,3 +213,86 @@ def playoff_board(rosters, lines, ranks, days, cfg, own):
     board.opponents = tv.pick_opponents(totals, own, int(cfg["team_value"]["opponents"]), board.mdl)
     board.base = tv.playoff_outlook_of(totals, own, board.opponents, board.mdl)
     return board
+
+
+# Free-agent add and drop (#294) ----------------------------------------------------------------------------------
+
+
+def drop_candidates(players, untouchable=()):
+    """The names of the players that a free-agent add can drop: active players who are not in untouchable.
+
+    A drop of an IL player does not open an active spot (owner rule of 2026-12-13, #293). untouchable: names, for
+    example [trade] untouchable. The names match after name_key().
+    """
+    keep = {name_key(n) for n in untouchable}
+    return [p.name for p in players if not p.on_il and name_key(p.name) not in keep]
+
+
+def best_drop(board, add, untouchable=()):
+    """(drop name, Change) of the add of the free agent add with the drop that gives the best mean playoff win chance.
+
+    add: a RosterPlayer. The drops come from drop_candidates() of your roster. None if no player can go.
+    """
+    drops = drop_candidates(board.rosters[board.own], untouchable)
+    scored = [(d, board.after(give=(d,), get=(add,))) for d in drops]
+    return max(scored, key=lambda s: s[1].mean, default=None)
+
+
+def week_days(dates, games):
+    """A roster.Day for each date of dates. games: {date: the NBA teams that play}."""
+    return [Day(d, "week", teams=frozenset(games.get(d, ()))) for d in dates]
+
+
+@dataclass
+class WeekBoard:
+    """The current matchup in the days left of the week. Make it with week_board().
+
+    mine: your active players (no IL), with a rank. theirs: the players of your opponent, with a rank.
+    score_mine, score_theirs: the current score ({stat key: total}). base: your win chance with no change.
+    """
+
+    mine: list
+    theirs: list
+    lines: dict
+    days: list
+    slots: list
+    mdl: tv.Model
+    score_mine: dict
+    score_theirs: dict
+    base: float = 0.0
+
+    def totals(self, players, score):
+        """The weekly total of the players: the current score plus per-game line x starts in the days left."""
+        fit = lineup_fit(players, self.days, self.slots)
+        starts = {p.name: fit.player_week(i)[0] for i, p in enumerate(fit.players)}
+        lines = {p.name: self.lines.get(name_key(p.name)) for p in fit.players}
+        return {k: v + score.get(k, 0.0) for k, v in tv.weekly_totals(lines, starts, self.mdl).items()}
+
+    def chance(self, players):
+        """Your matchup win chance with these active players."""
+        mine = self.totals(players, self.score_mine)
+        return tv.matchup(mine, self.totals(self.theirs, self.score_theirs), self.mdl).win
+
+    def after(self, drop, add):
+        """The change of your matchup win chance when you drop the player named drop and add the RosterPlayer add."""
+        return self.chance([p for p in self.mine if p.name != drop] + [add]) - self.base
+
+
+def week_board(board, theirs, days, score_mine, score_theirs):
+    """The WeekBoard of the current matchup, with your roster and the lines and ranks of the PlayoffBoard board.
+
+    theirs: the RosterPlayers of your opponent. days: week_days() of the days left. score_mine, score_theirs: the
+    current score of each team ({stat key: total}). A category with no score counts the days left only.
+    """
+    week = WeekBoard(
+        [p for p in board.rosters[board.own] if not p.on_il],
+        [board.ranked(p) for p in theirs],
+        board.lines,
+        list(days),
+        board.slots,
+        board.mdl,
+        dict(score_mine),
+        dict(score_theirs),
+    )
+    week.base = week.chance(week.mine)
+    return week
