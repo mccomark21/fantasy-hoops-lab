@@ -18,7 +18,7 @@ The run opens Edge with the saved Yahoo sign-in of the adds planner. It is its o
 The terminal shows:
 
 1. The page path.
-2. The count of suggestions and the best suggestion, or "No trade in the value band of an offered player."
+2. The count of suggestions and the best suggestion, or "No trade of an offered player passed the filters."
 3. The offered players and one line for each offered player with no suggestion. See [Offer list](#offer-list).
 4. The publish line: the URL of the page, or "Publish: skipped (--no-publish)."
 5. The warnings: no trade deadline, rows of the rostered list with no team link, your players with no value, names of the offer list that are not on your roster, and the players with no match in a data file. See [Edge states](#edge-states).
@@ -43,6 +43,21 @@ The playoff starts of a team count only its kept set:
 5. The partner side uses only the plain swap of item 3. If the partner gives a bench player, the starts of the partner show no change. The rostered list does not show the IL slots of a partner, so the starts of a partner are an estimate.
 
 The kept set belongs to the trade tool. It does not change the `stream_spots` of the adds planner.
+
+## Win-chance rank
+
+Since #293 (2026-12-16), `trade/win_rank.py` ranks the suggestions. The page shows them. The 1-for-1 rules of [Suggestions](#suggestions) below stay for the builder and the old scorer.
+
+1. `core/playoff_chance.py` makes a board of the league from the reads of the run: your team page (with the IL slots) and the rostered list. The stat lines come from the newest projections file. The rank of each player is his rank by Val.
+2. The playoff pool of a team is its best `[league] roster_spots` (10) players by Val, IL players included. The page names the players that you must cut when your IL players come back.
+3. Each trade gets the change of your mean playoff win chance against the opponents of the baseline (see [Matchup win chance](#matchup-win-chance)), and the change of P(win all 3 weeks).
+4. The rank: the change of your mean playoff win chance, then the change of P(win all 3 weeks). Val is a column only. `[trade] value_band` does not filter (owner decision of 2026-12-13).
+5. Filters: the offer list and the untouchable list. The roster rule: the healthy players you get are not more than the active players you give, so an IL player can go only as an extra player. Each player you get has `[trade] min_week_games` (3) or more games in each playoff week. No untouchable player loses a start in a playoff week. The other team loses at most `[trade] fairness` (0.25) expected category wins in one matchup.
+6. 2-for-2 trades pair 2 trades that passed, with the same other team, among the best `[trade] pair_seeds` (30) 1-for-1 trades.
+
+Columns: You (the change of your mean playoff win chance, in percentage points), All 3 (the change of P(win all 3 weeks)), Val (the Val you get minus the Val you give) and Them, exp. wins (the change of the expected category wins of the other team).
+
+Limit: the rostered list gives no IL slot for the other teams. Each player you get counts as healthy, and the page cannot check the IL rule of the other team.
 
 ## Suggestions
 
@@ -168,6 +183,8 @@ The run times its steps in `output/trade/timings.csv` with `adds/timing.py`: "Lo
 
 The targets: 15 seconds or less with a full cache, 60 seconds or less with no cache.
 
+On 2026-12-16, the live run with the win-chance rank (#293) scored 1,204 trades (1-for-1 and 2-for-2) in 1.62 seconds ("Score"). The Yahoo reads took 20.79 seconds.
+
 ## Page
 
 `trade/page.py` writes `output/trade/index.html` in the look that the owner picked on #149 (look 3). The page uses `publish.shell()`, the `lab-t` table and `band_style()`.
@@ -226,7 +243,10 @@ The `[trade]` section of `config.toml`:
 |---|---|---|
 | `untouchable` | `["Cooper Flagg"]` | The players that the tool never offers. They are always in your kept set. |
 | `offer` | `["Rudy Gobert", "Matas Buzelis", "Coby White"]` | The players that the suggestions can give. An empty list offers each player who is not untouchable. See [Offer list](#offer-list). |
-| `value_band` | `[0.95, 1.10]` | The value band of the player you get, as parts of the value you give. |
+| `value_band` | `[0.95, 1.10]` | The value band of the player you get, as parts of the value you give. Only the builder uses it since #293. |
+| `min_week_games` | `3` | Each player you get has this number of games or more in each playoff week (#293). |
+| `fairness` | `0.25` | The other team loses at most this number of expected category wins in one matchup (#293). |
+| `pair_seeds` | `30` | 2-for-2 trades pair the best 1-for-1 trades of this number (#293). |
 | `kept` | `8` | The players of a team that the playoff starts count. |
 | `per_player` | `3` | The suggestions for each player you give, at most. |
 | `rows` | `20` | The suggestions in all, at most. |

@@ -131,7 +131,7 @@ def test_the_header_shows_the_deadline_the_starts_now_and_the_time_of_the_run():
 
 def test_with_no_suggestion_the_page_says_so_and_has_no_table():
     html = render(Suggestions(BASE, [], [], 10, 0, 0))
-    assert '<div class="empty"><p>No trade in the value band of an offered player.</p></div>' in html
+    assert '<div class="empty"><p>No trade of an offered player passed the filters.</p></div>' in html
     assert 'id="sg-desk"' not in html and 'id="give-chips"' not in html
 
 
@@ -189,7 +189,7 @@ def test_with_no_suggestion_the_page_still_shows_the_offered_players_and_the_rea
     result = Suggestions(BASE, [], [], 10, 0, 0, ("Big Man",), (("Big Man", KEPT_LINE),))
     html = page.render(result, WEEKS, OFFER_CFG, MADE, TODAY, DEADLINE, READ)
     assert f"<li>No suggestion for Big Man: {KEPT_LINE}</li>" in html
-    assert '<div class="empty"><p>No trade in the value band of an offered player.</p></div>' in html
+    assert '<div class="empty"><p>No trade of an offered player passed the filters.</p></div>' in html
 
 
 def test_with_an_empty_offer_list_the_page_says_that_each_player_but_the_untouchable_is_offered():
@@ -693,3 +693,10 @@ def test_the_fit_note_says_fits_or_conflict_with_the_spot_the_starts_and_the_los
     assert "Conflict: no free spot" in page.fit_note(replace(fits, out=None))
     assert page.fit_note(replace(fits, starts=8, games=11)).startswith('<small class="fit cf">Conflict:')
     assert page.fit_note(fits) in page.render(Suggestions((28, 26, 25), [], [fits], 1, 1, 1), WEEKS, CFG, MADE, TODAY)
+
+
+def test_the_il_cut_line_names_the_players_to_cut_and_no_cut_gives_no_line():
+    cfg = {"league": {"roster_spots": 10}}
+    assert page.cut_block((), cfg) == ""
+    line = page.cut_block(("Coby White", "Ajay Mitchell"), cfg)
+    assert 'id="il-cut"' in line and "you must cut: Coby White, Ajay Mitchell." in line

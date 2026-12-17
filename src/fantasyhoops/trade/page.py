@@ -29,7 +29,7 @@ ENGINE = ENGINE_JS  # the shared lineup-and-starts engine, core/starts.js (#213)
 TRADE_ENGINE = Path(__file__).parent / "trade_builder.js"
 MINUS = "−"
 CURRENT = "trade"  # the page in the site menu and its folder on the site: the Trades tab of publish.TOOLS (#151)
-EMPTY = "No trade in the value band of an offered player."
+EMPTY = "No trade of an offered player passed the filters."
 # The note under the builder tables, and the Val line of the foot when the run gives no basis line (#223).
 VAL_NOTE = "Val: the Season value per game, the Val of the Players page."
 # The partner rule. The line under the suggestions and the builder result show this same text (#162).
@@ -308,6 +308,17 @@ def offer_block(result, offer):
     return f'<div class="offer" id="offer"><p>{_e(head)}</p>{rest}</div>'
 
 
+def cut_block(cut, cfg):
+    """The line that names the players you must cut when your IL players come back (#293). "" with no cut."""
+    if not cut:
+        return ""
+    spots = cfg["league"]["roster_spots"]
+    return (
+        f'<div class="offer" id="il-cut"><p>Playoff pool: your best {spots} players by Val, IL players included. '
+        f"When your IL players come back, you must cut: {_e(', '.join(cut))}.</p></div>"
+    )
+
+
 def deadline_text(deadline, today):
     """The header cell of the trade deadline, for example "<strong>Thu Mar 4</strong> · 127 days"."""
     if deadline is None:
@@ -442,7 +453,9 @@ def render_deadline(cfg, made, deadline):
     )
 
 
-def render(result, weeks, cfg, made, today, deadline=None, rostered_line="", builder=None, warnings=(), basis=""):
+def render(
+    result, weeks, cfg, made, today, deadline=None, rostered_line="", builder=None, warnings=(), basis="", cut=()
+):
     """The HTML of the trade page.
 
     result: the suggest.Suggestions. weeks: the names of the playoff weeks. cfg: the config ([trade] kept and
@@ -451,6 +464,7 @@ def render(result, weeks, cfg, made, today, deadline=None, rostered_line="", bui
     builder: the page data of the trade builder (builder_data()), or None for a page with no builder.
     warnings: the warning lines of the run (run.warnings()). They show under the header.
     basis: the basis line of Val (run.basis_line()). "" gives VAL_NOTE.
+    cut: the names that your playoff pool cuts when your IL players come back (#293). They show over the table.
     """
     base = result.base
     starts = " · ".join(str(b) for b in base)
@@ -465,7 +479,7 @@ def render(result, weeks, cfg, made, today, deadline=None, rostered_line="", bui
         f"{result.pairs:,} trades scored, {result.in_band:,} passed the filters, {result.gains:,} raise your mean "
         f"playoff win chance. {WIN_NOTE} {EST_NOTE}"
     )
-    offer = offer_block(result, cfg["trade"].get("offer", []))
+    offer = offer_block(result, cfg["trade"].get("offer", [])) + cut_block(cut, cfg)
     if result.rows:
         body = (
             offer

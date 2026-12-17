@@ -3,8 +3,8 @@
 Run it with: python -m fantasyhoops.trade (add --no-publish to only write the page, and --no-cache to read each
 rostered page from Yahoo again).
 The run reads your team page (readers.read_roster()) for your roster and IL slots, and the rostered list (the
-projected view only) and the league settings through the same-day cache (trade/reads.py). It scores the trades with
-trade/suggest.py and writes output/trade/index.html (trade/page.py). It times its steps in output/trade/timings.csv
+projected view only) and the league settings through the same-day cache (trade/reads.py). It ranks the trades by the change of
+your playoff win chance (trade/win_rank.py, #293) and writes output/trade/index.html (trade/page.py). It times its steps in output/trade/timings.csv
 (adds/timing.py).
 The value of a player is his Val, the Season value of core/season_value.py (#223). read_season() takes the replacement
 value from the player file of the planning run of the same day (players/page.py read_season_replacement()), so the
@@ -22,7 +22,7 @@ Edge states (#153):
 """
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 import pandas as pd
@@ -43,7 +43,9 @@ from fantasyhoops.players.page import read_season_replacement
 from fantasyhoops.trade import page
 from fantasyhoops.trade.reads import TradeInputs, read_deadline
 from fantasyhoops.trade.rostered import read_rostered
-from fantasyhoops.trade.suggest import TradePlayer, TradeSettings, suggest
+from fantasyhoops.core.playoff_chance import playoff_board, read_stat_lines
+from fantasyhoops.trade import win_rank
+from fantasyhoops.trade.suggest import Suggestions, TradePlayer, TradeSettings
 
 SCHEDULE_FETCH = "python -m fantasyhoops.fetch.espn"
 # The errors of a Yahoo read that stop the run: a block, a page that did not load, or any Playwright timeout.
@@ -90,11 +92,13 @@ class LocalFiles:
     """The data of the run from local files. days: the playoff days (roster_page.playoff_days()).
 
     season: the core/season_value.SeasonValues of the run. basis: the basis line of Val on the page (basis_line()).
+    lines: the per-game stat lines of the newest projections file (core/playoff_chance.read_stat_lines()).
     """
 
     days: list
     season: SeasonValues
     basis: str
+    lines: dict = field(default_factory=dict)
 
 
 def read_season(cfg, today):
@@ -125,7 +129,25 @@ def read_local_files(cfg, today):
     """The LocalFiles of the run: data/schedule.csv, the season lines and the player file of the planning run."""
     sched = schedule()
     season, planned = read_season(cfg, today)
-    return LocalFiles(days=roster_page.playoff_days(sched, cfg), season=season, basis=basis_line(cfg, planned, today))
+    days = roster_page.playoff_days(sched, cfg)
+    return LocalFiles(days, season, basis_line(cfg, planned, today), read_stat_lines(cfg))
+
+
+def rank_trades(mine, others, local, cfg, settings):
+    """(the win_rank Suggestions, the names that your playoff pool cuts when your IL players come back).
+
+    The rosters of the board come from the Yahoo reads of this run: your team page (with the IL slots) and the
+    rostered list of the other teams. With no other team, no suggestions.
+    """
+    own = cfg["adds"]["team"]
+    rosters = {own: [p.roster_player() for p in mine]}
+    for p in others:
+        rosters.setdefault(p.team_id, []).append(p.roster_player())
+    if len(rosters) < 2:
+        return Suggestions((), [], [], 0, 0, 0), ()
+    board = playoff_board(rosters, local.lines, local.season.ranks(), local.days, cfg, own)
+    result = win_rank.suggest(mine, others, board, settings, win_rank.WinSettings.from_config(cfg))
+    return result, tuple(p.name for p in board.pools[own].cut)
 
 
 def trade_players(roster, read, own_team, season, risk):
@@ -231,9 +253,11 @@ def best_line(result):
     if not result.rows:
         return page.EMPTY
     s = result.rows[0]
+    give = " and ".join(p.name for p in (s.give, *s.extra_give))
+    get = " and ".join(p.name for p in (s.get, *s.extra_get))
     return (
-        f"Best: give {s.give.name}, get {s.get.name} ({s.get.team_name}): "
-        f"{sum(s.before)} -> {sum(s.after)} playoff starts ({s.gain:+d}), value {s.dv:+.2f}."
+        f"Best: give {give}, get {get} ({s.get.team_name}): mean playoff win chance {s.d_mean * 100:+.1f} points, "
+        f"P(win all weeks) {s.d_all * 100:+.1f} points, value {s.dv:+.2f}."
     )
 
 
@@ -314,13 +338,13 @@ def main(argv=None):
         names = [p.name for p in roster] + [r.player.name for r in inputs.rostered.projected]
         risk = read_risk(names, cfg)
         mine, others = trade_players(roster, inputs.rostered, own, local.season, risk)
-        result = suggest(mine, others, local.days, cfg["league"]["slots"], weeks, settings)
+        result, cut = rank_trades(mine, others, local, cfg, settings)
     lines = warnings(mine, inputs, missing_data(mine + others, local.season.lines, risk), settings)
     with timings.step("Page"):
         total = sum(inputs.rostered.pages.values()) + 1  # the rostered pages of each view and the settings page
         line = rostered_line(pages.hits[ROSTERED], total, pages.rostered_time, made)
         builder = page.builder_data(result, mine, others, local.days, cfg["league"]["slots"], weeks, settings)
-        html = page.render(result, weeks, cfg, made, today, inputs.deadline, line, builder, lines, local.basis)
+        html = page.render(result, weeks, cfg, made, today, inputs.deadline, line, builder, lines, local.basis, cut)
         path = page.write(html)
     print(f"Wrote the trade page: {path}")
     print(f"Suggestions: {len(result.rows)}. {best_line(result)}")
