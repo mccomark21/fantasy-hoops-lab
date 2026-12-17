@@ -200,3 +200,12 @@ def test_a_far_lead_in_the_current_score_leaves_little_change_in_the_week():
     week = pc.week_board(board, _league()["B"], days, lead, {})
     assert week.base > 0.99
     assert abs(week.after("Athree", board.ranked(_p("FA", "BOS", ("C",))))) < 0.01
+
+
+def test_best_drop_counts_a_move_only_if_the_free_agent_makes_the_playoff_pool():
+    league = _league()
+    league["A"] = [*league["A"], _p("Bthree", "BOS", ("PF",), slot="IL")]  # 4 players for 3 spots
+    board = pc.playoff_board(league, LINES, RANKS, _days(), CFG, "A")
+    assert pc.best_drop(board, board.ranked(_p("Done", "BOS", ("C",)))) is None
+    drop, change = pc.best_drop(board, board.ranked(_p("FA", "BOS", ("C",))))
+    assert "FA" in {p.name for p in change.pool.players}

@@ -14,11 +14,13 @@ Limits:
 - The free agent starts on the first day of the window. The column does not count [adds] add_delay_days.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from fantasyhoops.core import playoff_chance as pc
 from fantasyhoops.core.common import name_key
 from fantasyhoops.core.roster import RosterPlayer, playoff_days
+
+KEEP_RANK = 0  # the rank of an added free agent: before rank 1, so the playoff pool always keeps him
 
 
 @dataclass(frozen=True)
@@ -44,17 +46,21 @@ def roster_player(player):
 def chances(board, week, players, untouchable=()):
     """{name: Chance} of each free agent of players (adds/readers.py Players).
 
-    board: the PlayoffBoard. week: the WeekBoard, or None. A free agent with no rank or no stat line gets no Chance,
-    because the playoff pool cannot hold him. No Chance at all if no player of your roster can go.
+    board: the PlayoffBoard. week: the WeekBoard, or None. The added free agent gets KEEP_RANK, so the playoff pool
+    keeps him and cuts by Val among your other players. A free agent with no stat line gets no Chance. No Chance at
+    all if no player of your roster can go.
     """
     out = {}
+    if not pc.drop_candidates(board.rosters[board.own], untouchable):
+        return out
     for p in players:
-        add = board.ranked(roster_player(p))
-        if add.rank is None or name_key(p.name) not in board.lines:
+        if name_key(p.name) not in board.lines:
             continue
+        # You add a free agent to play him: he takes the first place of your playoff pool (Decision on #294).
+        add = replace(roster_player(p), rank=KEEP_RANK)
         best = pc.best_drop(board, add, untouchable)
         if best is None:
-            return {}
+            continue
         drop, change = best
         out[p.name] = Chance(drop, round(change.mean, 4), None if week is None else round(week.after(drop, add), 4))
     return out

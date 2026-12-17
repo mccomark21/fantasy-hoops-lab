@@ -231,11 +231,13 @@ def drop_candidates(players, untouchable=()):
 def best_drop(board, add, untouchable=()):
     """(drop name, Change) of the add of the free agent add with the drop that gives the best mean playoff win chance.
 
-    add: a RosterPlayer. The drops come from drop_candidates() of your roster. None if no player can go.
+    add: a RosterPlayer. The drops come from drop_candidates() of your roster. A move counts only if the free agent
+    is in your playoff pool after it: else the change comes from the drop alone. None if no move counts.
     """
     drops = drop_candidates(board.rosters[board.own], untouchable)
     scored = [(d, board.after(give=(d,), get=(add,))) for d in drops]
-    return max(scored, key=lambda s: s[1].mean, default=None)
+    kept = [(d, c) for d, c in scored if add.name in {p.name for p in c.pool.players}]
+    return max(kept, key=lambda s: s[1].mean, default=None)
 
 
 def week_days(dates, games):

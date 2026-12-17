@@ -414,7 +414,8 @@ def chance_legend(run):
         "the active player, not in [trade] untouchable, that gives the best playoff win chance. An IL player is "
         "never the drop. This week win %: the change of your win chance in the current matchup for the same add "
         "and drop: the current score plus the games left. FG%, FT% and TO count only the games left. "
-        f"An empty cell: he has no projection or no Val.{note} "
+        "The playoff pool keeps him and your best other players by Val, IL players included. "
+        f"An empty cell: he has no projection.{note} "
     )
 
 

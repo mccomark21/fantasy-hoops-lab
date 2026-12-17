@@ -57,7 +57,9 @@ The terms that more than one tool uses. Each term has one meaning in the code, t
 | Term | Meaning |
 |---|---|
 | Per-game value | The value of a player per game on the 6 ranked categories, with the category weights in `config.toml` (`core/valuation.py`). The stat line can change: the draft tools use the season projections file. |
-| Playoff win chance | Your mean matchup win chance in the playoff weeks against the opponents of the baseline (`core/playoff_chance.py`, #293). The Trades page ranks trades by its change. See [Win-chance rank](trade/README.md#win-chance-rank). |
+| Playoff win chance | Your mean matchup win chance in the playoff weeks against the opponents of the baseline (`core/playoff_chance.py`, #293). The Trades page ranks trades by its change. The Free agents page shows its change for an add and drop as Playoff win % (#294). See [Win-chance rank](trade/README.md#win-chance-rank). |
+| Free-agent drop | The player that an add of a free agent drops: an active player who is not in `[trade] untouchable`. A drop of an IL player does not open an active spot. The Free agents page names the drop of each row (#294). |
+| This week win % | The change of your matchup win chance in the current week for an add and drop: the current score plus the games left (`core/playoff_chance.py` WeekBoard, #294). It replaced the Match column. |
 | Matchup win chance | The chance to win 5 or more of the 9 categories of a head-to-head week (`core/team_value.py`, #292). See [Matchup win chance](trade/README.md#matchup-win-chance). |
 | Projected value | The per-game value of Yahoo's projection for the next 7 days (from Rotowire). |
 | Recent value | The per-game value of a player's averages in the last 14 days, from Yahoo. |
