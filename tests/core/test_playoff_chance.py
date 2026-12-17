@@ -150,3 +150,62 @@ def test_no_opponents_and_no_other_teams_give_a_clear_error():
         tv.expected_category_wins({"A": {}}, "A", [], tv.model(CFG))
     with pytest.raises(ValueError):
         pc.playoff_board({"A": []}, LINES, RANKS, _days(), CFG, "A")
+
+
+def _il_league():
+    league = _league()
+    league["A"] = [*league["A"][:2], _p("Athree", "BOS", ("C",), slot="IL")]
+    return league
+
+
+def test_the_drops_are_active_players_who_are_not_untouchable():
+    assert pc.drop_candidates(_il_league()["A"], ["aone"]) == ["Atwo"]
+    assert pc.drop_candidates(_league()["A"]) == ["Aone", "Atwo", "Athree"]
+
+
+def test_best_drop_never_drops_an_il_or_untouchable_player():
+    board = pc.playoff_board(_il_league(), LINES, RANKS, _days(), CFG, "A")
+    fa = board.ranked(_p("FA", "BOS", ("C",)))
+    drop, change = pc.best_drop(board, fa, ["Aone"])
+    assert drop == "Atwo" and change.mean == board.after(give=["Atwo"], get=[fa]).mean
+    assert pc.best_drop(board, fa, ["Aone", "Atwo"]) is None
+
+
+def test_best_drop_picks_the_drop_with_the_best_mean_playoff_win_chance():
+    board = _board()
+    fa = board.ranked(_p("FA", "BOS", ("C",)))
+    drop, change = pc.best_drop(board, fa)
+    assert change.mean == max(board.after(give=[d], get=[fa]).mean for d in ("Aone", "Atwo", "Athree"))
+    assert drop in ("Aone", "Atwo", "Athree")
+
+
+def test_the_week_board_adds_the_current_score_to_the_games_left():
+    board = pc.playoff_board(_il_league(), LINES, RANKS, _days(), CFG, "A")
+    days = pc.week_days([date(2027, 1, 4), date(2027, 1, 5)], {date(2027, 1, 4): {"BOS", "NYK"}})
+    week = pc.week_board(board, _league()["B"], days, {"pts": 100.0}, {"pts": 90.0})
+    assert [p.name for p in week.mine] == ["Aone", "Atwo"]
+    assert all(p.rank is not None for p in week.theirs)
+    mine = week.totals(week.mine, week.score_mine)
+    assert mine["pts"] == pytest.approx(100.0 + 20.0 * (1.0 + 0.6))
+    assert mine["blk"] == pytest.approx(1.0 * (1.0 + 0.6))
+    fa = board.ranked(_p("FA", "BOS", ("C",)))
+    assert week.after("Atwo", fa) > 0
+    assert week.after("Atwo", board.ranked(_p("Done", "MIA", ("C",)))) < 0
+
+
+def test_a_far_lead_in_the_current_score_leaves_little_change_in_the_week():
+    board = _board()
+    days = pc.week_days([date(2027, 1, 4)], {date(2027, 1, 4): {"BOS"}})
+    lead = {k: 1000.0 for k in ("pts", "reb", "ast", "threes", "stl", "blk")}
+    week = pc.week_board(board, _league()["B"], days, lead, {})
+    assert week.base > 0.99
+    assert abs(week.after("Athree", board.ranked(_p("FA", "BOS", ("C",))))) < 0.01
+
+
+def test_best_drop_counts_a_move_only_if_the_free_agent_makes_the_playoff_pool():
+    league = _league()
+    league["A"] = [*league["A"], _p("Bthree", "BOS", ("PF",), slot="IL")]  # 4 players for 3 spots
+    board = pc.playoff_board(league, LINES, RANKS, _days(), CFG, "A")
+    assert pc.best_drop(board, board.ranked(_p("Done", "BOS", ("C",)))) is None
+    drop, change = pc.best_drop(board, board.ranked(_p("FA", "BOS", ("C",))))
+    assert "FA" in {p.name for p in change.pool.players}

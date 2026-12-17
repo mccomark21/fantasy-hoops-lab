@@ -3,16 +3,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from fantasyhoops.adds.blend import blended_options
 from fantasyhoops.adds.matchup import (
     Matchup,
     category_weight,
     matchup_weights,
     read_matchup,
-    weighted_cfg,
 )
-from fantasyhoops.adds.planner import Option
-from fantasyhoops.adds.readers import FreeAgent, Player
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CATS = ("pts", "reb", "ast", "threes", "blk", "stl")
@@ -107,23 +103,6 @@ def test_the_margins_scale_with_the_share_of_the_week_that_is_left():
 def test_with_no_matchup_or_all_categories_tied_all_weights_are_1():
     assert matchup_weights(None, CFG, 1.0) == {c: 1.0 for c in CATS}
     assert matchup_weights(tied(), CFG, 0.5) == {c: 1.0 for c in CATS}
-
-
-def test_with_all_categories_tied_the_matchup_value_equals_the_blended_value():
-    mcfg = weighted_cfg(CFG, matchup_weights(tied(), CFG, 1.0))
-    line = {"pts": 12.0, "reb": 5.0, "ast": 3.0, "threes": 2.0, "blk": 1.0, "stl": 1.0}
-    (o,) = blended_options([FreeAgent(Player("A", "PHI", ("C",)), 3.0, line)], [], SCALE, CFG, mcfg)
-    assert o.matchup_value == o.blended_value == 24.0
-
-
-def test_a_large_lead_lowers_the_matchup_value_of_a_player_who_adds_that_category():
-    mcfg = weighted_cfg(CFG, {c: 1.0 for c in CATS} | {"threes": 0.5})
-    shooter = {"pts": 10.0, "reb": 0, "ast": 0, "threes": 4.0, "blk": 0, "stl": 0}
-    (o,) = blended_options([FreeAgent(Player("A", "PHI", ("C",)), 3.0, shooter)], [], SCALE, CFG, mcfg)
-    assert (o.blended_value, o.matchup_value) == (14.0, 12.0)
-    assert o.match == 12.0
-    # An Option with no matchup value uses the blended value.
-    assert Option(Player("B", "PHI", ("C",)), 1.0).match == 1.0
 
 
 def test_config_has_a_close_and_a_large_margin_for_each_category():

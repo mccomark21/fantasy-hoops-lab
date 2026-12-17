@@ -165,7 +165,7 @@ The free-agent table marks each second night with a small "2", for all players.
 
 ## Value
 
-Decision (2026-11-01, #222): Val on the pages is the Season value of the [glossary](../glossary.md) (`core/season_value.py`), above the replacement free agent. Since 2026-11-18 (#248), the Season value is the per-game value of the newest Basketball Monster projection only. Since 2026-12-16 (#301), `fetch/bbm.py` reads the rest-of-season projections page into `data/Projections_<date>.csv`. Before that, the owner downloaded the export by hand. The share of games is projected games ÷ the remaining games of his NBA team. The free-agent table and the waiver table sort by it, the stream spots and the warnings use it, and the Roster page ranks by it. Each page states this basis in one short line, with the date of the projections file. The line and the terminal warn when the file is older than `[season_value] stale_days` (7) days. The blended value below stays as the Next 7 column of the free-agent table, for streaming, and as the value of the Match column.
+Decision (2026-11-01, #222): Val on the pages is the Season value of the [glossary](../glossary.md) (`core/season_value.py`), above the replacement free agent. Since 2026-11-18 (#248), the Season value is the per-game value of the newest Basketball Monster projection only. Since 2026-12-16 (#301), `fetch/bbm.py` reads the rest-of-season projections page into `data/Projections_<date>.csv`. Before that, the owner downloaded the export by hand. The share of games is projected games ÷ the remaining games of his NBA team. The free-agent table and the waiver table sort by it, the stream spots and the warnings use it, and the Roster page ranks by it. Each page states this basis in one short line, with the date of the projections file. The line and the terminal warn when the file is older than `[season_value] stale_days` (7) days. The blended value below stays as the Next 7 column of the free-agent table, for streaming.
 
 The blended value (Next 7) orders the free agents of the market read. It uses your 6 categories and your weights, the same formula as `core/valuation.py`, on a blended stat line:
 
@@ -220,7 +220,7 @@ The stat lines come from Yahoo. The season projections file of the draft tools g
 
 ### Matchup weights
 
-Decision (2026-10-21, #59): the matchup weights weight the 6 categories by the state of the current matchup. Since #130 (2026-10-28), the run uses the matchup weights only for the matchup section and the Match column of the page. The team plan uses no value.
+Decision (2026-10-21, #59): the matchup weights weight the 6 categories by the state of the current matchup. Since #130 (2026-10-28), the run uses the matchup weights only for the matchup section and the Match column of the page. The team plan uses no value. Since #294 (2026-12-16), the This week win % column replaces the Match column, and the weights show only in the matchup section.
 
 The planner reads the category totals of your team and your opponent from the score table of the matchup page. The planner finds the score table by its stat headers (PTS, REB, AST, 3PTM, ST, BLK). On 2026-10-21, after the first games, the table had no Score header (#73). The margin of a category is your total minus the total of your opponent. Each category then gets a matchup weight:
 
@@ -300,11 +300,11 @@ The table shows the free agents that the run read: the free agents of the best t
 
 Decision (2026-10-28, #143): the free-agent table and the waiver table have the look of the Roster table of the [Roster page](#roster-page-and-home-page). `publish.TABLE_STYLE` in `core/publish.py` is the one source of the table CSS. The Roster page and the Free agents page both get it from `publish.shell()`, so the tables cannot drift apart.
 
-1. Columns: Team, Player, Val, Next 7, Match, Recent, Luck, Gms, then one column for each day. Val is the Season value above the replacement free agent. Next 7 is the market value of the blended value (#222). Luck is the overall luck z of the [Luck page](../luck/README.md) (#255). The Team column is a band in the color of the NBA team, as on the Roster table.
+1. Columns: Team, Player, Val, Next 7, Playoff win %, This week win %, Recent, Luck, Gms, then one column for each day. Val is the Season value above the replacement free agent. Next 7 is the market value of the blended value (#222). Luck is the overall luck z of the [Luck page](../luck/README.md) (#255). The Team column is a band in the color of the NBA team, as on the Roster table.
 2. Player: the name in heavy condensed caps, then the status tag and the flags (FA?, MIN+, UP, the next-week mark). A small line below gives the team, the positions (for example "PHI · SG/SF"), the adds today and the role-up text. The role line is a second small line.
 3. Head and rows: the Roster head (11px bold `mark` text over a 2px `mark` rule), zebra rows and 1px row rules. Vertical rules separate the player, the values and the days.
 4. Sorted column: the 3px `mark` bar under the header and the arrow (▼). Each header has `mark` text, as on the Roster table.
-5. Below 600px, the band and the name are smaller (15px), and each day column is 18px wide. At 390px, the table fits with no sideways scroll. The Next 7, Recent and Luck columns show at 600px and wider (#222: Next 7 does not fit at 320px. #255: Luck makes the player cell 93px wide at 390px, not 138px). Below 600px, Match gives the streaming value.
+5. Below 600px, the band and the name are smaller (15px), and each day column is 18px wide. At 390px, the table fits with no sideways scroll. The Next 7, Recent and Luck columns show at 600px and wider (#222: Next 7 does not fit at 320px. #255: Luck makes the player cell 93px wide at 390px, not 138px). Below 600px, Playoff win % and This week win % show next to Val.
 6. The free-agent table has no Rk column: a free agent has no custom rank.
 
 Page tests check that each cell of the free-agent table and the waiver table fits its cell at 320, 390, 768 and 1280px, and that each text has 4.5:1 or more in both themes at 390 and 1280px.
@@ -313,15 +313,21 @@ Page tests check that each cell of the free-agent table and the waiver table fit
 - Positions: select one position or more. The table shows the players with one of the selected positions.
 - Teams (#140): select one team or more. There is a chip for each team of the free agents that the run read. The table shows the players of the selected teams. With no team selected, the table shows all teams. The count line names the selected teams.
 - "Only games that fill an open slot": a game counts only if an open slot of that day takes one of his positions.
-- Sort: click Val, Next 7, Match, Recent, Luck or Gms. Gms is the number of his games on the selected days. Sort by Gms to find the player with the most games on those days. Val then puts the players with the same games in order.
+- Sort: click Val, Next 7, Playoff win %, This week win %, Recent, Luck or Gms. Gms is the number of his games on the selected days. Sort by Gms to find the player with the most games on those days. Val then puts the players with the same games in order.
 - Luck (#255): the first click on Luck shows the most unlucky player first (▲). The next click shows the most lucky player first (▼). A player with no ready category has an empty cell, not 0, and goes last in both directions. Point at a Luck cell to see the z of each category, for example "PTS – · STL – · BLK −1.40 · AST – · REB −3.06 · 3PM –". The value comes from `luck.by_name_key()` of `players/luck.py`, the same rows as the Luck page. The other columns sort the highest first.
 - Reset filters: the button next to the checkbox restores the defaults. No day, no position and no team is selected, the checkbox is on, and the sort is Val (#118, #140).
 - No match: when no free agent matches the filters, the table hides and a message shows. With selected days, the message is "No free agent plays on all selected days." and a "Clear days" button clears the days (#118).
 - Keyboard and screen reader (#116): each chip and each sort header is a button. Press Tab to go to a button, then Enter or Space. The focus stays on the button. The sorted column shows an arrow (▼) and has `aria-sort`. A screen reader reads each day chip as, for example, "Tue 10/27, 5 open slots, 4 NBA games", each dot as "game in an open slot" or "game", and the count line after each change.
 
-Match is the Next 7 value with the matchup weights: the matchup value above the matchup value of a replacement free agent. Compare Next 7 and Match to see how the matchup changes the value of a player.
+Playoff win % and This week win % (#294) score the add of the free agent with one drop. The player cell names the drop (for example "drop Coby White"). `adds/win_chance.py` and `core/playoff_chance.py` compute them.
 
-A filter does not change Val, Next 7 or Match, because they are values per game.
+- The drop is an active player who is not in `[trade] untouchable`. A drop of an IL player does not open an active spot (owner rule of 2026-12-13). The run picks the drop that gives the best Playoff win %.
+- Playoff win %: the change of your mean playoff win chance in the playoff weeks, against the likely playoff opponents (#292), in percentage points. The playoff pool keeps the added free agent and your best other players by Val, IL players included (#293). The IL status comes from your team page.
+- This week win %: the change of your win chance in the current matchup, for the same add and drop. The weekly totals are the current score plus the starts in the days left. The matchup page gives the score of the 6 counting categories only, so FG%, FT% and TO count only the games left.
+- The other teams come from `data/team_rosters.csv`. With no file or no projections file, the columns are empty and the legend says why.
+- Limits: the opponent players have no IL mark. The columns do not count `[adds] add_delay_days` or the Yahoo status of a player. The waiver table has no win chance columns.
+
+A filter does not change Val, Next 7 or the win chances, because they are values per game.
 
 A one-line key above the table shows the dots and the flags. The longer text about the columns, the role line and the next-week mark is in "Columns and marks" under the table (#118).
 

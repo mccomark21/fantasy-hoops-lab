@@ -28,7 +28,8 @@ One planning run:
    uses no free agent. The games next week of the last teams in the stream spots are the last tiebreak
    (next_week_games()). value_warnings() checks the free agents of the teams of the plan.
    Before the plan, with_rests() marks the rest games of the players on the rest list (adds/rest.py).
-   matchup_weights() gives the matchup values of the free agents, the Match column of the page.
+   matchup_weights() gives the weight of each category for the Matchup section of the page. read_chances()
+   (adds/win_chance.py) gives the Playoff win % and This week win % columns of the Free agents page (#294).
    ladder_plans(): the plans of the Schedule Skyline ladder, one for each number of adds from 1 to
    min(adds left, [skyline] max_adds) (adds/skyline_plan.py, #236). skyline_weeks(): the skyline of each 7-day
    half of the week (core/skyline.py).
@@ -78,7 +79,8 @@ from fantasyhoops.adds.blend import blended_options
 from fantasyhoops.adds.roster import build_roster
 from fantasyhoops.adds.lists import read_lists, recent_skip_line, recent_weight_limit, skips_recent_view
 from fantasyhoops.adds.drops import choose_stream_spots, kept_roster, season_ranks, value_warnings
-from fantasyhoops.adds.matchup import matchup_weights, read_matchup, weighted_cfg
+from fantasyhoops.adds.matchup import matchup_weights, read_matchup
+from fantasyhoops.adds.win_chance import read_chances
 from fantasyhoops.adds import grid, week_file
 from fantasyhoops.adds.planner import StreamSpot, rank_teams, teams_to_read
 from fantasyhoops.adds.roles import read_roles
@@ -141,8 +143,8 @@ class PlanningRun:
     cfg: the settings of config.toml. today: the date of the run. data: the LeagueData. days: the Days of the
     planning window. games: {day: set of NBA teams that play}. nights: from rest.second_nights().
     spots: the StreamSpots. ranking: the TeamRanks. read: the teams whose free agents the run read. options: the
-    Options of the free agents. replacement, match_replacement: the value and the matchup value of a replacement free
-    agent, or None. weights: the matchup weights, or None if the run read no free agents.
+    Options of the free agents. replacement: the value of a replacement free agent, or None. weights: the matchup
+    weights, or None if the run read no free agents.
     warnings: text lines (drops.value_warnings()). plan: the team_plan.TeamPlan, or None if the run made no plan.
     record: the week_file.WeekRecord after this run: the saved adds of the past days and the adds of the plan.
     week_games: {day: NBA games} for each day of the fantasy week. roles: {(name, team): Role}, or None with no
@@ -153,6 +155,8 @@ class PlanningRun:
     skyline: the core/skyline.Week of each 7-day half of the fantasy week (2 for a long week), or (). ladder: the
     TeamPlans of the Skyline ladder (skyline_plan.ladder_plans(), #236): item n - 1 is the plan with n adds.
     luck: {name_key: luck row} from luck.by_name_key() (#255), or None. The Luck column of the Free agents page.
+    chances: {name: win_chance.Chance} of the free agents (#294), or None. chance_note: the reason that the run has
+    no chances, or None. The Playoff win % and This week win % columns of the Free agents page.
     """
 
     data: object
@@ -166,7 +170,6 @@ class PlanningRun:
     read: list = ()
     options: list = ()
     replacement: float = None
-    match_replacement: float = None
     weights: dict = None
     warnings: list = ()
     plan: object = None
@@ -183,6 +186,8 @@ class PlanningRun:
     skyline: tuple = ()
     ladder: tuple = ()
     luck: dict = None
+    chances: dict = None
+    chance_note: str = None
 
 
 def read_league(yahoo, cfg, today):
@@ -225,14 +230,14 @@ def stream_spots(roster, cfg, values=None):
     return choose_stream_spots(roster, cfg, values)
 
 
-def value_options(free_agents, cfg, recent=(), matchup_cfg=None, scale=None):
-    """An Option for each FreeAgent, with his projected, recent, blended and matchup values (adds/blend.py).
+def value_options(free_agents, cfg, recent=(), scale=None):
+    """An Option for each FreeAgent, with his projected, recent and blended values (adds/blend.py).
 
-    recent: the FreeAgents of the recent view of the same lists. matchup_cfg: cfg with the matchup weights.
+    recent: the FreeAgents of the recent view of the same lists.
     scale: from projection_scale(). If None, the function reads the projections file.
     """
     scale = projection_scale(cfg) if scale is None else scale
-    return blended_options(free_agents, recent, scale, cfg, matchup_cfg)
+    return blended_options(free_agents, recent, scale, cfg)
 
 
 def read_luck_rows(cfg):
@@ -340,7 +345,8 @@ def main(today=None, publish=True, timed=True, cache=True):
     slots = cfg["league"]["slots"]
     with step("schedule read"):
         sched = read_schedule()
-    plan, read, options, warnings, weights, match_replacement = None, [], [], [], None, None
+    plan, read, options, warnings, weights = None, [], [], [], None
+    chances, chance_note = None, None
     ladder = ()
     recent, skip_line, market_text, owners, standings = [], None, None, None, None
     owners_read_at = None
@@ -410,12 +416,11 @@ def main(today=None, publish=True, timed=True, cache=True):
     team_rosters.save(owners, data.roster, cfg["adds"]["team"], data.team_name, owners_read_at)
     if read:
         weights = matchup_weights(data.matchup, cfg, len(window) / len(data.week.days))
-        mcfg = weighted_cfg(cfg, weights)
         with step("absence read"):
             absences = read_absences(today, cfg)
         with step("value options"):
             options = with_rests(
-                with_trends(value_options(free_agents, cfg, recent, mcfg, scale), trends), rests, nights, chance
+                with_trends(value_options(free_agents, cfg, recent, scale), trends), rests, nights, chance
             )
             options = mark_role_ups(options, absences)
         games_next, weight = next_week_games(sched, data.week), cfg["adds"].get("next_week_weight", 0.0)
@@ -442,9 +447,19 @@ def main(today=None, publish=True, timed=True, cache=True):
             )
         season = season_values(lines, [o for o in options if not o.player.on_waivers], cfg)
         warnings = value_warnings(options, plan.adds, data.roster, spots, cfg, season_ranks(season))
-        match_replacement = replacement_value(
-            [replace(o, blended_value=o.match) for o in options if not o.player.on_waivers]
-        )
+        with step("win chance"):
+            # The Playoff win % and This week win % columns (#294): each free agent with his best drop.
+            chances, chance_note = read_chances(
+                cfg,
+                data.roster,
+                [o.player for o in options if not o.player.on_waivers],
+                season.ranks(),
+                sched,
+                window,
+                games,
+                data.matchup,
+                team_rosters.read(),
+            )
     cache_text = pages.line()
     record = save_week(data.week, today, plan, spots)
     week_games = {d: len(teams) // 2 for d, teams in team_games(sched, data.week.days).items()}
@@ -462,7 +477,8 @@ def main(today=None, publish=True, timed=True, cache=True):
         read=read,
         options=options,
         replacement=replacement_value([o for o in options if not o.player.on_waivers]),
-        match_replacement=match_replacement,
+        chances=chances,
+        chance_note=chance_note,
         weights=weights,
         warnings=warnings,
         plan=plan,

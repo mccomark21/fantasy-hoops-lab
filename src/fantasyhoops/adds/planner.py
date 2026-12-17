@@ -35,8 +35,6 @@ class Option:
     blended_value: the per-game value of the blended line (adds/blend.py). None if he has no projection and no
     recent games. An Option made without a blended value uses the projected value.
     trend: his Trend from Transaction Trends. None if he is not on the pages of this week.
-    matchup_value: the per-game value of the blended line with the matchup weights (adds/matchup.py). None if the
-    run did not compute it.
     rest_games: ((day, count), ...) for each second night of a back-to-back on which he can rest (adds/rest.py).
     A game on that day counts count started games. Empty for a player who is not on the rest list.
     role_up: the names of the absent starters on his NBA team who share one of his positions (adds/role_up.py).
@@ -47,7 +45,6 @@ class Option:
     recent_value: float | None = None
     blended_value: float | None = None
     trend: Trend | None = None
-    matchup_value: float | None = None
     rest_games: tuple = ()
     role_up: tuple = ()
 
@@ -55,11 +52,6 @@ class Option:
     def value(self):
         """The value that puts the options in order: the blended value."""
         return self.projected_value if self.blended_value is None else self.blended_value
-
-    @property
-    def match(self):
-        """The matchup value. The blended value if the run did not compute a matchup value."""
-        return self.value if self.matchup_value is None else self.matchup_value
 
 
 def waiver_options(options):
