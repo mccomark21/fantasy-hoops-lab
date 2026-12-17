@@ -86,3 +86,31 @@ def test_a_failed_or_skipped_read_keeps_the_last_good_file(capsys, failed):
     assert team_rosters.path().read_bytes() == before
     assert "Warning: the run has no rostered list of the other teams" in capsys.readouterr().out
     assert not list(team_rosters.path().parent.glob("*.tmp.csv"))
+
+
+def test_read_groups_the_players_by_team_as_roster_players_with_the_il_slot():
+    team_rosters.save(rostered(*OTHERS), MINE, 1, "TradeMark™", READ_AT)
+    got = team_rosters.read()
+    assert got.ok and got.read_at == READ_AT.isoformat(timespec="seconds")
+    mine = got.teams[1]
+    assert mine.team_name == "TradeMark™" and mine.il_known
+    by_name = {p.name: p for p in mine.players}
+    assert by_name["Paolo Banchero"].on_il and not by_name["Cooper Flagg"].on_il
+    assert by_name["Cooper Flagg"].positions == ("SF", "PF") and by_name["Cooper Flagg"].team == "DAL"
+    assert by_name["Cooper Flagg"].rank is None
+    assert mine.name_keys["Cooper Flagg"] == common.name_key("Cooper Flagg")
+    theirs = got.teams[4]
+    assert not theirs.il_known and not any(p.on_il for p in theirs.players)
+    assert set(got.teams) == {1} | {p.team_id for p in OTHERS}
+
+
+def test_read_of_a_missing_file_gives_no_teams_and_the_missing_status():
+    got = team_rosters.read()
+    assert (got.status, got.teams, got.read_at, got.ok) == (team_rosters.MISSING, {}, None, False)
+
+
+def test_read_of_a_file_with_only_the_header_gives_the_empty_status():
+    team_rosters.path().parent.mkdir(parents=True)
+    team_rosters.path().write_text(",".join(team_rosters.COLUMNS) + "\n", encoding="utf-8")
+    got = team_rosters.read()
+    assert (got.status, got.teams) == (team_rosters.EMPTY, {})
