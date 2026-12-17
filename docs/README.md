@@ -20,3 +20,4 @@ The project docs. Each tool has a guide in `docs/<tool>/README.md`. History goes
 | [`trade/`](trade/README.md) | Guide to the trade tool. |
 | [`wiki/`](wiki/README.md) | History and decisions of the project, with dates. |
 | [`glossary.md`](glossary.md) | Terms that more than one tool uses. |
+| [`releases.md`](releases.md) | Release steps and version rules. |
