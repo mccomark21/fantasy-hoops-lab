@@ -100,6 +100,35 @@ The value of each player on both sides is his Val: the Season value of `core/sea
 4. The foot under the suggestions and the terminal show the basis line of Val and the source of the replacement value. The basis line names the date of the projections file and warns when the file is older than `[season_value] stale_days` (7) days (#248). The note under the builder tables says "Val: the Season value per game, the Val of the Players page."
 5. A player with no season line has no Val and is not in a trade. The page has no Pre column and no "no blend" mark.
 
+## Matchup win chance
+
+`core/team_value.py` (#292) gives the chance that one team beats another team in a head-to-head week. The Trades page does not use it yet (#293). The Free agents page does not use it yet (#294).
+
+The model:
+
+- A weekly total is the sum of per-game line x starts of each player.
+- A counting category has a normal weekly total. The variance is `[team_value] spread` x mean (2 for PTS, 1 for the other categories, as in `draft/matchups.py`). The chance to win is the normal CDF of the difference of the two means over the root of the summed variances.
+- FG% and FT% (`[categories] ratios`): p = makes / attempts of the week. Var(p) = p(1 - p) / attempts.
+- The lower total wins each category in `[categories] lower_wins` (TO).
+- The matchup win chance is the chance to win `[categories] win_line` (5) or more of the 9 categories. A Poisson-binomial adds the chances of the categories.
+
+Playoff mode:
+
+1. Each team keeps its playoff pool: its best `[league] roster_spots` players by rank, IL players included.
+2. `core/roster.py` `lineup_fit()` gives the starts of each player in each `[playoffs]` week, with the real schedule and the rests_b2b rule.
+3. The opponents are the `[team_value] opponents` (7) other teams with the best baseline playoff win chance. The baseline chance of a team is its mean win chance against each other team.
+4. The outlook gives the win chance for each week and opponent, the mean of these chances, and P(win all 3 weeks).
+5. P(win all 3 weeks) is the product of the 3 weekly means. The model does not know the opponent of each round.
+6. After a trade, both teams use their rosters after the trade. The opponent set stays the set of the baseline.
+
+Limits:
+
+- The categories are independent. In real games, REB and BLK move together, and PTS and 3PM move together.
+- The attempts of FG% and FT% are fixed. Only the makes vary.
+- The per-game lines do not discount a player for missed games. The starts assume that each player plays each game of his NBA team.
+- A tie in a category has no weight. The normal model gives a tie a chance of 0.
+- `data/team_rosters.csv` marks IL players only on your team. The playoff pool of another team takes its best players by rank.
+
 ## Data
 
 | Data | Source | Reader |

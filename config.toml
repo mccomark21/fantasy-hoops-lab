@@ -159,6 +159,14 @@ head_to_head = ["pts", "reb", "ast", "threes", "stl", "blk", "fg_pct", "ft_pct",
 punted = ["fg_pct", "ft_pct", "to"]  # you do not try to win these. A punted category still counts in a matchup
 win_line = 5               # a team needs this number of categories of 9 to win a matchup
 lower_wins = ["to"]        # the lower total wins these categories
+# The ratio categories (#292): [makes key, attempts key] of the stat line. The ratio = makes / attempts of the week.
+ratios = { fg_pct = ["fgm", "fga"], ft_pct = ["ftm", "fta"] }
+
+# Matchup win chance (#292, core/team_value.py). See docs/trade/README.md, "Matchup win chance".
+[team_value]
+# The variance / mean of the weekly total of a counting category, as in draft/matchups.py. Other categories: 1.
+spread = { pts = 2.0 }
+opponents = 7              # playoff mode: the other teams with the best baseline playoff win chance ([league] playoff_teams - 1)
 
 # Weight for each category z-score. See docs/draft/category_weights.md.
 # [weights] is for Val only. It is not the list of matchup categories (see [categories]).
