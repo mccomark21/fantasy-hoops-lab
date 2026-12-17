@@ -52,6 +52,8 @@ class RosterPlayer:
     tool: his custom draft rank (draft/rankings.py).
     rests_b2b: True if he rests on the second night of a back-to-back.
     stats: his season stats to date (STATS keys), or None if ESPN has no stats for him.
+    back: the first day that he can play again, for a player who is out (core/playoff_chance.py back_dates(), #310).
+    None: he can play each day. lineup_fit() gives him no game before this day.
     """
 
     name: str
@@ -63,6 +65,7 @@ class RosterPlayer:
     rank: int | None = None
     rests_b2b: bool = False
     stats: dict | None = None
+    back: date | None = None
 
     @property
     def on_il(self):
@@ -145,7 +148,7 @@ def lineup_fit(players, days, slots):
     for day in fit.days:
         playing = []
         for i, p in enumerate(ordered):
-            if p.team not in day.teams:
+            if p.team not in day.teams or (p.back is not None and day.date < p.back):
                 fit.marks[i].append(NO_GAME)
             elif p.rests_b2b and p.team in day.b2b:
                 fit.marks[i].append(REST)

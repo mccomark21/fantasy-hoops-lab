@@ -325,7 +325,8 @@ Playoff win % and This week win % (#294) score the add of the free agent with on
 - Playoff win %: the change of your mean playoff win chance in the playoff weeks, against the likely playoff opponents (#292), in percentage points. The playoff pool keeps the added free agent and your best other players by Val, IL players included (#293). The IL status comes from your team page.
 - This week win %: the change of your win chance in the current matchup, for the same add and drop. The weekly totals are the current score plus the starts in the days left. The matchup page gives the score of the 6 counting categories only, so FG%, FT% and TO count only the games left.
 - The other teams come from `data/team_rosters.csv`. With no file or no projections file, the columns are empty and the legend says why.
-- Limits: the opponent players have no IL mark. The columns do not count `[adds] add_delay_days` or the Yahoo status of a player. The waiver table has no win chance columns.
+- Games out (#310): your players and the free agents with the status O, NA or SUSP miss the next `[team_value] games_out` games of their NBA team. OFS players miss all games. See [Matchup win chance](../trade/README.md#matchup-win-chance).
+- Limits: the players of the other teams have no IL mark and no status (`data/team_rosters.csv`), so they play each game. The columns do not count `[adds] add_delay_days`. The waiver table has no win chance columns.
 
 A filter does not change Val, Next 7 or the win chances, because they are values per game.
 

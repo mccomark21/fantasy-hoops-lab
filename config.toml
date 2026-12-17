@@ -167,6 +167,9 @@ ratios = { fg_pct = ["fgm", "fga"], ft_pct = ["ftm", "fta"] }
 # The variance / mean of the weekly total of a counting category, as in draft/matchups.py. Other categories: 1.
 spread = { pts = 2.0 }
 opponents = 7              # playoff mode: the other teams with the best baseline playoff win chance ([league] playoff_teams - 1)
+# The win chance (#310): an Out, Not Active or suspended player misses this number of games of his NBA team from
+# today. An Out for Season player misses all games. One estimate for all players: the tool has no return-date model.
+games_out = 10
 
 # Weight for each category z-score. See docs/draft/category_weights.md.
 # [weights] is for Val only. It is not the list of matchup categories (see [categories]).

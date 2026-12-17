@@ -1,4 +1,5 @@
 import copy
+from dataclasses import replace
 from datetime import date
 
 import pandas as pd
@@ -209,3 +210,75 @@ def test_best_drop_counts_a_move_only_if_the_free_agent_makes_the_playoff_pool()
     assert pc.best_drop(board, board.ranked(_p("Done", "BOS", ("C",)))) is None
     drop, change = pc.best_drop(board, board.ranked(_p("FA", "BOS", ("C",))))
     assert "FA" in {p.name for p in change.pool.players}
+
+
+# Games out (#310) ------------------------------------------------------------------------------------------------
+
+
+def replace_status(player, status):
+    return replace(player, status=status)
+
+
+def _sched(rows):
+    return pd.DataFrame(rows, columns=["date", "team"])
+
+
+def test_games_missed_follows_the_status_rule():
+    assert pc.games_missed(RosterPlayer("X", "BOS", ("C",), status="O"), 4) == 4
+    assert pc.games_missed(RosterPlayer("X", "BOS", ("C",), status="NA"), 4) == 4
+    assert pc.games_missed(RosterPlayer("X", "BOS", ("C",), status_name="Suspended"), 4) == 4
+    assert pc.games_missed(RosterPlayer("X", "BOS", ("C",), status="OFS"), 4) is None
+    assert pc.games_missed(RosterPlayer("X", "BOS", ("C",), status_name="Out For Season"), 4) is None
+    for status in ("", "GTD", "DTD", "Q", "INJ"):
+        assert pc.games_missed(RosterPlayer("X", "BOS", ("C",), status=status), 4) == 0
+
+
+def test_back_day_is_the_game_after_the_missed_games_from_today():
+    sched = _sched([("2026-12-15", "BOS"), ("2026-12-16", "BOS"), ("2026-12-18", "BOS"), ("2026-12-20", "BOS")])
+    games = pc.team_games(sched, date(2026, 12, 16))
+    assert games == {"BOS": [date(2026, 12, 16), date(2026, 12, 18), date(2026, 12, 20)]}
+    out = RosterPlayer("X", "BOS", ("C",), status="O")
+    assert pc.back_day(out, games, 2) == date(2026, 12, 20)
+    assert pc.back_day(out, games, 3) == pc.NEVER
+    assert pc.back_day(replace_status(out, "OFS"), games, 0) == pc.NEVER
+    assert pc.back_day(replace_status(out, "Q"), games, 2) is None
+
+
+def _all_days_from(start):
+    """A team_games() map where each team of _days() plays each day from start to the last playoff day."""
+    days = pd.date_range(start, date(2027, 3, 17)).date
+    return {t: list(days) for t in ("BOS", "NYK", "MIA", "LAL")}
+
+
+def test_an_out_player_does_not_count_at_full_strength_in_the_playoffs():
+    league = _league()
+    league["A"][0] = replace_status(league["A"][0], "O")
+    full = pc.playoff_board(league, LINES, RANKS, _days(), CFG, "A")
+    # Back on the second playoff day: he misses 1 of his 6 playoff games.
+    cfg = copy.deepcopy(CFG)
+    cfg["team_value"]["games_out"] = (date(2027, 3, 8) - date(2027, 1, 1)).days + 1
+    games = _all_days_from(date(2027, 1, 1))
+    part = pc.playoff_board(league, LINES, RANKS, _days(), cfg, "A", games)
+    assert sum(g["Aone"] for g in full.pools["A"].games.values()) == 6
+    assert sum(g["Aone"] for g in part.pools["A"].games.values()) == 5
+    assert part.base.mean < full.base.mean
+
+
+def test_an_out_player_who_is_back_before_the_playoffs_counts_in_full():
+    league = _league()
+    league["A"][0] = replace_status(league["A"][0], "O")
+    full = pc.playoff_board(_league(), LINES, RANKS, _days(), CFG, "A")
+    cfg = copy.deepcopy(CFG)
+    cfg["team_value"]["games_out"] = 10
+    back = pc.playoff_board(league, LINES, RANKS, _days(), cfg, "A", _all_days_from(date(2027, 1, 1)))
+    assert back.base.mean == pytest.approx(full.base.mean)
+
+
+def test_an_added_free_agent_who_is_out_gets_his_back_day():
+    games = _all_days_from(date(2027, 1, 1))
+    board = pc.playoff_board(_league(), LINES, RANKS, _days(), CFG, "A", games)
+    fa = RosterPlayer("FA", "BOS", ("C",), status="OFS")
+    healthy = board.after(give=("Athree",), get=(RosterPlayer("FA", "BOS", ("C",)),))
+    out = board.after(give=("Athree",), get=(fa,))
+    assert sum(g.get("FA", 0) for g in out.pool.games.values()) == 0
+    assert out.mean < healthy.mean

@@ -378,3 +378,10 @@ def test_on_a_phone_the_name_opens_the_modal_and_the_rest_of_the_row_opens_the_r
     row.locator("a.lab-pname").click()
     pg.locator("#lab-pm-name").wait_for()
     assert not row.evaluate("d => d.open")
+
+
+def test_lineup_fit_gives_no_game_before_the_back_day():
+    days = [Day(date(2027, 3, d), "wk19", teams=frozenset({"AAA"})) for d in (8, 9, 10)]
+    out = RosterPlayer("Guard One", "AAA", ("PG",), "PG", rank=10, back=date(2027, 3, 10))
+    fit = lineup_fit([out], days, ["PG"])
+    assert fit.player_week(0) == (1, 1, 0)

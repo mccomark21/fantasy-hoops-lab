@@ -136,11 +136,20 @@ Playoff mode:
 5. P(win all 3 weeks) is the product of the 3 weekly means. The model does not know the opponent of each round.
 6. After a trade, both teams use their rosters after the trade. The opponent set stays the set of the baseline.
 
+Games out (#310):
+
+1. A player with the Yahoo status O, NA or SUSP misses the next `[team_value] games_out` (10) games of his NBA team, from the day of the run.
+2. A player with the status OFS (Out for Season) misses all games.
+3. All other statuses (for example GTD, DTD, Q and INJ) count in full.
+4. `lineup_fit()` gives the player no game before his back day. A player who is back before the playoffs counts in full there.
+5. The rule sits in `core/playoff_chance.py`, so the Trades page and the Free agents columns both use it.
+
 Limits:
 
 - The categories are independent. In real games, REB and BLK move together, and PTS and 3PM move together.
 - The attempts of FG% and FT% are fixed. Only the makes vary.
-- The per-game lines do not discount a player for missed games. The starts assume that each player plays each game of his NBA team.
+- The per-game lines do not discount a player for missed games. The starts assume that each player plays each game of his NBA team, except a player who is out (games out, #310).
+- The games-out estimate is one number for all players. The tool has no model for return dates. With 10 games, a player who is out today is back long before the playoffs, so his playoff win chance does not change.
 - A tie in a category has no weight. The normal model gives a tie a chance of 0.
 - `data/team_rosters.csv` marks IL players only on your team. The playoff pool of another team takes its best players by rank.
 

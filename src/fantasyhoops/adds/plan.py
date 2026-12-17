@@ -459,6 +459,7 @@ def main(today=None, publish=True, timed=True, cache=True):
                 games,
                 data.matchup,
                 team_rosters.read(),
+                today,
             )
     cache_text = pages.line()
     record = save_week(data.week, today, plan, spots)
