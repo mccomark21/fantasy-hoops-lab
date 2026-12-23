@@ -111,6 +111,16 @@ Each add of the plan gets its slots and its teams:
 
 The free-agent reads do not change: the run still reads the team lists of the best teams (`teams_to_read()`), so the free-agent table has the players of the plan.
 
+### Why the team plan does not use the weekly win chance
+
+Decision (2026-12-22, #312): the team plan keeps its score of started games. It does not use This week win % (#294). The reasons:
+
+1. The search has no player. It sees a new player only as his open days, his positions and his rest days. The weekly win chance needs the per-game stat line of one player, and an NBA team has many free agents.
+2. The search adds the score of each open day and caches the best rest of the week for each state. The win chance is a normal CDF of the week totals, not a sum over days, so that cache is not valid for it. A search on the win chance must score each full plan, as the schedule search did before #140.
+3. `WeekBoard.after()` (`core/playoff_chance.py`) scores one add and one drop from the first day of the planning window. It has no input for a later add day or for a chain of adds in one spot.
+
+The Free agents page shows This week win % for each free agent. Pick the player of an add from the teams of the add, and use the column to compare them.
+
 ### Week file
 
 Decision (2026-10-28, #140): each run writes the recommended adds of the week to `output/adds/week_plan_<first day>.json` (`adds/week_file.py`), for example `output/adds/week_plan_2026-10-26.json`. There is one file for each fantasy week.
