@@ -248,6 +248,7 @@ Each change needs a GitHub issue, one branch and one PR with a Conventional Comm
 | --- | --- |
 | [Adds planner](docs/adds/README.md), [trade tool](docs/trade/README.md), [Players page](docs/players/README.md), [Playoffs page](docs/playoffs/README.md), [League page](docs/league/README.md), [Luck page](docs/luck/README.md), [draft tools](docs/draft/README.md), [Bluesky tool](docs/bluesky/README.md), [download scripts](docs/fetch/README.md) | One guide for each tool: its goal, usage, data and decisions. |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md), [CODING_STANDARDS.md](CODING_STANDARDS.md) | The guide for AI agents (`CLAUDE.md` imports it), and the rules that a reviewer checks. |
+| [pyproject.toml](pyproject.toml), [tests/](tests/README.md) | The package metadata, dependencies and ruff rules, and the pytest suite. |
 | [docs/releases.md](docs/releases.md), [release-please-config.json](release-please-config.json), [CHANGELOG.md](CHANGELOG.md) | The release steps, the release settings, and the changes in each release. |
 | [Glossary](docs/glossary.md) | The terms that more than one tool uses, for example core, stream spot and kept set. |
 | [Architecture decisions](docs/adr/) | The architecture decision records. |
