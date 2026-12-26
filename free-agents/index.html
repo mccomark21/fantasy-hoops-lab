@@ -1,0 +1,1510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free agents</title>
+
+<script>try { const t = localStorage.getItem("lab-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face {
+  font-family: Archivo; font-style: normal; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap;
+  src: url(fonts/archivo-latin.woff2) format("woff2");
+}
+@font-face {
+  font-family: Archivo; font-style: normal; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap;
+  src: url(fonts/archivo-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+:root {
+  --lab-stock: #ffffff; --lab-ink: #14171c; --lab-mute: #5b6270; --lab-base: #9aa2b0; --lab-rule: #e7e9ee; --lab-blue: #1d4f91; --lab-blue-deep: #163f75; --lab-on-blue: #ffffff; --lab-red: #c8102e; --lab-on-red: #ffffff; --lab-green: #17743a; --lab-hot: #cc1f2d; --lab-cold: #1273c4; --lab-q1: #1fa090; --lab-q2: #8572cc; --lab-q3: #ad8f1c; --lab-q4: #a4589a; --mark: #1d4f91; --zebra: #eff3f8; --qcol: #e0e8f4; --qcol-z: #dae3f1; --vrule: #d2d9e4; --lamp-off: #6f7889; --lab-scrim: rgb(8 16 32 / .5); color-scheme: light;
+  --lab-face: Archivo, "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --lab-stock: #0e1a2e; --lab-ink: #eef2f8; --lab-mute: #a7b2c4; --lab-base: #7d8eab; --lab-rule: #23334d; --lab-blue: #16305a; --lab-blue-deep: #1f3f73; --lab-on-blue: #ffffff; --lab-red: #ff7d8d; --lab-on-red: #0e1a2e; --lab-green: #6fd08c; --lab-hot: #ee5a5f; --lab-cold: #3d93e6; --lab-q1: #0f9a89; --lab-q2: #8a78d6; --lab-q3: #a88a1c; --lab-q4: #a4559a; --mark: #8fb3ff; --zebra: #142540; --qcol: #1c3254; --qcol-z: #223a60; --vrule: #2e4264; --lamp-off: #7d8eab; --lab-scrim: rgb(8 16 32 / .5); color-scheme: dark; }
+}
+:root[data-theme="dark"] { --lab-stock: #0e1a2e; --lab-ink: #eef2f8; --lab-mute: #a7b2c4; --lab-base: #7d8eab; --lab-rule: #23334d; --lab-blue: #16305a; --lab-blue-deep: #1f3f73; --lab-on-blue: #ffffff; --lab-red: #ff7d8d; --lab-on-red: #0e1a2e; --lab-green: #6fd08c; --lab-hot: #ee5a5f; --lab-cold: #3d93e6; --lab-q1: #0f9a89; --lab-q2: #8a78d6; --lab-q3: #a88a1c; --lab-q4: #a4559a; --mark: #8fb3ff; --zebra: #142540; --qcol: #1c3254; --qcol-z: #223a60; --vrule: #2e4264; --lamp-off: #7d8eab; --lab-scrim: rgb(8 16 32 / .5); color-scheme: dark; }
+::selection { background: var(--lab-blue); color: var(--lab-on-blue); }
+</style>
+<style>
+/* Card Back: the site menu. A royal-blue side panel on a desktop, a top bar with a drawer on a phone. */
+:root { --lab-menu-w: 216px; --z-menu: 30; --z-scrim: 20; --z-bar: 10; }
+body.lab { margin: 0; background: var(--lab-stock); color: var(--lab-ink); }
+body.lab-locked { overflow: hidden; }
+.lab-menu {
+  position: fixed; inset: 0 auto 0 0; width: var(--lab-menu-w); z-index: var(--z-menu);
+  display: flex; flex-direction: column; background: var(--lab-blue); color: var(--lab-on-blue);
+  font: 600 14px/1.3 var(--lab-face); padding: 22px 0 18px; overflow-y: auto;
+}
+.lab-site {
+  display: block; color: inherit; text-decoration: none; padding: 0 20px 16px; margin: 0 0 10px;
+  font-weight: 900; font-stretch: 68%; text-transform: uppercase; font-size: 24px; line-height: .95;
+  border-bottom: 3px solid var(--lab-on-blue);
+}
+.lab-site small { display: block; margin-top: 7px; font-size: 12px; font-weight: 600; font-stretch: 100%;
+  text-transform: none; line-height: 1.2; }
+.lab-menu ul { list-style: none; margin: 0; padding: 0; }
+.lab-menu li a {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 20px;
+  color: inherit; text-decoration: none; font-size: 15px;
+}
+.lab-menu li a::before { content: ""; width: 9px; height: 9px; flex: none; }
+.lab-menu li a:hover { background: var(--lab-blue-deep); }
+.lab-menu li a[aria-current] { background: var(--lab-stock); color: var(--lab-ink); font-weight: 800; }
+.lab-menu li a[aria-current]::before { background: var(--lab-red); }
+.lab-menu a:focus-visible, .lab-open:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: -4px; }
+.lab-menu li a[aria-current]:focus-visible { outline-color: var(--lab-ink); }
+.lab-bar, .lab-close { display: none; }
+.lab-main { display: block; margin-left: var(--lab-menu-w); min-width: 0; }
+@media (max-width: 899px) {
+  .lab-bar {
+    position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center;
+    justify-content: space-between; min-height: 48px;
+    padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    background: var(--lab-blue); color: var(--lab-on-blue); font: 900 18px/1 var(--lab-face);
+  }
+  .lab-name { color: inherit; text-decoration: none; font-stretch: 68%; text-transform: uppercase; font-size: 20px; }
+  .lab-name:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: 2px; }
+  .lab-open {
+    min-height: 40px; padding: 0 14px; border: 2px solid var(--lab-on-blue); border-radius: 0; background: transparent;
+    color: inherit; font: 800 14px/1 var(--lab-face); text-transform: uppercase; cursor: pointer;
+  }
+  .lab-menu { transform: translateX(-100%); visibility: hidden;
+    transition: transform .28s cubic-bezier(.16, 1, .3, 1), visibility 0s .28s; }
+  .lab-menu.open { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.16, 1, .3, 1); }
+  .lab-main { margin-left: 0; }
+  .lab-close {
+    display: block; align-self: flex-end; margin: -10px 12px 10px 0; min-height: 40px; padding: 0 14px;
+    border: 2px solid var(--lab-on-blue); background: transparent; color: var(--lab-on-blue);
+    font: 800 14px/1 var(--lab-face); text-transform: uppercase; cursor: pointer;
+  }
+  .lab-close:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: 2px; }
+  .lab-scrim { position: fixed; inset: 0; z-index: var(--z-scrim); background: var(--lab-scrim); }
+}
+.lab-scrim[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .lab-menu, .lab-menu.open { transition: none; } }
+.lab-theme { margin: auto 0 0; padding: 16px 20px 0; font-size: 12px; font-weight: 600; }
+.lab-theme > span { display: block; margin-bottom: 6px; }
+.lab-seg { display: flex; border: 2px solid var(--lab-on-blue); }
+.lab-seg button {
+  flex: 1; min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: var(--lab-on-blue);
+  font: 700 13px/1 var(--lab-face); cursor: pointer;
+}
+.lab-seg button + button { border-left: 2px solid var(--lab-on-blue); }
+.lab-seg button:hover { background: var(--lab-blue-deep); }
+.lab-seg button[aria-pressed="true"] { background: var(--lab-stock); color: var(--lab-ink); font-weight: 900; }
+.lab-seg button:focus-visible { outline: 2px solid var(--lab-on-blue); outline-offset: 2px; position: relative;
+  z-index: 1; }
+</style>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="../icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#1d4f91" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16305a" media="(prefers-color-scheme: dark)">
+<meta name="description" content="The free agents and the waiver players of the last planning run, with filters.">
+<meta property="og:site_name" content="Fantasy Hoops Lab">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free agents">
+<meta property="og:description" content="The free agents and the waiver players of the last planning run, with filters.">
+<meta property="og:url" content="https://mccomark21.github.io/fantasy-hoops-lab/free-agents/">
+<meta property="og:image" content="https://mccomark21.github.io/fantasy-hoops-lab/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Fantasy Hoops Lab: a white basketball on a royal-blue tile.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* The shared tables (issue 143): the look of the Roster table, for each table with the class lab-t. Below 900px,
+   the phone row of the Roster (.m-p) gets the same band, rank and name. The head and row rules use :where(), so that
+   a class rule of a page wins over them. */
+table.lab-t { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+:where(.lab-t) thead th, :where(.lab-t) thead td { font-size: 11px; font-weight: 800; color: var(--mark); text-align: right;
+  padding: 0 6px 6px; vertical-align: bottom; border-bottom: 2px solid var(--mark); }
+:where(.lab-t) thead .l { text-align: left; }
+:where(.lab-t) tbody td, :where(.lab-t) tbody th { height: 46px; border-bottom: 1px solid var(--lab-rule); padding: 0 6px;
+  text-align: right; vertical-align: middle; font-weight: 400; }
+:where(.lab-t) tbody tr:nth-child(even) > * { background: var(--zebra); }
+.lab-t .s1 { border-left: 1px solid var(--vrule); }
+.lab-t td.band { padding: 0; text-align: center; background: var(--team) !important; color: var(--team-ink);
+  font-weight: 900; font-stretch: 70%; font-size: 19px; border-bottom: 1px solid var(--lab-stock); }
+.lab-t td.rk { color: var(--lab-red); font-weight: 900; font-stretch: 75%; font-size: 21px; padding-right: 8px; }
+.lab-t th.pl { text-align: left; padding: 3px 6px 3px 10px; line-height: 1; }
+.lab-t .pl b { font-weight: 900; font-stretch: 66%; font-size: 20px; text-transform: uppercase; line-height: 1; }
+.lab-t .pl small { display: block; font-size: 12px; line-height: 1.2; color: var(--lab-mute); margin-top: 2px; }
+.lab-t td.n { font-size: 14px; }
+/* A lab-t table with a varied column count goes in .lab-scroll (scroll_table()). The table scrolls sideways in it,
+   and the page does not. The player cell keeps 120px, so that many columns (a 14-day week) do not squeeze the names
+   to one letter in each line. */
+.lab-scroll { overflow-x: auto; }
+.lab-scroll > .lab-t th.pl { min-width: 120px; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lab-t td.band, :root:not([data-theme="light"]) .m-p .band {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lab-ink) 22%, transparent); }
+}
+:root[data-theme="dark"] .lab-t td.band, :root[data-theme="dark"] .m-p .band {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lab-ink) 22%, transparent); }
+/* Phone: the sizes of the phone row of the Roster. */
+@media (max-width: 899px) {
+  :where(.lab-t) tbody td, :where(.lab-t) tbody th { height: 52px; }
+  .lab-t td.band { font-size: 17px; }
+  .lab-t td.rk { font-size: 19px; }
+  .lab-t .pl b { font-size: 18px; }
+  .m-p .band { background: var(--team); color: var(--team-ink); font-weight: 900; font-stretch: 70%; font-size: 17px; }
+  .m-p .rk { color: var(--lab-red); font-weight: 900; font-stretch: 75%; font-size: 19px; }
+  .m-p .nm b { font-weight: 900; font-stretch: 66%; font-size: 18px; text-transform: uppercase; }
+}
+/* Short names for the shared tokens of core/tokens.py. The page has no colors of its own. */
+:root { --bg: var(--lab-stock); --fg: var(--lab-ink); --muted: var(--lab-mute); --line: var(--lab-rule);
+        --bad: var(--lab-red); --good: var(--lab-green); --q: var(--mark); }
+* { box-sizing: border-box; }
+body { font: 400 14px/1.4 var(--lab-face); }
+.sheet { max-width: 776px; padding: 24px max(28px, env(safe-area-inset-right)) 32px max(28px, env(safe-area-inset-left)); }
+@media (max-width: 599px) {
+  .sheet { padding: 16px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left)); }
+}
+h1 { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 3px solid var(--mark); color: var(--mark);
+     font-weight: 900; font-stretch: 66%; font-size: clamp(30px, 4vw, 40px); line-height: .9;
+     text-transform: uppercase; text-wrap: balance; }
+h2 { margin: 28px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--mark); font-weight: 900;
+     font-stretch: 75%; font-size: 19px; line-height: 1.1; text-transform: uppercase; }
+h3 { font-size: 15px; font-weight: 800; margin: 0 0 4px; }
+p { margin: 0 0 8px; color: var(--muted); }
+a { color: var(--q); text-underline-offset: 3px; }
+.muted { color: var(--muted); }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 12px 0; }
+.stat { display: flex; flex-direction: column-reverse; padding: 0 16px; border-left: 1px solid var(--line); }
+.stat:first-child { padding-left: 0; border-left: 0; }
+.stat b { font-size: 24px; font-weight: 900; font-stretch: 75%; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.warning { border: 2px solid var(--bad); padding: 6px 12px; margin: 8px 0; }
+.warning ul { margin: 0; padding-left: 18px; color: var(--bad); font-weight: 700; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+thead th { font-size: 11px; font-weight: 800; vertical-align: bottom; border-bottom: 2px solid var(--mark); }
+tbody tr:nth-child(even) > * { background: var(--zebra); }
+th.name, td.name { text-align: left; overflow-wrap: anywhere; }
+td.name.sub { padding-left: 20px; color: var(--muted); }
+i { font-style: normal; font-weight: 900; }
+sup.b2b { font-size: 9px; font-weight: 800; color: var(--bad); margin-left: 1px; }
+.from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--fg);
+        border: 1.5px solid var(--q); padding: 5px 10px; margin: 0 0 8px; }
+.from[hidden] { display: none; }
+.from a { font-weight: 700; }
+#fa, #plan { scroll-margin-top: 8px; }
+@media (max-width: 899px) { #fa, #plan { scroll-margin-top: 56px; } }
+#team-chips button.chip { font-size: 12px; padding: 3px 6px; min-height: 28px; }
+.legend { font-size: 12px; margin-top: 6px; max-width: 75ch; }
+.skip { font-size: 13px; color: var(--fg); border: 1.5px solid var(--lamp-off); padding: 4px 8px; width: fit-content; }
+.key { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; margin: 0 0 6px; }
+.key > span { white-space: nowrap; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 8px; }
+.tools label.toggle { margin: 0; }
+.empty { border: 1.5px solid var(--lamp-off); padding: 10px 12px; margin: 0 0 8px; }
+.empty p { color: var(--fg); font-weight: 700; }
+.empty[hidden], .fa[hidden], .empty button[hidden] { display: none; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.filters .label { width: 100%; font-size: 12px; font-weight: 700; color: var(--muted); }
+button.chip { font: inherit; font-size: 13px; font-weight: 700; padding: 4px 9px; border: 1.5px solid var(--lamp-off);
+              border-radius: 0; background: var(--bg); color: var(--fg); cursor: pointer; line-height: 1.2;
+              min-height: 28px; }
+button.chip small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+button.chip:hover { border-color: var(--fg); }
+/* A day with no open slot: a dashed chip. This rule comes before the pressed rule, so that a pressed chip
+   has stock text on the blue fill. */
+button.chip.none { color: var(--muted); border-style: dashed; }
+button.chip[aria-pressed="true"] { background: var(--q); border-color: var(--q); color: var(--bg); }
+button.chip[aria-pressed="true"] small { color: var(--bg); }
+button.chip.act { min-height: 32px; }
+label.toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 0 0 8px; min-height: 28px;
+               cursor: pointer; }
+label.toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--q); }
+.count { font-size: 12px; margin: 0 0 4px; }
+/* The free-agent table and the waiver table (issue 143): publish.TABLE_STYLE gives the look of the Roster table.
+   These rules add the sort buttons, the day columns and the role line. */
+.fa, .wv { font-size: 13px; }
+.fa td.band, .wv td.band { width: 44px; }
+/* A long name wraps inside its cell. The name is an inline block, so that its glyph box stays inside the line. */
+.fa th.pl, .wv th.pl { overflow-wrap: anywhere; }
+.fa .pl b, .wv .pl b { display: inline-block; }
+.lab-t .pl .status, .lab-t .pl .flag { vertical-align: 3px; margin-left: 2px; }
+.fa th.pl small + small { font-size: 11px; }
+.fa th.sort { white-space: nowrap; padding: 0; }
+.fa th.sort button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; width: 100%;
+                     min-height: 28px; padding: 0 6px 6px; display: flex; align-items: flex-end;
+                     justify-content: flex-end; }
+.fa th.sort[aria-sort] { box-shadow: inset 0 -3px var(--q); }
+/* The win chance headers (issue 294) wrap to 2 or 3 lines, so that their columns stay as narrow as the numbers. */
+.fa th.sort.wc { white-space: normal; width: 64px; }
+.fa th.sort.wc button { text-align: right; }
+.fa th.day, .fa td.day { text-align: center; width: 26px; padding: 0 0 6px; }
+.fa td.day { padding: 0; }
+.fa th.day.sel { box-shadow: inset 0 -3px var(--q); }
+.fa td.sel { background: color-mix(in srgb, var(--q) 12%, var(--bg)); }
+.fa th.day small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
+.wv td { white-space: nowrap; }
+/* Below 600px, the free-agent table has 5 number columns and up to 7 day columns next to the name. A smaller
+   band and name keep a long name such as VALANCIUNAS on one line. */
+@media (max-width: 599px) {
+  .fa th.day, .fa td.day { width: 18px; }
+  .fa td.n, .wv td { padding: 0 4px; }
+  .fa th.sort button { padding: 0 4px 6px; }
+  .fa td.band { width: 36px; font-size: 15px; }
+  .fa th.pl { padding-left: 6px; }
+  .fa .pl b { font-size: 15px; }
+}
+/* At 320px, the value cells and the sort buttons get less padding, so that a wide fallback font also fits. */
+@media (max-width: 359px) {
+  .fa td.n { padding: 0 2px; font-size: 13px; }
+  .fa th.sort button { padding: 0 2px 6px; }
+  .fa td.band { font-size: 13px; }
+}
+.dot { display: inline-block; width: 10px; height: 10px; vertical-align: -1px; }
+.dot.fit { background: var(--fg); }
+.dot.game { border: 1.5px solid var(--muted); }
+.flag { display: inline-block; padding: 0 3px; border: 1.5px solid var(--fg); color: var(--fg);
+        font-size: 11px; font-weight: 800; line-height: 1.25; }
+.flag.next { background: var(--fg); color: var(--bg); }
+.neg { color: var(--muted); }
+.wide { display: none; }
+@media (min-width: 600px) { .fa .wide { display: table-cell; } }
+.status { display: inline-block; padding: 0 4px; background: var(--bad); color: var(--lab-on-red);
+          font-size: 11px; font-weight: 800; line-height: 1.4; }
+.ranking { font-size: 13px; }
+/* The matchup table (issue 144): one column for each category. The fixed layout keeps the 6 columns inside 320px. */
+.mu { font-size: 13px; table-layout: fixed; }
+.mu .name { width: 62px; }
+.mu th.name { font-size: 12px; font-weight: 800; }
+.mu thead th { text-align: right; }
+/* The chart audit (issue 190): no zebra rows and a 1px lab-rule under the head. */
+.mu thead th, .mu thead td { border-bottom: var(--lab-c-sw-rule) solid var(--line); }
+.mu tbody tr > * { background: transparent; }
+.lead { color: var(--good); }
+.trail { color: var(--bad); }
+.big { font-weight: 800; }
+.w0 { color: var(--fg); font-weight: 800; }
+.w1 { color: var(--fg); }
+.w2 { color: color-mix(in srgb, var(--fg) 50%, var(--muted)); }
+.w3 { color: var(--muted); }
+details.notes { margin: 16px 0 8px; color: var(--muted); }
+details.notes summary { cursor: pointer; color: var(--fg); font-weight: 700; width: fit-content; padding: 4px 0;
+                         min-height: 28px; }
+:focus-visible { outline: 2px solid var(--q); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+      clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+details.notes p, details.notes table { margin: 6px 0 0; }
+/* The shared chart style (issue 185): the DESIGN.md "Charts" rules. The sizes come from core/tokens.py. */
+:root { --lab-c-sw-hero: 2px; --lab-c-sw-ring: 2px; --lab-c-sw-halo: 3px; --lab-c-sw-stem: 3px; --lab-c-sw-lost: 1.5px; --lab-c-sw-second: 1.25px; --lab-c-sw-rule: 1px; --lab-c-sw-empty: 1.5px; --lab-c-op-second: 0.8; --lab-c-op-game: 0.9; --lab-c-op-use: 0.35; --lab-c-op-faint: 0.35; --lab-c-op-one: 0.1; --lab-c-op-two: 0.21; --lab-c-op-far: 0.34; --lab-c-fs-foul: 10px; --lab-c-fs-small: 10.5px; --lab-c-fs-label: 11px; --lab-c-fs-value: 12px; --lab-c-fs-pct: 14px; --lab-c-fs-cat: 18px; --lab-c-fw-small: 400; --lab-c-fw-label: 700; --lab-c-fw-exit: 800; --lab-c-fw-trouble: 900; }
+svg.lab-chart { display: block; width: 100%; height: auto; font-variant-numeric: tabular-nums; }
+.lab-c-hero { fill: none; stroke: var(--mark); stroke-width: var(--lab-c-sw-hero); stroke-linejoin: round;
+  stroke-linecap: round; }
+.lab-c-hero-dot { fill: var(--mark); stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
+.lab-c-second { fill: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); stroke-linejoin: round;
+  opacity: var(--lab-c-op-second); }
+.lab-c-game { fill: var(--lamp-off); opacity: var(--lab-c-op-game); }
+.lab-c-band { fill: var(--zebra); }
+.lab-c-ref, .lab-c-track { stroke: var(--lab-rule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-qone { fill: var(--lab-q1); }
+.lab-c-qtwo { fill: var(--lab-q2); }
+.lab-c-qthree { fill: var(--lab-q3); }
+.lab-c-qfour { fill: var(--lab-q4); }
+.lab-c-ot { fill: var(--lamp-off); }
+.lab-c-under { fill: var(--lab-stock); }
+.lab-c-faint { opacity: var(--lab-c-op-faint); }
+.lab-c-break { stroke: var(--vrule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-bracket { fill: none; stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-foul { fill: var(--lab-ink); font-size: var(--lab-c-fs-foul); font-weight: var(--lab-c-fw-small); }
+.lab-c-trouble { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-trouble); }
+.lab-c-halo { paint-order: stroke; stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); stroke-linejoin: round; }
+.lab-c-rim { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-box { fill: var(--lab-rule); stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-whisker { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-median { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-avg { fill: var(--lab-ink); stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
+.lab-c-expected { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-value { fill: var(--lab-ink); font-size: var(--lab-c-fs-value); font-weight: var(--lab-c-fw-label); }
+.lab-c-even { fill: var(--lab-rule); }
+.lab-c-cold, .lab-c-cold-text { fill: var(--lab-cold); }
+.lab-c-hot, .lab-c-hot-text { fill: var(--lab-hot); }
+.lab-c-near { fill: var(--lab-mute); }
+.lab-c-cold-line { stroke: var(--lab-cold); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-hot-line { stroke: var(--lab-hot); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-near-line { stroke: var(--lab-mute); stroke-width: var(--lab-c-sw-stem); }
+.lab-c-cold-text, .lab-c-hot-text { font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-exit); }
+.lab-c-value.lab-c-cold-text, .lab-c-value.lab-c-hot-text { font-size: var(--lab-c-fs-value); }
+.lab-c-normal { fill: var(--lab-base); }
+.lab-c-lost { fill: var(--lab-cold); stroke: var(--lab-cold); stroke-width: var(--lab-c-sw-lost); }
+.lab-c-up { fill: var(--lab-stock); }
+.lab-c-actual { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-hero); }
+.lab-c-mean { stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tier { stroke: var(--vrule); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tier-key { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
+.lab-c-cut { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); }
+.lab-c-use { fill: var(--lamp-off); opacity: var(--lab-c-op-use); }
+.lab-c-more { fill: var(--lamp-off); }
+.lab-c-one { opacity: var(--lab-c-op-one); }
+.lab-c-two { opacity: var(--lab-c-op-two); }
+.lab-c-far { opacity: var(--lab-c-op-far); }
+.lab-c-ring { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-ring); }
+.lab-c-cross { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-hit { fill: transparent; }
+.lab-c-hit:focus-visible { outline: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-tick { fill: var(--lab-mute); font-size: var(--lab-c-fs-small); font-weight: var(--lab-c-fw-small); }
+.lab-c-label { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-label); }
+.lab-c-note { fill: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
+.lab-c-pct { fill: var(--lab-ink); font-size: var(--lab-c-fs-pct); font-weight: var(--lab-c-fw-exit); }
+.lab-c-cat { fill: var(--lab-ink); font-size: var(--lab-c-fs-cat); font-weight: var(--lab-c-fw-trouble);
+  font-stretch: condensed; }
+.lab-c-state { color: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
+.lab-c-state b { color: var(--lab-ink); font-weight: var(--lab-c-fw-exit); }
+.lab-c-empty { border: var(--lab-c-sw-empty) dashed var(--lamp-off); color: var(--lab-mute); text-align: center; }
+</style>
+</head>
+<body class="lab">
+<header class="lab-bar"><a class="lab-name" href="../">Fantasy Hoops Lab</a>
+<button class="lab-open" type="button" aria-controls="lab-menu" aria-expanded="false">Menu</button></header>
+<nav class="lab-menu" id="lab-menu" aria-label="Site">
+<button class="lab-close" type="button">Close</button>
+<a class="lab-site" href="../">Fantasy<br>Hoops Lab<small>2026–27 · 14-team league</small></a>
+<ul>
+<li><a href="../">Home</a></li>
+<li><a href="../roster/">Roster</a></li>
+<li><a href="../adds/">Adds plan</a></li>
+<li><a href="../free-agents/" aria-current="page">Free agents</a></li>
+<li><a href="../trade/">Trades</a></li>
+<li><a href="../players/">Players</a></li>
+<li><a href="../playoffs/">Playoffs</a></li>
+<li><a href="../league/">League</a></li>
+<li><a href="../luck/">Luck</a></li>
+</ul>
+<div class="lab-theme" role="group" aria-labelledby="lab-theme-l">
+<span id="lab-theme-l">Theme</span>
+<div class="lab-seg"><button type="button" data-set="system" aria-pressed="true">Auto</button><button type="button" data-set="light" aria-pressed="false">Light</button><button type="button" data-set="dark" aria-pressed="false">Dark</button></div>
+</div>
+</nav>
+<div class="lab-scrim" hidden></div>
+<main class="lab-main"><div class="sheet">
+<h1>Free agents</h1>
+<p>Week 9: Mon 12/21 to Sun 12/27. Planning window: Sat 12/26 to Sun 12/27. Made on Sat 12/26. The <a href="../adds/#plan">team plan</a> is on the Adds plan page.</p>
+<section id="fa"><h2>Free agents</h2>
+<p class="from" id="fa-from" hidden><span id="fa-from-text"></span> <a href="../adds/#plan">Back to the team plan</a></p>
+<div class="filters" id="day-chips"></div>
+<div class="filters" id="pos-chips"></div>
+<div class="filters" id="team-chips"></div>
+<div class="tools"><label class="toggle"><input type="checkbox" id="fit-only" checked> Only games that fill an open slot</label>
+<button type="button" class="chip act" id="fa-reset">Reset filters</button></div>
+<p class="legend" id="val-basis">Val = the per-game value of the Basketball Monster projection of 2026-12-26. Next 7: Yahoo's 7-day projection, blended with the last 14 days.</p><p class="key" id="fa-key"><span class="vh">Key: </span><span><span class="dot fit"></span> game, open slot</span><span><span class="dot game"></span> game, no open slot</span><span><sup class="b2b" title="second game of a back-to-back">2</sup> back-to-back</span><span><span class="flag">FA?</span> unusual value</span><span><span class="flag up">UP</span> role up</span><span><span class="flag">MIN+</span> more minutes</span><span><span class="flag next">Mon open</span> slot next week</span></p>
+<p class="count" id="fa-count" aria-live="polite" tabindex="-1"></p>
+<div class="empty" id="fa-empty" hidden><p id="fa-empty-text"></p><button type="button" class="chip act" id="fa-clear-days">Clear days</button></div>
+<div class="lab-scroll"><table class="fa lab-t" id="fa-table"></table></div>
+<details class="notes" id="fa-notes"><summary>Columns and marks</summary>
+<p class="legend"><span class="dot fit"></span> game in an open slot that he can fill <span class="dot game"></span> game, no open slot for him. <sup class="b2b" title="second game of a back-to-back">2</sup> second game of a back-to-back. Val: Season value, his custom value on his Basketball Monster projection, above a replacement free agent (0 = the free agent at rank 15 by Season value). A Val above 0 counts his share of games: his projected games over the remaining games of his NBA team. Next 7: blended value per game (Yahoo's projection for the next 7 days, moved toward the last 14 days) above a replacement free agent. Playoff win %: the change of your mean playoff win chance (the playoff weeks, against the likely playoff opponents), in percentage points, when you add him and drop the player that his row names. The drop is the active player, not in [trade] untouchable, that gives the best playoff win chance. An IL player is never the drop. This week win %: the change of your win chance in the current matchup for the same add and drop: the current score plus the games left. FG%, FT% and TO count only the games left. The playoff pool keeps him and your best other players by Val, IL players included. An empty cell: he has no projection. A filter does not change Val, Next 7 or the win chances. Gms: his games on the selected days. <span class="flag">FA?</span> a value this high is unusual for a free agent. <span class="flag up">UP</span> role up: a starter at his position is absent.</p>
+<p class="legend">Luck: his overall luck z from the <a href="../luck/">Luck page</a>: his makes against the makes that his chances expect, in STL, BLK, AST, REB and 3PM. A negative Luck is unlucky. Point at a cell for the z of each category. An empty cell: no ready category. A click on the Luck header shows the most unlucky first. A second click turns the order. Luck shows on a screen 600px wide or more. Luck does not change Val.</p>
+<p class="legend">Min: his mean minutes in his last 5 games (L5) and in the last 14 days (14d), with the change. Starts: his starts / his games in the last 14 days. Closes: his closes / the close games of his team in the last 14 days. A close: he plays at least half of the last 5:00 of the fourth quarter, or of the last overtime period, of a close game. The ESPN play-by-play gives these numbers. <span class="flag">MIN+</span> L5 is 4 minutes or more above 14d. The word after Starts is the starter flag, from his last 10 games (5 or more). The word after Closes is the closer flag, from the last 8 close games of his team (4 or more). A close game that he did not play counts as not closed. New: he started each of his last 3 games (closed each of the last 2 close games), and fewer than half of the earlier games in the window. Regular: 70% or more. Inconsistent: 20% or more. No word: less, or too few games. They do not change Val.</p>
+<p class="legend"><span class="flag next">Mon open</span>: he has a game next Monday 12/28, and your core players leave a slot open that he can fill (3 open slots). <span class="flag next">Tue open</span>: he has a game next Tuesday 12/29, and your core players leave a slot open that he can fill (2 open slots). The mark changes no value and no plan.</p>
+</details>
+<script type="application/json" id="fa-data">{"days": [{"label": "Sat", "md": "12/26", "date": "2026-12-26", "nba": 8, "open": 0}, {"label": "Sun", "md": "12/27", "date": "2026-12-27", "nba": 12, "open": 2}], "players": [{"name": "Brayden Burries", "slug": "brayden-burries", "team": "MIL", "pos": ["PG", "SG"], "status": "", "value": 2.54, "next7": 2.91, "recent": 3.89, "playoff": -0.0246, "week": 0.0308, "drop": "Coby White", "trend": 149, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 33.4 L5, 30.9 14d (+2.5) · Starts 4/7 (New) · Closes 2/2 (Regular)", "rise": false, "role_up": [], "band": "--team:#00471b;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.6335, "luck_text": "−0.63", "luck_cats": "PTS −0.86 · STL +1.74 · BLK −0.45 · AST −1.30 · REB +0.15 · 3PM −0.97"}, {"name": "Anthony Black", "slug": "anthony-black", "team": "ORL", "pos": ["PG", "SG", "SF"], "status": "", "value": 1.23, "next7": 2.83, "recent": 3.35, "playoff": -0.0585, "week": -0.0291, "drop": "Kenrich Williams", "trend": 992, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 31.0 L5, 30.9 14d (+0.2) · Starts 0/7 · Closes 1/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#0077c0;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.7862, "luck_text": "+0.79", "luck_cats": "PTS −0.31 · STL +0.26 · BLK +1.25 · AST −0.56 · REB +0.74 · 3PM +0.76"}, {"name": "Keaton Wagler", "slug": "keaton-wagler", "team": "LAC", "pos": ["SG"], "status": "", "value": 1.21, "next7": 0.15, "recent": -0.69, "playoff": -0.0371, "week": 0.0347, "drop": "Coby White", "trend": 917, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 25.1 L5, 25.1 14d (+0.0) · Starts 1/5 · Closes 1/3 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -2.2117, "luck_text": "−2.21", "luck_cats": "PTS −1.98 · STL −0.72 · BLK −1.57 · AST −0.95 · REB +0.37 · 3PM −1.13"}, {"name": "Zach Edey", "slug": "zach-edey", "team": "MEM", "pos": ["C"], "status": "", "value": 1.18, "next7": 0.0, "recent": -0.39, "playoff": 0.0048, "week": -0.0455, "drop": "Kenrich Williams", "trend": 304, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 21.3 L5, 22.3 14d (-0.9) · Starts 7/7 (Regular) · Closes 2/2 (New)", "rise": false, "role_up": [], "band": "--team:#5d76a9;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.1001, "luck_text": "−1.10", "luck_cats": "PTS +0.51 · STL – · BLK −1.21 · AST – · REB −1.21 · 3PM –"}, {"name": "Isaiah Joe", "slug": "isaiah-joe", "team": "DET", "pos": ["SG", "SF"], "status": "", "value": 0.93, "next7": -0.34, "recent": 0.2, "playoff": 0.0189, "week": 0.1102, "drop": "Coby White", "trend": 722, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 29.2 L5, 29.7 14d (-0.5) · Starts 6/6 (Regular) · Closes 1/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": -0.662, "luck_text": "−0.66", "luck_cats": "PTS −0.42 · STL −0.31 · BLK −0.84 · AST +1.48 · REB −1.29 · 3PM −0.47"}, {"name": "Morez Johnson Jr.", "slug": "morez-johnson", "team": "DAL", "pos": ["PF"], "status": "", "value": 0.68, "next7": -0.22, "recent": 1.49, "playoff": -0.0532, "week": -0.0455, "drop": "Kenrich Williams", "trend": 1089, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 27.5 L5, 26.6 14d (+0.9) · Starts 5/6 (New) · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#00538c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -2.5193, "luck_text": "−2.52", "luck_cats": "PTS −1.04 · STL −2.14 · BLK −0.57 · AST +0.15 · REB −1.05 · 3PM −1.88"}, {"name": "Draymond Green", "slug": "draymond-green", "team": "GS", "pos": ["PF", "C"], "status": "", "value": 0.53, "next7": 1.65, "recent": -0.64, "playoff": -0.021, "week": -0.0448, "drop": "Kenrich Williams", "trend": 0, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 26.9 L5, 27.0 14d (-0.1) · Starts 4/4 (Regular) · Closes 2/3 (Regular)", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -0.577, "luck_text": "−0.58", "luck_cats": "PTS −1.61 · STL −0.19 · BLK +0.64 · AST +0.46 · REB +0.15 · 3PM −1.05"}, {"name": "Jamal Shead", "slug": "jamal-shead", "team": "TOR", "pos": ["PG"], "status": "", "value": 0.49, "next7": -0.24, "recent": -0.85, "playoff": -0.0387, "week": -0.0431, "drop": "Kenrich Williams", "trend": 502, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 26.8 L5, 24.6 14d (+2.2) · Starts 4/7 (New) · Closes 3/4 (Regular)", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": [], "luck": -1.4169, "luck_text": "−1.42", "luck_cats": "PTS −0.57 · STL +0.23 · BLK – · AST −1.16 · REB −1.03 · 3PM −1.08"}, {"name": "Egor Dëmin", "slug": "egor-demin", "team": "BKN", "pos": ["PG", "SG"], "status": "", "value": 0.45, "next7": 0.97, "recent": 2.42, "playoff": -0.0412, "week": 0.008, "drop": "Kenrich Williams", "trend": 695, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 24.8 L5, 23.6 14d (+1.3) · Starts 1/6 · Closes 3/6 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.5576, "luck_text": "−0.56", "luck_cats": "PTS −1.06 · STL +0.54 · BLK +1.08 · AST +0.37 · REB −1.21 · 3PM −1.27"}, {"name": "Wendell Carter Jr.", "slug": "wendell-carter", "team": "ORL", "pos": ["C"], "status": "", "value": 0.32, "next7": 0.27, "recent": -0.45, "playoff": -0.0464, "week": -0.0768, "drop": "Kenrich Williams", "trend": 324, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 28.4 L5, 28.9 14d (-0.4) · Starts 6/6 (Regular) · Closes 0/2 (Regular)", "rise": false, "role_up": ["Goga Bitadze"], "band": "--team:#0077c0;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.6862, "luck_text": "−0.69", "luck_cats": "PTS +0.52 · STL +0.28 · BLK −0.88 · AST −1.58 · REB −0.19 · 3PM −0.01"}, {"name": "Paul Reed", "slug": "paul-reed", "team": "DET", "pos": ["PF", "C"], "status": "", "value": 0.23, "next7": -0.04, "recent": -0.36, "playoff": -0.0367, "week": 0.0087, "drop": "Coby White", "trend": 989, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 18.4 L5, 18.2 14d (+0.2) · Starts 0/3 · Closes 0/2 (Regular)", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": -1.6866, "luck_text": "−1.69", "luck_cats": "PTS −0.92 · STL −0.74 · BLK −2.77 · AST −0.91 · REB +0.52 · 3PM +0.44"}, {"name": "Kyle Kuzma", "slug": "kyle-kuzma", "team": "MIL", "pos": ["SF", "PF"], "status": "", "value": 0.14, "next7": 1.13, "recent": 2.22, "playoff": -0.095, "week": -0.025, "drop": "Coby White", "trend": 141, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 26.7 L5, 30.4 14d (-3.7) · Starts 3/3 (Regular) · Closes 1/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#00471b;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.3255, "luck_text": "−0.33", "luck_cats": "PTS −0.90 · STL +0.25 · BLK −0.19 · AST −0.17 · REB +0.49 · 3PM −0.37"}, {"name": "Ja'Kobe Walter", "slug": "jakobe-walter", "team": "TOR", "pos": ["PG", "SG"], "status": "", "value": 0.13, "next7": 0.2, "recent": -0.02, "playoff": 0.0099, "week": -0.0135, "drop": "Kenrich Williams", "trend": 329, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 29.8 L5, 30.7 14d (-0.9) · Starts 2/7 (Inconsistent) · Closes 4/4 (Regular)", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": [], "luck": -1.6306, "luck_text": "−1.63", "luck_cats": "PTS −1.21 · STL −1.96 · BLK −1.61 · AST +0.82 · REB +0.31 · 3PM −0.89"}, {"name": "Kris Dunn", "slug": "kris-dunn", "team": "DEN", "pos": ["PG", "SG"], "status": "", "value": 0.07, "next7": -1.14, "recent": 0.87, "playoff": 0.0019, "week": 0.0276, "drop": "Coby White", "trend": 336, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 19.4 L5, 18.5 14d (+1.0) · Starts 0/6 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": [], "luck": 2.017, "luck_text": "+2.02", "luck_cats": "PTS −0.62 · STL +2.56 · BLK +4.00 · AST −0.27 · REB +0.88 · 3PM −1.02"}, {"name": "Tre Jones", "slug": "tre-jones", "team": "CHI", "pos": ["PG", "SG"], "status": "", "value": 0.0, "next7": -0.06, "recent": 0.21, "playoff": -0.0558, "week": -0.0155, "drop": "Kenrich Williams", "trend": 568, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 19.7 L5, 20.2 14d (-0.5) · Starts 0/7 · Closes 3/3 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.1443, "luck_text": "−0.14", "luck_cats": "PTS −1.26 · STL +2.51 · BLK +0.54 · AST −1.24 · REB +0.57 · 3PM −1.50"}, {"name": "Brandon Williams", "slug": "brandon-williams", "team": "GS", "pos": ["PG"], "status": "", "value": -0.08, "next7": -3.6, "recent": -1.43, "playoff": -0.0105, "week": -0.0575, "drop": "Kenrich Williams", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 17.6 L5, 16.6 14d (+1.0) · Starts 0/8 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": [], "luck": -0.3448, "luck_text": "−0.34", "luck_cats": "PTS −0.96 · STL +2.32 · BLK +0.67 · AST −1.26 · REB −0.93 · 3PM −0.77"}, {"name": "Sam Merrill", "slug": "sam-merrill", "team": "CLE", "pos": ["SG", "SF"], "status": "", "value": -0.15, "next7": 0.58, "recent": 1.81, "playoff": -0.0076, "week": 0.0538, "drop": "Coby White", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 29.6 L5, 29.4 14d (+0.1) · Starts 6/7 (New) · Closes 2/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 0.3999, "luck_text": "+0.40", "luck_cats": "PTS +0.29 · STL −0.03 · BLK +1.32 · AST +0.43 · REB −1.10 · 3PM +0.22"}, {"name": "Bones Hyland", "slug": "bones-hyland", "team": "MIN", "pos": ["PG", "SG"], "status": "Q", "value": -0.24, "next7": 2.68, "recent": 4.95, "playoff": -0.0464, "week": 0.0363, "drop": "Coby White", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 24.3 L5, 24.1 14d (+0.2) · Starts 1/4 · Closes 0/6 (Inconsistent)", "rise": false, "role_up": ["Terrence Shannon Jr."], "band": "--team:#0c2340;--team-ink:#ffffff", "next_open": [], "luck": 1.4771, "luck_text": "+1.48", "luck_cats": "PTS +0.91 · STL +1.44 · BLK +0.11 · AST +0.10 · REB +0.18 · 3PM +1.36"}, {"name": "Reed Sheppard", "slug": "reed-sheppard", "team": "HOU", "pos": ["PG", "SG"], "status": "", "value": -0.27, "next7": -0.84, "recent": -1.66, "playoff": -0.0314, "week": 0.0107, "drop": "Kenrich Williams", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 19.7 L5, 18.6 14d (+1.1) · Starts 0/6 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.7172, "luck_text": "−0.72", "luck_cats": "PTS −0.29 · STL −1.32 · BLK −1.98 · AST +1.73 · REB +0.33 · 3PM −0.48"}, {"name": "Yves Missi", "slug": "yves-missi", "team": "NO", "pos": ["C"], "status": "", "value": -0.32, "next7": -1.18, "recent": -1.29, "playoff": 0.0185, "week": -0.0354, "drop": "Coby White", "trend": 215, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 19.9 L5, 19.4 14d (+0.5) · Starts 7/7 (Regular) · Closes 0/4", "rise": false, "role_up": ["Zion Williamson"], "band": "--team:#0c2340;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.942, "luck_text": "−1.94", "luck_cats": "PTS −1.92 · STL – · BLK −1.00 · AST – · REB −0.45 · 3PM –"}, {"name": "Max Strus", "slug": "max-strus", "team": "LAC", "pos": ["SF", "PF"], "status": "", "value": -0.33, "next7": 0.64, "recent": 0.16, "playoff": -0.0645, "week": 0.013, "drop": "Coby White", "trend": 4388, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 27.7 L5, 27.1 14d (+0.6) · Starts 0/6 · Closes 2/3 (New)", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.9039, "luck_text": "−0.90", "luck_cats": "PTS −0.69 · STL −0.11 · BLK −1.74 · AST −0.10 · REB +0.07 · 3PM +0.03"}, {"name": "Luguentz Dort", "slug": "luguentz-dort", "team": "ATL", "pos": ["SG", "SF"], "status": "", "value": -0.34, "next7": -0.19, "recent": 1.79, "playoff": -0.0294, "week": 0.0166, "drop": "Kenrich Williams", "trend": 4062, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 30.7 L5, 30.7 14d (+0.0) · Starts 5/5 (New) · Closes 1/3 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.2238, "luck_text": "−0.22", "luck_cats": "PTS −0.26 · STL +3.39 · BLK −1.33 · AST −0.06 · REB −2.50 · 3PM +0.14"}, {"name": "Khaman Maluach", "slug": "khaman-maluach", "team": "PHX", "pos": ["C"], "status": "", "value": -0.42, "next7": -0.32, "recent": -0.2, "playoff": -0.0031, "week": -0.0527, "drop": "Kenrich Williams", "trend": 298, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 22.3 L5, 22.1 14d (+0.2) · Starts 7/7 (Regular) · Closes 1/2", "rise": false, "role_up": [], "band": "--team:#1d1160;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.2976, "luck_text": "−1.30", "luck_cats": "PTS +1.11 · STL −1.09 · BLK −2.23 · AST +0.20 · REB −0.90 · 3PM –"}, {"name": "Baylor Scheierman", "slug": "baylor-scheierman", "team": "BOS", "pos": ["SG", "SF"], "status": "", "value": -0.46, "next7": -0.81, "recent": 1.75, "playoff": -0.0102, "week": -0.0326, "drop": "Kenrich Williams", "trend": 0, "plays": [false, false], "fits": [false, false], "b2b": [false, false], "role": "Min 23.7 L5, 24.7 14d (-1.0) · Starts 0/6 · Closes 4/4 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#007a33;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 3.2372, "luck_text": "+3.24", "luck_cats": "PTS +0.38 · STL −0.65 · BLK – · AST +6.21 · REB +1.51 · 3PM +0.96"}, {"name": "Derrick Jones Jr.", "slug": "derrick-jones", "team": "DEN", "pos": ["SF", "PF"], "status": "", "value": -0.47, "next7": -0.49, "recent": 1.12, "playoff": 0.0064, "week": 0.0006, "drop": "Coby White", "trend": 237, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 22.9 L5, 24.4 14d (-1.5) · Starts 3/6 (Regular) · Closes 0/2", "rise": false, "role_up": ["Rui Hachimura"], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 2.4849, "luck_text": "+2.48", "luck_cats": "PTS +1.12 · STL +1.70 · BLK −0.07 · AST −0.31 · REB +2.89 · 3PM +1.48"}, {"name": "Precious Achiuwa", "slug": "precious-achiuwa", "team": "SAC", "pos": ["PF", "C"], "status": "", "value": -0.52, "next7": 0.55, "recent": 0.66, "playoff": 0.0053, "week": -0.0227, "drop": "Coby White", "trend": 205, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 30.8 L5, 29.8 14d (+1.0) · Starts 4/6 (New) · Closes 2/2 (New)", "rise": false, "role_up": [], "band": "--team:#5a2d81;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.2089, "luck_text": "−1.21", "luck_cats": "PTS −0.48 · STL +0.30 · BLK +0.10 · AST −0.10 · REB −2.81 · 3PM −0.17"}, {"name": "Marcus Smart", "slug": "marcus-smart", "team": "HOU", "pos": ["PG", "SG"], "status": "", "value": -0.71, "next7": -0.6, "recent": 0.39, "playoff": -0.0579, "week": -0.01, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 25.1 L5, 24.8 14d (+0.4) · Starts 2/6 (Inconsistent) · Closes 1/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.7806, "luck_text": "−0.78", "luck_cats": "PTS −0.65 · STL −0.95 · BLK −0.11 · AST +0.76 · REB −0.66 · 3PM −0.55"}, {"name": "Nic Claxton", "slug": "nic-claxton", "team": "CHI", "pos": ["C"], "status": "", "value": -0.71, "next7": -1.08, "recent": -0.7, "playoff": -0.0901, "week": -0.0561, "drop": "Kenrich Williams", "trend": 898, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 22.3 L5, 22.9 14d (-0.5) · Starts 3/7 (New) · Closes 2/3 (Inconsistent)", "rise": false, "role_up": ["Jalen Smith"], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.9251, "luck_text": "−0.93", "luck_cats": "PTS +1.60 · STL −0.29 · BLK −0.84 · AST +1.37 · REB −3.90 · 3PM –"}, {"name": "Saddiq Bey", "slug": "saddiq-bey", "team": "NO", "pos": ["SF", "PF"], "status": "", "value": -0.79, "next7": -0.13, "recent": 0.22, "playoff": 0.0084, "week": 0.0214, "drop": "Coby White", "trend": 1239, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 24.3 L5, 22.9 14d (+1.4) · Starts 0/7 · Closes 3/4 (Regular)", "rise": false, "role_up": ["Zion Williamson"], "band": "--team:#0c2340;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -0.0095, "luck_text": "−0.01", "luck_cats": "PTS −0.61 · STL −1.40 · BLK +2.72 · AST −0.13 · REB −0.15 · 3PM −0.45"}, {"name": "Robert Williams III", "slug": "robert-williams", "team": "POR", "pos": ["C"], "status": "", "value": -0.83, "next7": -1.71, "recent": -2.16, "playoff": 0.0066, "week": -0.0675, "drop": "Kenrich Williams", "trend": 408, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 16.0 L5, 15.4 14d (+0.6) · Starts 0/6 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.8157, "luck_text": "−1.82", "luck_cats": "PTS −0.64 · STL +0.01 · BLK −2.12 · AST −1.14 · REB −0.17 · 3PM –"}, {"name": "Meleek Thomas", "slug": "meleek-thomas", "team": "CLE", "pos": ["SG"], "status": "", "value": -0.86, "next7": -2.3, "recent": -2.68, "playoff": -0.0277, "week": 0.0056, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 20.1 L5, 19.7 14d (+0.4) · Starts 1/7 · Closes 0/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": [], "luck": 0.3255, "luck_text": "+0.33", "luck_cats": "PTS +0.47 · STL +1.98 · BLK −0.87 · AST −0.37 · REB −1.32 · 3PM +1.01"}, {"name": "Nikola Vučević", "slug": "nikola-vucevic", "team": "ORL", "pos": ["C"], "status": "", "value": -0.98, "next7": -0.5, "recent": -0.19, "playoff": -0.0772, "week": -0.0703, "drop": "Kenrich Williams", "trend": 1786, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 25.4 L5, 21.6 14d (+3.8) · Starts 3/7 (Inconsistent) · Closes 2/2 (New)", "rise": false, "role_up": ["Goga Bitadze"], "band": "--team:#0077c0;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.4336, "luck_text": "−0.43", "luck_cats": "PTS −1.16 · STL – · BLK −0.79 · AST +0.51 · REB +1.35 · 3PM −1.02"}, {"name": "Isaiah Stewart", "slug": "isaiah-stewart", "team": "MEM", "pos": ["PF", "C"], "status": "", "value": -0.98, "next7": -1.66, "recent": -0.69, "playoff": -0.0686, "week": 0.0257, "drop": "Kenrich Williams", "trend": 563, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 19.1 L5, 19.3 14d (-0.1) · Starts 0/7 · Closes 0/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#5d76a9;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.6875, "luck_text": "−0.69", "luck_cats": "PTS +0.29 · STL – · BLK −0.74 · AST – · REB −1.25 · 3PM +0.11"}, {"name": "Jerami Grant", "slug": "jerami-grant", "team": "MEM", "pos": ["SF", "PF"], "status": "", "value": -1.06, "next7": -0.93, "recent": -1.15, "playoff": -0.0848, "week": 0.0082, "drop": "Kenrich Williams", "trend": 647, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 21.4 L5, 21.4 14d (+0.0) · Starts 0/7 · Closes 1/2", "rise": false, "role_up": [], "band": "--team:#5d76a9;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.8399, "luck_text": "+1.84", "luck_cats": "PTS +1.08 · STL −1.14 · BLK +1.24 · AST +2.15 · REB +0.03 · 3PM +1.73"}, {"name": "T.J. McConnell", "slug": "tj-mcconnell", "team": "IND", "pos": ["PG"], "status": "", "value": -1.18, "next7": -0.75, "recent": 0.25, "playoff": -0.0825, "week": -0.0265, "drop": "Coby White", "trend": 957, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 17.3 L5, 17.3 14d (+0.0) · Starts 0/5 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#002d62;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.2302, "luck_text": "+0.23", "luck_cats": "PTS −1.23 · STL +1.47 · BLK – · AST −1.18 · REB +1.41 · 3PM –"}, {"name": "Grant Williams", "slug": "grant-williams", "team": "CHA", "pos": ["PF", "C"], "status": "", "value": -1.19, "next7": -3.46, "recent": -2.2, "playoff": -0.0849, "week": 0.0014, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 19.7 L5, 20.0 14d (-0.3) · Starts 0/7 · Closes 0/2 (Inconsistent)", "rise": false, "role_up": ["Moussa Diabate"], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.1292, "luck_text": "−1.13", "luck_cats": "PTS +0.26 · STL – · BLK −0.98 · AST – · REB −2.09 · 3PM +0.09"}, {"name": "Oso Ighodaro", "slug": "oso-ighodaro", "team": "PHX", "pos": ["C"], "status": "", "value": -1.24, "next7": -1.49, "recent": -0.88, "playoff": -0.0667, "week": -0.0826, "drop": "Kenrich Williams", "trend": 213, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 23.4 L5, 21.6 14d (+1.8) · Starts 0/7 · Closes 1/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#1d1160;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.2831, "luck_text": "−1.28", "luck_cats": "PTS −1.31 · STL −1.91 · BLK −0.51 · AST +3.50 · REB −2.63 · 3PM –"}, {"name": "Kevin Porter Jr.", "slug": "kevin-porter", "team": "ORL", "pos": ["PG", "SG"], "status": "", "value": -1.28, "next7": -0.73, "recent": -1.26, "playoff": -0.1043, "week": -0.0297, "drop": "Kenrich Williams", "trend": 282, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 20.3 L5, 19.8 14d (+0.4) · Starts 0/7 · Closes 1/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#0077c0;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.1575, "luck_text": "−1.16", "luck_cats": "PTS −0.65 · STL – · BLK – · AST −0.97 · REB −1.09 · 3PM +0.04"}, {"name": "Jaxson Hayes", "slug": "jaxson-hayes", "team": "UTAH", "pos": ["C"], "status": "", "value": -1.28, "next7": -1.98, "recent": -1.54, "playoff": 0.0002, "week": -0.0439, "drop": "Coby White", "trend": 965, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 20.8 L5, 20.4 14d (+0.3) · Starts 1/6 · Closes 2/2 (New)", "rise": false, "role_up": [], "band": "--team:#002b5c;--team-ink:#ffffff", "next_open": [], "luck": 0.0396, "luck_text": "+0.04", "luck_cats": "PTS −0.05 · STL +0.27 · BLK +0.58 · AST −0.23 · REB −0.47 · 3PM –"}, {"name": "Brice Sensabaugh", "slug": "brice-sensabaugh", "team": "UTAH", "pos": ["SG", "SF", "PF"], "status": "", "value": -1.29, "next7": -0.42, "recent": 0.56, "playoff": 0.0123, "week": 0.0226, "drop": "Coby White", "trend": 360, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 22.1 L5, 23.5 14d (-1.3) · Starts 1/6 (Inconsistent) · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#002b5c;--team-ink:#ffffff", "next_open": [], "luck": 0.9871, "luck_text": "+0.99", "luck_cats": "PTS +1.08 · STL −1.06 · BLK +1.53 · AST −1.25 · REB +1.06 · 3PM +1.37"}, {"name": "Gui Santos", "slug": "gui-santos", "team": "GS", "pos": ["SF", "PF"], "status": "", "value": -1.31, "next7": -1.31, "recent": -1.29, "playoff": -0.0225, "week": -0.0214, "drop": "Kenrich Williams", "trend": 0, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 26.2 L5, 25.3 14d (+1.0) · Starts 8/8 (Regular) · Closes 1/3 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.0015, "luck_text": "−1.00", "luck_cats": "PTS −0.64 · STL −0.86 · BLK +0.69 · AST −0.62 · REB −1.06 · 3PM −0.25"}, {"name": "Maxime Raynaud", "slug": "maxime-raynaud", "team": "SAC", "pos": ["C"], "status": "", "value": -1.36, "next7": -2.97, "recent": -1.84, "playoff": -0.0225, "week": -0.051, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 15.7 L5, 17.1 14d (-1.4) · Starts 0/6 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#5a2d81;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.4993, "luck_text": "−0.50", "luck_cats": "PTS – · STL – · BLK – · AST – · REB −0.50 · 3PM –"}, {"name": "Craig Porter Jr.", "slug": "craig-porter", "team": "CLE", "pos": ["PG", "SG"], "status": "", "value": -1.37, "next7": -0.5, "recent": 0.17, "playoff": -0.0532, "week": -0.0143, "drop": "Kenrich Williams", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 21.0 L5, 21.0 14d (+0.0) · Starts 0/5 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": [], "luck": 0.3456, "luck_text": "+0.35", "luck_cats": "PTS – · STL −1.22 · BLK −0.06 · AST +1.65 · REB +0.32 · 3PM –"}, {"name": "Obi Toppin", "slug": "obi-toppin", "team": "IND", "pos": ["SF", "PF"], "status": "", "value": -1.41, "next7": 0.2, "recent": 1.5, "playoff": -0.081, "week": 0.0355, "drop": "Coby White", "trend": 2469, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 21.0 L5, 20.5 14d (+0.5) · Starts 0/6 · Closes 1/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#002d62;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.8377, "luck_text": "+1.84", "luck_cats": "PTS +1.10 · STL −0.67 · BLK +0.89 · AST +1.01 · REB +2.36 · 3PM +0.39"}, {"name": "Naji Marshall", "slug": "naji-marshall", "team": "DAL", "pos": ["SG", "SF", "PF"], "status": "Q", "value": -1.48, "next7": -1.29, "recent": -1.02, "playoff": -0.1029, "week": -0.0444, "drop": "Kenrich Williams", "trend": 0, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 21.7 L5, 21.7 14d (+0.0) · Starts 0/5 · Closes 2/3 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#00538c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.0697, "luck_text": "+0.07", "luck_cats": "PTS −0.75 · STL +3.29 · BLK −0.09 · AST −0.48 · REB −1.21 · 3PM −0.58"}, {"name": "Sam Hauser", "slug": "sam-hauser", "team": "BOS", "pos": ["SF", "PF"], "status": "", "value": -1.71, "next7": -2.09, "recent": -1.65, "playoff": -0.0254, "week": -0.0326, "drop": "Kenrich Williams", "trend": 0, "plays": [false, false], "fits": [false, false], "b2b": [false, false], "role": "Min 20.2 L5, 21.8 14d (-1.6) · Starts 2/7 (Inconsistent) · Closes 2/4 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#007a33;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 0.4049, "luck_text": "+0.40", "luck_cats": "PTS +1.13 · STL +0.38 · BLK −0.24 · AST +0.19 · REB −1.55 · 3PM +1.22"}, {"name": "Christian Anderson Jr.", "slug": "christian-anderson", "team": "CHA", "pos": ["PG"], "status": "", "value": -1.71, "next7": -2.55, "recent": -1.24, "playoff": -0.1147, "week": -0.0531, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 20.0 L5, 19.5 14d (+0.5) · Starts 0/7 · Closes 0/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.7671, "luck_text": "−0.77", "luck_cats": "PTS +0.66 · STL −3.13 · BLK – · AST −0.35 · REB +0.12 · 3PM +0.71"}, {"name": "Ronald Holland II", "slug": "ronald-holland", "team": "DET", "pos": ["SF", "PF"], "status": "", "value": -1.72, "next7": -2.16, "recent": -2.24, "playoff": -0.096, "week": -0.0133, "drop": "Kenrich Williams", "trend": 0, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 16.6 L5, 16.9 14d (-0.2) · Starts 0/7 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": -0.594, "luck_text": "−0.59", "luck_cats": "PTS −1.15 · STL −0.82 · BLK +0.62 · AST +0.43 · REB −0.38 · 3PM −0.32"}, {"name": "Sandro Mamukelashvili", "slug": "sandro-mamukelashvili", "team": "LAL", "pos": ["PF", "C"], "status": "", "value": -1.73, "next7": -2.78, "recent": -3.61, "playoff": -0.0133, "week": 0.0014, "drop": "Coby White", "trend": 0, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 13.8 L5, 15.4 14d (-1.6) · Starts 0/7 · Closes 0/5", "rise": false, "role_up": [], "band": "--team:#552583;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.5675, "luck_text": "+1.57", "luck_cats": "PTS −1.43 · STL +3.27 · BLK +1.20 · AST −0.31 · REB +2.19 · 3PM −0.59"}, {"name": "Jordan Poole", "slug": "jordan-poole", "team": "BKN", "pos": ["PG", "SG"], "status": "", "value": -1.76, "next7": -2.88, "recent": -3.11, "playoff": -0.0703, "week": 0.0225, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 15.7 L5, 15.6 14d (+0.1) · Starts 0/7 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.7455, "luck_text": "+0.75", "luck_cats": "PTS +1.05 · STL +0.54 · BLK – · AST −1.58 · REB +0.83 · 3PM +1.09"}, {"name": "Julian Strawther", "slug": "julian-strawther", "team": "DEN", "pos": ["SG", "SF"], "status": "", "value": -1.77, "next7": -1.93, "recent": -0.81, "playoff": -0.0007, "week": 0.0367, "drop": "Coby White", "trend": 288, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 18.7 L5, 17.9 14d (+0.8) · Starts 0/7 · Closes 0/2", "rise": false, "role_up": ["Rui Hachimura"], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 0.1505, "luck_text": "+0.15", "luck_cats": "PTS +0.50 · STL – · BLK – · AST – · REB +0.14 · 3PM −0.31"}, {"name": "Terrence Shannon Jr.", "slug": "terrence-shannon", "team": "MIN", "pos": ["SG", "SF"], "status": "Q", "value": -2.0, "next7": -2.16, "recent": -2.46, "playoff": -0.0909, "week": 0.0184, "drop": "Coby White", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 28.8 L5, 24.3 14d (+4.5) · Starts 0/1 (Inconsistent) · Closes 1/6", "rise": true, "role_up": ["Jonathan Kuminga"], "band": "--team:#0c2340;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 0.8551, "luck_text": "+0.86", "luck_cats": "PTS +0.72 · STL – · BLK −1.09 · AST +2.21 · REB −0.49 · 3PM +0.80"}, {"name": "Jaylen Wells", "slug": "jaylen-wells", "team": "MEM", "pos": ["SG", "SF"], "status": "", "value": -2.02, "next7": -1.32, "recent": -2.14, "playoff": -0.0776, "week": 0.0173, "drop": "Kenrich Williams", "trend": 609, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 21.7 L5, 21.6 14d (+0.1) · Starts 7/7 (Regular) · Closes 2/2 (Regular)", "rise": false, "role_up": [], "band": "--team:#5d76a9;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.7099, "luck_text": "+1.71", "luck_cats": "PTS +1.38 · STL +0.40 · BLK +0.19 · AST +0.14 · REB +1.89 · 3PM +0.75"}, {"name": "Bilal Coulibaly", "slug": "bilal-coulibaly", "team": "WSH", "pos": ["SG", "SF"], "status": "", "value": -2.05, "next7": -2.17, "recent": -2.36, "playoff": -0.0819, "week": -0.0027, "drop": "Kenrich Williams", "trend": 644, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 22.4 L5, 20.8 14d (+1.6) · Starts 1/7 · Closes 3/5 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#002b5c;--team-ink:#ffffff", "next_open": [], "luck": -2.0972, "luck_text": "−2.10", "luck_cats": "PTS +0.66 · STL −0.26 · BLK −1.31 · AST −1.55 · REB −2.34 · 3PM −0.98"}, {"name": "Will Riley", "slug": "will-riley", "team": "WSH", "pos": ["SF", "PF"], "status": "", "value": -2.06, "next7": -2.7, "recent": -1.85, "playoff": -0.1026, "week": 0.0067, "drop": "Kenrich Williams", "trend": 225, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 26.0 L5, 24.1 14d (+1.9) · Starts 1/7 · Closes 3/5 (Inconsistent)", "rise": false, "role_up": ["Anthony Davis"], "band": "--team:#002b5c;--team-ink:#ffffff", "next_open": [], "luck": 0.0528, "luck_text": "+0.05", "luck_cats": "PTS +0.68 · STL −0.67 · BLK +0.41 · AST – · REB −0.44 · 3PM +0.16"}, {"name": "Malik Monk", "slug": "malik-monk", "team": "SAC", "pos": ["PG", "SG"], "status": "", "value": -2.1, "next7": -3.42, "recent": -3.28, "playoff": -0.0752, "week": -0.0096, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 15.4 L5, 14.2 14d (+1.3) · Starts 0/6 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#5a2d81;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.0952, "luck_text": "+0.10", "luck_cats": "PTS −0.58 · STL +1.14 · BLK – · AST +0.60 · REB −0.13 · 3PM −0.78"}, {"name": "Allen Graves", "slug": "allen-graves", "team": "TOR", "pos": ["PF"], "status": "", "value": -2.11, "next7": -3.8, "recent": -3.91, "playoff": 0.0061, "week": 0.0044, "drop": "Coby White", "trend": 0, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 28.4 L5, 24.3 14d (+4.1) · Starts 5/7 (Regular) · Closes 1/4 (Inconsistent)", "rise": true, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.2843, "luck_text": "−1.28", "luck_cats": "PTS −1.01 · STL −0.25 · BLK −0.83 · AST −0.52 · REB −0.11 · 3PM −0.79"}, {"name": "Moritz Wagner", "slug": "moritz-wagner", "team": "BKN", "pos": ["C"], "status": "", "value": -2.23, "next7": -2.75, "recent": -2.81, "playoff": -0.0735, "week": -0.0849, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 10.1 L5, 11.7 14d (-1.6) · Starts 0/4 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.926, "luck_text": "+0.93", "luck_cats": "PTS +1.77 · STL −0.86 · BLK −0.42 · AST +0.89 · REB −1.14 · 3PM +2.28"}, {"name": "Gradey Dick", "slug": "gradey-dick", "team": "LAC", "pos": ["SG", "SF"], "status": "", "value": -2.23, "next7": -3.95, "recent": -2.52, "playoff": -0.0809, "week": 0.0339, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 15.4 L5, 15.4 14d (+0.0) · Starts 0/5 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.8467, "luck_text": "+0.85", "luck_cats": "PTS +0.01 · STL −0.65 · BLK – · AST −0.43 · REB +1.71 · 3PM +1.50"}, {"name": "Javonte Green", "slug": "javonte-green", "team": "DET", "pos": ["SG", "SF"], "status": "", "value": -2.61, "next7": -4.11, "recent": -4.88, "playoff": -0.0763, "week": 0.0143, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 9.5 L5, 12.3 14d (-2.9) · Starts 0/3 (Inconsistent) · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": -1.1117, "luck_text": "−1.11", "luck_cats": "PTS −0.56 · STL −0.81 · BLK – · AST – · REB −0.11 · 3PM −1.19"}, {"name": "Al Horford", "slug": "al-horford", "team": "GS", "pos": ["PF", "C"], "status": "", "value": -2.84, "next7": -1.44, "recent": -2.82, "playoff": -0.0339, "week": -0.0074, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 18.3 L5, 16.9 14d (+1.4) · Starts 0/7 · Closes 1/3", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.6571, "luck_text": "−1.66", "luck_cats": "PTS −1.50 · STL −1.20 · BLK −0.74 · AST +0.47 · REB −0.43 · 3PM −1.23"}, {"name": "Isaiah Collier", "slug": "isaiah-collier", "team": "UTAH", "pos": ["PG", "SG"], "status": "", "value": -2.88, "next7": -6.39, "recent": -3.56, "playoff": -0.1147, "week": -0.0646, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 16.8 L5, 15.9 14d (+0.9) · Starts 1/3 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#002b5c;--team-ink:#ffffff", "next_open": [], "luck": 0.33, "luck_text": "+0.33", "luck_cats": "PTS −0.38 · STL −3.18 · BLK – · AST +0.37 · REB +2.15 · 3PM +1.86"}, {"name": "Zuby Ejiofor", "slug": "zuby-ejiofor", "team": "ATL", "pos": ["PF"], "status": "", "value": -2.89, "next7": -3.19, "recent": -1.03, "playoff": -0.1116, "week": -0.0345, "drop": "Kenrich Williams", "trend": 530, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 19.2 L5, 20.5 14d (-1.3) · Starts 0/6 · Closes 1/3", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.3681, "luck_text": "−1.37", "luck_cats": "PTS +0.29 · STL −1.57 · BLK −1.00 · AST −0.17 · REB −1.67 · 3PM +0.40"}, {"name": "Kasparas Jakučionis", "slug": "kasparas-jakucionis", "team": "MIL", "pos": ["PG", "SG"], "status": "", "value": -2.9, "next7": -4.22, "recent": -4.03, "playoff": -0.1356, "week": -0.0157, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 11.2 L5, 16.6 14d (-5.4) · Starts 0/2 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#00471b;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.5565, "luck_text": "−1.56", "luck_cats": "PTS −0.30 · STL −0.40 · BLK – · AST −2.00 · REB +0.18 · 3PM −1.49"}, {"name": "Gary Payton II", "slug": "gary-payton", "team": "GS", "pos": ["SG", "SF"], "status": "", "value": -2.91, "next7": -2.35, "recent": -1.76, "playoff": -0.0287, "week": -0.006, "drop": "Kenrich Williams", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 16.6 L5, 15.4 14d (+1.2) · Starts 0/8 · Closes 2/3 (New)", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -2.6494, "luck_text": "−2.65", "luck_cats": "PTS −1.45 · STL −0.85 · BLK – · AST −1.41 · REB −1.32 · 3PM −1.72"}, {"name": "Scotty Pippen Jr.", "slug": "scotty-pippen", "team": "MEM", "pos": ["PG"], "status": "", "value": -2.93, "next7": -1.18, "recent": -1.86, "playoff": -0.1272, "week": -0.0959, "drop": "Kenrich Williams", "trend": 407, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 16.7 L5, 15.4 14d (+1.3) · Starts 0/7 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#5d76a9;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.3253, "luck_text": "−1.33", "luck_cats": "PTS +0.03 · STL −0.48 · BLK – · AST −1.78 · REB −0.83 · 3PM −0.32"}, {"name": "Jock Landale", "slug": "jock-landale", "team": "ATL", "pos": ["C"], "status": "", "value": -2.98, "next7": -2.45, "recent": -0.99, "playoff": -0.1285, "week": -0.0946, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 17.1 L5, 18.1 14d (-1.1) · Starts 0/6 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.1264, "luck_text": "+1.13", "luck_cats": "PTS +0.50 · STL – · BLK +0.89 · AST +0.07 · REB +2.15 · 3PM −0.72"}, {"name": "Corey Kispert", "slug": "corey-kispert", "team": "ATL", "pos": ["SG", "SF"], "status": "", "value": -3.03, "next7": 0.37, "recent": -0.93, "playoff": -0.0818, "week": 0.0125, "drop": "Kenrich Williams", "trend": 637, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 25.0 L5, 24.2 14d (+0.8) · Starts 0/6 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.208, "luck_text": "+1.21", "luck_cats": "PTS +1.11 · STL – · BLK −0.30 · AST +0.06 · REB +1.94 · 3PM +0.34"}, {"name": "Herbert Jones", "slug": "herbert-jones", "team": "NO", "pos": ["SG", "SF"], "status": "", "value": -3.08, "next7": -2.54, "recent": -3.21, "playoff": -0.0651, "week": -0.0114, "drop": "Coby White", "trend": null, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 17.8 L5, 18.7 14d (-0.9) · Starts 0/7 (Inconsistent) · Closes 2/4 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#0c2340;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.365, "luck_text": "−1.36", "luck_cats": "PTS −1.87 · STL +1.59 · BLK −0.60 · AST −2.47 · REB +0.13 · 3PM −0.53"}, {"name": "Josh Minott", "slug": "josh-minott", "team": "BKN", "pos": ["SF", "PF"], "status": "", "value": -3.11, "next7": -6.47, "recent": -4.78, "playoff": -0.0796, "week": -0.0021, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 4.8 L5, 7.6 14d (-2.8) · Starts 0/1 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.5587, "luck_text": "−1.56", "luck_cats": "PTS – · STL – · BLK – · AST – · REB – · 3PM −1.56"}, {"name": "Marvin Bagley III", "slug": "marvin-bagley", "team": "DEN", "pos": ["PF", "C"], "status": "", "value": -3.13, "next7": -3.4, "recent": -2.98, "playoff": -0.0546, "week": -0.0149, "drop": "Coby White", "trend": 0, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 15.0 L5, 14.8 14d (+0.2) · Starts 0/7 · Closes 0/2", "rise": false, "role_up": ["Rui Hachimura"], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.0683, "luck_text": "−1.07", "luck_cats": "PTS −0.38 · STL – · BLK −0.07 · AST – · REB −1.72 · 3PM −0.22"}, {"name": "Tyrese Proctor", "slug": "tyrese-proctor", "team": "CLE", "pos": ["PG", "SG"], "status": "", "value": -3.17, "next7": -5.15, "recent": -6.75, "playoff": -0.0828, "week": -0.014, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 12.3 L5, 4.8 14d (+7.6) · Starts 0/3 · Closes 0/2", "rise": true, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": [], "luck": -0.658, "luck_text": "−0.66", "luck_cats": "PTS +0.10 · STL −1.90 · BLK −0.15 · AST −0.56 · REB +0.17 · 3PM +0.53"}, {"name": "Kyle Filipowski", "slug": "kyle-filipowski", "team": "UTAH", "pos": ["PF", "C"], "status": "", "value": -3.27, "next7": -7.01, "recent": -5.99, "playoff": -0.0288, "week": -0.032, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 9.8 L5, 5.8 14d (+4.0) · Starts 0/2 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#002b5c;--team-ink:#ffffff", "next_open": [], "luck": -0.6237, "luck_text": "−0.62", "luck_cats": "PTS −1.29 · STL – · BLK – · AST – · REB +1.14 · 3PM −1.16"}, {"name": "Noah Clowney", "slug": "noah-clowney", "team": "BKN", "pos": ["PF", "C"], "status": "", "value": -3.33, "next7": -1.27, "recent": -1.41, "playoff": -0.0989, "week": -0.0228, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 16.5 L5, 21.2 14d (-4.8) · Starts 1/7 · Closes 3/6 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.4046, "luck_text": "+0.40", "luck_cats": "PTS +0.18 · STL −0.87 · BLK +0.76 · AST +0.47 · REB +0.70 · 3PM −0.11"}, {"name": "Jarace Walker", "slug": "jarace-walker", "team": "IND", "pos": ["SF", "PF"], "status": "", "value": -3.37, "next7": -4.62, "recent": -6.0, "playoff": -0.1647, "week": -0.0532, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 6.6 L5, 5.1 14d (+1.5) · Starts 0/3 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#002d62;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.9888, "luck_text": "−0.99", "luck_cats": "PTS −1.77 · STL −1.06 · BLK – · AST +0.20 · REB +1.49 · 3PM −1.41"}, {"name": "Will Richard", "slug": "will-richard", "team": "GS", "pos": ["SG", "SF"], "status": "", "value": -3.37, "next7": -4.89, "recent": -2.62, "playoff": -0.0385, "week": -0.0054, "drop": "Kenrich Williams", "trend": 0, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 15.8 L5, 16.7 14d (-0.9) · Starts 0/6 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 0.5084, "luck_text": "+0.51", "luck_cats": "PTS −0.02 · STL −1.54 · BLK +0.82 · AST −0.79 · REB +2.67 · 3PM +0.27"}, {"name": "Leonard Miller", "slug": "leonard-miller", "team": "CHI", "pos": ["SF", "PF"], "status": "", "value": -3.48, "next7": -5.54, "recent": -1.86, "playoff": -0.1244, "week": -0.0393, "drop": "Kenrich Williams", "trend": null, "plays": [true, false], "fits": [false, false], "b2b": [false, false], "role": "Min 13.8 L5, 14.2 14d (-0.4) · Starts 0/4 · Closes 0/3", "rise": false, "role_up": ["Jalen Smith"], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.3477, "luck_text": "−0.35", "luck_cats": "PTS −0.94 · STL – · BLK +1.62 · AST – · REB +0.36 · 3PM −1.86"}, {"name": "Georges Niang", "slug": "georges-niang", "team": "GS", "pos": ["PF"], "status": "", "value": -3.56, "next7": -3.2, "recent": -3.99, "playoff": -0.0517, "week": -0.008, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 14.8 L5, 15.2 14d (-0.4) · Starts 0/8 · Closes 0/3 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.53, "luck_text": "−1.53", "luck_cats": "PTS −1.45 · STL −0.23 · BLK −0.75 · AST +0.83 · REB −1.00 · 3PM −1.65"}, {"name": "Steven Adams", "slug": "steven-adams", "team": "HOU", "pos": ["C"], "status": "", "value": -3.6, "next7": -2.68, "recent": -2.67, "playoff": -0.1205, "week": -0.085, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 12.7 L5, 13.3 14d (-0.7) · Starts 0/3 · Closes 0/2", "rise": false, "role_up": ["Jabari Smith Jr."], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.9845, "luck_text": "−0.98", "luck_cats": "PTS – · STL – · BLK – · AST – · REB −0.98 · 3PM –"}, {"name": "Dylan Cardwell", "slug": "dylan-cardwell", "team": "SAC", "pos": ["PF", "C"], "status": "", "value": -3.64, "next7": -3.0, "recent": -4.77, "playoff": -0.054, "week": -0.0237, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 6.5 L5, 7.3 14d (-0.8) · Starts 0/4 · Closes 0/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#5a2d81;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.1383, "luck_text": "−1.14", "luck_cats": "PTS – · STL – · BLK +0.47 · AST – · REB −2.08 · 3PM –"}, {"name": "Mario Hezonja", "slug": "mario-hezonja", "team": "CLE", "pos": ["SF", "PF"], "status": "", "value": -3.72, "next7": -5.89, "recent": -6.98, "playoff": -0.1109, "week": -0.0148, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 11.0 L5, 2.9 14d (+8.1) · Starts 0/1 · Closes 0/2", "rise": true, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 0.3239, "luck_text": "+0.32", "luck_cats": "PTS −0.23 · STL −0.46 · BLK – · AST +1.02 · REB +1.49 · 3PM −1.00"}, {"name": "Hugo González", "slug": "hugo-gonzalez", "team": "BOS", "pos": ["SG", "SF"], "status": "", "value": -3.76, "next7": -3.92, "recent": -3.91, "playoff": -0.095, "week": -0.0326, "drop": "Kenrich Williams", "trend": null, "plays": [false, false], "fits": [false, false], "b2b": [false, false], "role": "Min 13.1 L5, 15.9 14d (-2.7) · Starts 0/7 · Closes 0/4", "rise": false, "role_up": [], "band": "--team:#007a33;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -0.8137, "luck_text": "−0.81", "luck_cats": "PTS −0.94 · STL −1.24 · BLK +0.62 · AST +0.03 · REB +0.52 · 3PM −1.25"}, {"name": "Dennis Schröder", "slug": "dennis-schroder", "team": "CHA", "pos": ["PG", "SG"], "status": "", "value": -3.78, "next7": -2.74, "recent": -1.64, "playoff": -0.1587, "week": -0.0151, "drop": "Coby White", "trend": 1498, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 20.4 L5, 19.4 14d (+1.1) · Starts 1/7 · Closes 1/2", "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.8114, "luck_text": "−0.81", "luck_cats": "PTS −1.09 · STL +0.13 · BLK – · AST −1.55 · REB +1.41 · 3PM −0.96"}, {"name": "Grant Nelson", "slug": "grant-nelson", "team": "BKN", "pos": ["PF"], "status": "", "value": -3.79, "next7": -4.42, "recent": -2.46, "playoff": -0.1119, "week": -0.0409, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 14.7 L5, 15.8 14d (-1.1) · Starts 1/6 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -2.4275, "luck_text": "−2.43", "luck_cats": "PTS – · STL – · BLK −1.30 · AST – · REB −2.13 · 3PM –"}, {"name": "Clint Capela", "slug": "clint-capela", "team": "HOU", "pos": ["C"], "status": "", "value": -3.83, "next7": -6.12, "recent": -3.38, "playoff": -0.1149, "week": -0.0747, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 8.4 L5, 10.3 14d (-1.9) · Starts 0/4 · Closes 0/2", "rise": false, "role_up": ["Jabari Smith Jr."], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.7942, "luck_text": "+0.79", "luck_cats": "PTS – · STL – · BLK +0.18 · AST – · REB +0.94 · 3PM –"}, {"name": "Thomas Bryant", "slug": "thomas-bryant", "team": "CLE", "pos": ["C"], "status": "", "value": -3.84, "next7": -3.96, "recent": -3.19, "playoff": -0.1055, "week": -0.056, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 14.6 L5, 14.6 14d (+0.0) · Starts 0/5 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -0.734, "luck_text": "−0.73", "luck_cats": "PTS +0.28 · STL – · BLK −1.75 · AST – · REB −0.48 · 3PM +0.19"}, {"name": "Keon Ellis", "slug": "keon-ellis", "team": "BKN", "pos": ["SG", "SF"], "status": "", "value": -3.85, "next7": -4.11, "recent": -4.23, "playoff": -0.0983, "week": -0.0142, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 17.5 L5, 16.2 14d (+1.3) · Starts 1/6 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.8396, "luck_text": "−0.84", "luck_cats": "PTS −1.46 · STL −0.82 · BLK – · AST +1.24 · REB +0.12 · 3PM −1.27"}, {"name": "Tim Hardaway Jr.", "slug": "tim-hardaway", "team": "MIA", "pos": ["SG", "SF"], "status": "", "value": -3.87, "next7": -6.06, "recent": -2.81, "playoff": -0.0046, "week": 0.0258, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 11.6 L5, 13.6 14d (-2.0) · Starts 0/4 · Closes 0/4", "rise": false, "role_up": [], "band": "--team:#98002e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.9582, "luck_text": "−1.96", "luck_cats": "PTS −2.62 · STL – · BLK – · AST – · REB +0.48 · 3PM −2.15"}, {"name": "Ebuka Okorie", "slug": "ebuka-okorie", "team": "DET", "pos": ["PG"], "status": "", "value": -3.96, "next7": -4.52, "recent": -3.32, "playoff": -0.1583, "week": -0.1048, "drop": "Kenrich Williams", "trend": 0, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 15.9 L5, 15.7 14d (+0.2) · Starts 0/7 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": -1.8313, "luck_text": "−1.83", "luck_cats": "PTS −1.28 · STL – · BLK – · AST – · REB – · 3PM −1.97"}, {"name": "Tidjane Salaün", "slug": "tidjane-salaun", "team": "CHA", "pos": ["PF", "C"], "status": "", "value": -4.01, "next7": -3.03, "recent": -0.96, "playoff": -0.1607, "week": -0.0389, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 15.0 L5, 15.0 14d (+0.0) · Starts 0/6 · Closes 0/2", "rise": false, "role_up": ["Moussa Diabate"], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.5492, "luck_text": "+1.55", "luck_cats": "PTS +1.91 · STL −0.35 · BLK +1.10 · AST – · REB −0.27 · 3PM +1.66"}, {"name": "Royce O'Neale", "slug": "royce-oneale", "team": "CHA", "pos": ["SF", "PF"], "status": "", "value": -4.05, "next7": -5.45, "recent": null, "playoff": -0.1648, "week": -0.0157, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 19.6 L5, no games in 14d · Starts 0/0 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -2.3256, "luck_text": "−2.33", "luck_cats": "PTS −0.72 · STL – · BLK – · AST −3.45 · REB −0.46 · 3PM −1.04"}, {"name": "Norchad Omier", "slug": "norchad-omier", "team": "CLE", "pos": ["PF", "C"], "status": "", "value": -4.09, "next7": -5.09, "recent": -5.09, "playoff": -0.1213, "week": -0.0204, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 10.7 L5, 9.1 14d (+1.6) · Starts 0/4 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": 1.2351, "luck_text": "+1.24", "luck_cats": "PTS – · STL – · BLK – · AST – · REB +1.24 · 3PM –"}, {"name": "Deandre Ayton", "slug": "deandre-ayton", "team": "WSH", "pos": ["C"], "status": "", "value": -4.09, "next7": -6.21, "recent": -1.74, "playoff": -0.1395, "week": -0.0708, "drop": "Alex Sarr", "trend": 0, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 15.5 L5, 18.4 14d (-2.9) · Starts 0/2 · Closes 0/5", "rise": false, "role_up": ["Anthony Davis"], "band": "--team:#002b5c;--team-ink:#ffffff", "next_open": [], "luck": 0.2246, "luck_text": "+0.22", "luck_cats": "PTS – · STL – · BLK −0.60 · AST – · REB +0.92 · 3PM –"}, {"name": "Bogdan Bogdanović", "slug": "bogdan-bogdanovic", "team": "HOU", "pos": ["PG", "SG", "SF"], "status": "", "value": -4.12, "next7": -5.64, "recent": -5.05, "playoff": -0.1146, "week": -0.0143, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 9.8 L5, 9.7 14d (+0.1) · Starts 0/4 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 1.1808, "luck_text": "+1.18", "luck_cats": "PTS +0.86 · STL +0.04 · BLK – · AST +0.96 · REB +0.65 · 3PM +0.59"}, {"name": "Jay Huff", "slug": "jay-huff", "team": "IND", "pos": ["C"], "status": "", "value": -4.14, "next7": -6.31, "recent": -6.1, "playoff": -0.15, "week": -0.0743, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 7.5 L5, 7.5 14d (+0.0) · Starts 0/5 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#002d62;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.9002, "luck_text": "−0.90", "luck_cats": "PTS +0.44 · STL – · BLK −2.95 · AST – · REB +0.54 · 3PM −0.18"}, {"name": "Ryan Nembhard", "slug": "ryan-nembhard", "team": "DEN", "pos": ["PG"], "status": "", "value": -4.15, "next7": -5.32, "recent": -3.56, "playoff": -0.1071, "week": -0.0538, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 10.6 L5, 10.6 14d (+0.0) · Starts 0/5 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": [], "luck": -0.0598, "luck_text": "−0.06", "luck_cats": "PTS – · STL – · BLK – · AST −0.06 · REB – · 3PM –"}, {"name": "Graham Ike", "slug": "graham-ike", "team": "GS", "pos": ["PF"], "status": "", "value": -4.26, "next7": -4.67, "recent": -4.67, "playoff": -0.0749, "week": -0.0259, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 6.5 L5, 8.8 14d (-2.2) · Starts 0/3 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": -1.0257, "luck_text": "−1.03", "luck_cats": "PTS – · STL – · BLK −0.37 · AST – · REB −1.09 · 3PM –"}, {"name": "Hannes Steinbach", "slug": "hannes-steinbach", "team": "CHA", "pos": ["PF"], "status": "", "value": -4.31, "next7": -4.24, "recent": -4.32, "playoff": -0.1837, "week": -0.0458, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 11.4 L5, 13.8 14d (-2.4) · Starts 0/1 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.1652, "luck_text": "+0.17", "luck_cats": "PTS – · STL – · BLK – · AST – · REB +0.17 · 3PM –"}, {"name": "Sion James", "slug": "sion-james", "team": "CHA", "pos": ["SG", "SF"], "status": "", "value": -4.44, "next7": -4.92, "recent": -5.84, "playoff": -0.1649, "week": -0.0068, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 6.1 L5, 6.4 14d (-0.3) · Starts 0/6 · Closes 0/2 (Inconsistent)", "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -1.8093, "luck_text": "−1.81", "luck_cats": "PTS −1.65 · STL +0.08 · BLK −2.04 · AST −0.22 · REB +0.96 · 3PM −2.16"}, {"name": "Chaney Johnson", "slug": "chaney-johnson", "team": "BKN", "pos": ["PF"], "status": "", "value": -4.62, "next7": -7.13, "recent": -6.89, "playoff": -0.1263, "week": -0.0394, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 4.5 L5, 2.6 14d (+1.9) · Starts 0/4 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -0.99, "luck_text": "−0.99", "luck_cats": "PTS – · STL −1.25 · BLK – · AST – · REB −0.28 · 3PM −0.18"}, {"name": "Elijah Harkless", "slug": "elijah-harkless", "team": "DET", "pos": ["PG", "SG"], "status": "", "value": -4.66, "next7": -6.98, "recent": -6.07, "playoff": -0.1737, "week": -0.0548, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 8.2 L5, 4.8 14d (+3.4) · Starts 0/3 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": 1.4913, "luck_text": "+1.49", "luck_cats": "PTS – · STL – · BLK – · AST +1.49 · REB – · 3PM –"}, {"name": "Liam McNeeley", "slug": "liam-mcneeley", "team": "CHA", "pos": ["SF"], "status": "", "value": -4.72, "next7": -7.24, "recent": -7.52, "playoff": -0.1866, "week": -0.029, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 3.7 L5, 0.5 14d (+3.2) · Starts 0/1 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "DaRon Holmes II", "slug": "daron-holmes", "team": "DEN", "pos": ["PF", "C"], "status": "", "value": -4.84, "next7": -6.85, "recent": -6.37, "playoff": -0.0983, "week": -0.0156, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 2.8 L5, 3.6 14d (-0.8) · Starts 0/1 · Closes 0/2", "rise": false, "role_up": ["Rui Hachimura"], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Jase Richardson", "slug": "jase-richardson", "team": "ORL", "pos": ["PG", "SG"], "status": "Q", "value": -5.01, "next7": -6.38, "recent": -4.21, "playoff": -0.1569, "week": -0.0306, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 5.6 L5, 6.7 14d (-1.1) · Starts 0/4 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#0077c0;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": -2.1764, "luck_text": "−2.18", "luck_cats": "PTS −1.78 · STL +0.33 · BLK – · AST +0.11 · REB −2.76 · 3PM −1.45"}, {"name": "LJ Cryer", "slug": "lj-cryer", "team": "GS", "pos": ["PG"], "status": "", "value": -5.03, "next7": -3.68, "recent": -3.68, "playoff": -0.1082, "week": -0.0753, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 9.1 L5, 15.0 14d (-5.9) · Starts 0/2 (Inconsistent) · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": [], "luck": 0.2336, "luck_text": "+0.23", "luck_cats": "PTS +0.13 · STL – · BLK – · AST −0.14 · REB – · 3PM +0.53"}, {"name": "Bryce Hopkins", "slug": "bryce-hopkins", "team": "DEN", "pos": ["SF"], "status": "", "value": -5.03, "next7": -7.09, "recent": -4.83, "playoff": -0.1215, "week": -0.0342, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 7.0 L5, 8.8 14d (-1.8) · Starts 0/1 (Inconsistent) · Closes 0/2", "rise": false, "role_up": ["Rui Hachimura"], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Oscar Tshiebwe", "slug": "oscar-tshiebwe", "team": "HOU", "pos": ["PF", "C"], "status": "", "value": -5.08, "next7": -7.21, "recent": null, "playoff": -0.1368, "week": -0.0274, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 8.4 L5, no games in 14d · Starts 0/0 · Closes 0/2", "rise": false, "role_up": ["Jabari Smith Jr."], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": 0.5753, "luck_text": "+0.58", "luck_cats": "PTS – · STL – · BLK – · AST – · REB +0.58 · 3PM –"}, {"name": "Tyler Bilodeau", "slug": "tyler-bilodeau", "team": "BKN", "pos": ["PF"], "status": "", "value": -5.13, "next7": -5.91, "recent": -1.14, "playoff": -0.1381, "week": -0.0428, "drop": "Kenrich Williams", "trend": 0, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 12.0 L5, 18.0 14d (-6.0) · Starts 0/3 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Tyus Jones", "slug": "tyus-jones", "team": "DEN", "pos": ["PG"], "status": "", "value": -5.16, "next7": -6.79, "recent": -7.03, "playoff": -0.1179, "week": -0.049, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 5.2 L5, 3.7 14d (+1.5) · Starts 0/3 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": [], "luck": -0.6403, "luck_text": "−0.64", "luck_cats": "PTS – · STL – · BLK – · AST −0.64 · REB – · 3PM –"}, {"name": "PJ Hall", "slug": "pj-hall", "team": "CHA", "pos": ["C"], "status": "", "value": -5.18, "next7": -7.24, "recent": null, "playoff": -0.1871, "week": -0.0833, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 5.8 L5, no games in 14d · Starts 0/0 · Closes 0/2", "rise": false, "role_up": ["Moussa Diabate"], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Dorian Finney-Smith", "slug": "dorian-finney-smith", "team": "ATL", "pos": ["SF", "PF"], "status": "", "value": -5.25, "next7": -4.25, "recent": -6.39, "playoff": -0.1565, "week": -0.0328, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 3.9 L5, 3.7 14d (+0.2) · Starts 0/2 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Tolu Smith", "slug": "tolu-smith", "team": "DET", "pos": ["C"], "status": "", "value": -5.31, "next7": -4.8, "recent": -2.27, "playoff": -0.198, "week": -0.1072, "drop": "Alex Sarr", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 18.4 L5, 18.4 14d (+0.0) · Starts 0/5 · Closes 1/2", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": -0.6726, "luck_text": "−0.67", "luck_cats": "PTS – · STL – · BLK −0.67 · AST – · REB −0.28 · 3PM –"}, {"name": "Malevy Leons", "slug": "malevy-leons", "team": "GS", "pos": ["PF"], "status": "", "value": -5.47, "next7": -2.17, "recent": -2.17, "playoff": -0.0953, "week": -0.0255, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 6.1 L5, 10.8 14d (-4.7) · Starts 1/2 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#1d428a;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Cam Whitmore", "slug": "cam-whitmore", "team": "DEN", "pos": ["SF", "PF"], "status": "", "value": -5.52, "next7": -7.2, "recent": null, "playoff": -0.1142, "week": -0.0204, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 8.0 L5, no games in 14d · Starts 0/0 · Closes 0/2", "rise": false, "role_up": ["Rui Hachimura"], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "RayJ Dennis", "slug": "rayj-dennis", "team": "ATL", "pos": ["PG"], "status": "", "value": -5.57, "next7": -5.08, "recent": -5.08, "playoff": -0.1734, "week": -0.1138, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 9.7 L5, 11.1 14d (-1.5) · Starts 0/4 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Jalen Wilson", "slug": "jalen-wilson", "team": "ATL", "pos": ["SF", "PF"], "status": "", "value": -5.65, "next7": -4.28, "recent": -7.02, "playoff": -0.1726, "week": -0.0463, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 4.2 L5, 4.2 14d (+0.0) · Starts 0/3 · Closes 0/3", "rise": false, "role_up": [], "band": "--team:#c8102e;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Michael Ajayi", "slug": "michael-ajayi", "team": "CHA", "pos": ["PF"], "status": "", "value": -5.66, "next7": -7.23, "recent": null, "playoff": -0.2156, "week": -0.0555, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": null, "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Kylan Boswell", "slug": "kylan-boswell", "team": "CHA", "pos": ["PG"], "status": "", "value": -5.71, "next7": -7.23, "recent": null, "playoff": -0.1879, "week": -0.0709, "drop": "Coby White", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": null, "rise": false, "role_up": [], "band": "--team:#00788c;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Joshua Jefferson", "slug": "joshua-jefferson", "team": "BKN", "pos": ["PF"], "status": "", "value": -5.82, "next7": -0.6, "recent": -0.6, "playoff": -0.1596, "week": -0.062, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 12.7 L5, 17.2 14d (-4.5) · Starts 0/2 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Drake Powell", "slug": "drake-powell", "team": "BKN", "pos": ["PG", "SG"], "status": "", "value": -5.88, "next7": -7.32, "recent": null, "playoff": -0.1737, "week": -0.041, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 7.2 L5, no games in 14d · Starts 0/0 · Closes 0/6", "rise": false, "role_up": [], "band": "--team:#000000;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Quadir Copeland", "slug": "quadir-copeland", "team": "HOU", "pos": ["PG"], "status": "", "value": -5.98, "next7": -7.18, "recent": -6.43, "playoff": -0.1546, "week": -0.0876, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 4.8 L5, 4.8 14d (+0.0) · Starts 0/1 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Alpha Diallo", "slug": "alpha-diallo", "team": "DEN", "pos": ["SF"], "status": "", "value": -6.0, "next7": -6.41, "recent": -5.62, "playoff": -0.1339, "week": -0.0282, "drop": "Coby White", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 6.0 L5, 5.6 14d (+0.4) · Starts 0/3 · Closes 0/2", "rise": false, "role_up": ["Rui Hachimura"], "band": "--team:#0e2240;--team-ink:#ffffff", "next_open": ["Mon open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Jae'Sean Tate", "slug": "jaesean-tate", "team": "HOU", "pos": ["SG", "SF", "PF"], "status": "", "value": -6.08, "next7": -6.91, "recent": -6.11, "playoff": -0.1528, "week": -0.0279, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 4.1 L5, 5.0 14d (-0.9) · Starts 0/4 · Closes 0/2", "rise": false, "role_up": ["Jabari Smith Jr."], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Bruce Thornton", "slug": "bruce-thornton", "team": "HOU", "pos": ["PG"], "status": "", "value": -6.15, "next7": -6.9, "recent": -4.83, "playoff": -0.1503, "week": -0.0799, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 4.3 L5, 6.8 14d (-2.4) · Starts 0/2 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Zack Austin", "slug": "zack-austin", "team": "CLE", "pos": ["SG"], "status": "", "value": -6.24, "next7": -4.38, "recent": -4.38, "playoff": -0.1382, "week": -0.0268, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, true], "b2b": [false, false], "role": "Min 5.2 L5, 5.0 14d (+0.2) · Starts 0/1 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#860038;--team-ink:#ffffff", "next_open": [], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Isaiah Crawford", "slug": "isaiah-crawford", "team": "HOU", "pos": ["SF", "PF"], "status": "", "value": -6.26, "next7": -7.0, "recent": -6.39, "playoff": -0.1564, "week": -0.0291, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 4.7 L5, 5.8 14d (-1.0) · Starts 0/4 · Closes 0/2", "rise": false, "role_up": ["Jabari Smith Jr."], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Ugonna Onyenso", "slug": "ugonna-onyenso", "team": "DET", "pos": ["C"], "status": "", "value": -6.36, "next7": -7.21, "recent": null, "playoff": -0.205, "week": -0.0907, "drop": "Alex Sarr", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": null, "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Julian Phillips", "slug": "julian-phillips", "team": "HOU", "pos": ["SF", "PF"], "status": "", "value": -6.44, "next7": -7.21, "recent": -6.3, "playoff": -0.1546, "week": -0.0254, "drop": "Kenrich Williams", "trend": null, "plays": [false, true], "fits": [false, false], "b2b": [false, false], "role": "Min 2.9 L5, 2.9 14d (+0.0) · Starts 0/1 · Closes 0/2", "rise": false, "role_up": ["Jabari Smith Jr."], "band": "--team:#ce1141;--team-ink:#ffffff", "next_open": ["Tue open"], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Isaac Jones", "slug": "isaac-jones", "team": "DET", "pos": ["PF", "C"], "status": "", "value": -6.68, "next7": -7.13, "recent": -6.96, "playoff": -0.211, "week": -0.0909, "drop": "Alex Sarr", "trend": null, "plays": [true, true], "fits": [false, false], "b2b": [false, true], "role": "Min 1.8 L5, 2.7 14d (-0.9) · Starts 0/2 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": null, "luck_text": "", "luck_cats": "No ready category"}, {"name": "Chaz Lanier", "slug": "chaz-lanier", "team": "DET", "pos": ["SG"], "status": "", "value": -6.74, "next7": -6.56, "recent": -5.2, "playoff": -0.2088, "week": -0.0509, "drop": "Kenrich Williams", "trend": null, "plays": [true, true], "fits": [false, true], "b2b": [false, true], "role": "Min 8.8 L5, 8.8 14d (+0.0) · Starts 0/5 · Closes 0/2", "rise": false, "role_up": [], "band": "--team:#1d42ba;--team-ink:#ffffff", "next_open": [], "luck": 1.5722, "luck_text": "+1.57", "luck_cats": "PTS – · STL – · BLK – · AST – · REB – · 3PM +1.57"}], "positions": ["PG", "SG", "SF", "PF", "C"], "flag": 1.5, "rows": 10}</script>
+<script>
+const DATA = JSON.parse(document.getElementById("fa-data").textContent);
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = v => v == null ? "—" : (v >= 0 ? "+" : "") + v.toFixed(2);
+const B2B = '<sup class="b2b" title="second game of a back-to-back">2</sup>';
+const state = {days: new Set(), pos: new Set(), teams: new Set(), fit: true, sort: "value", asc: false};
+// The team filter (issue 140): a chip for each team of the free agents that the run read.
+const TEAMS = [...new Set(DATA.players.map(p => p.team))].sort();
+const hits = p => state.fit ? p.fits : p.plays;
+const games = p => hits(p).filter((h, i) => h && (!state.days.size || state.days.has(i))).length;
+const SORTS = {value: p => p.value ?? -99, games: p => games(p) * 100 + (p.value ?? -99),
+  next7: p => p.next7 ?? -99, recent: p => p.recent ?? -99, playoff: p => p.playoff ?? -99, week: p => p.week ?? -99};
+const SORT_NAMES = {value: "Val", next7: "Next 7", playoff: "Playoff win %", week: "This week win %", recent: "Recent",
+  luck: "Luck", games: "Gms"};
+// A win chance change in percentage points, for example +13.2.
+const pct = v => v == null ? "—" : (v >= 0 ? "+" : "") + (100 * v).toFixed(1);
+// Luck (issue 255) sorts in both directions: the first click shows the most unlucky first, the next click turns the
+// order. A player with no Luck comes last in both directions. The other columns sort the highest first.
+const order = (a, b) => {
+  if (state.sort !== "luck") return SORTS[state.sort](b) - SORTS[state.sort](a);
+  if (a.luck == null || b.luck == null) return (a.luck == null) - (b.luck == null);
+  return state.asc ? a.luck - b.luck : b.luck - a.luck;
+};
+// A day chip has an aria-label such as "Tue 10/27, 5 open slots, 4 NBA games". The visible text stays short.
+const chip = (label, sub, said, dim) => `<button type="button" class="chip${dim ? " none" : ""}" aria-pressed="false"`
+  + `${said ? ` aria-label="${esc(`${label}, ${said}`)}"` : ""}>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ""}`
+  + `</button>`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const DOT_FIT = '<span class="dot fit" role="img" aria-label="game in an open slot"></span>';
+const DOT_GAME = '<span class="dot game" role="img" aria-label="game"></span>';
+
+function toggle(set, v) { set.has(v) ? set.delete(v) : set.add(v); render(); }
+
+// The script makes the chips one time. render() changes only aria-pressed, so a chip keeps the focus after a press.
+function chips() {
+  $("day-chips").innerHTML = `<span class="label">Days (plays on all selected days)</span>` + DATA.days.map(d =>
+    chip(`${d.label} ${d.md}`, `${d.open} open · ${d.nba} NBA`,
+      `${plural(d.open, "open slot")}, ${plural(d.nba, "NBA game")}`, !d.open)).join("");
+  $("pos-chips").innerHTML = `<span class="label">Positions (any)</span>`
+    + DATA.positions.map(p => chip(p, "", "", false)).join("");
+  $("team-chips").innerHTML = `<span class="label">Teams (any)</span>`
+    + TEAMS.map(t => chip(t, "", "", false)).join("");
+  $("day-chips").querySelectorAll("button").forEach((b, i) => b.onclick = () => toggle(state.days, i));
+  $("team-chips").querySelectorAll("button").forEach((b, i) => b.onclick = () => toggle(state.teams, TEAMS[i]));
+  $("pos-chips").querySelectorAll("button").forEach((b, i) => b.onclick = () => toggle(state.pos, DATA.positions[i]));
+}
+
+function pressed() {
+  $("day-chips").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", state.days.has(i)));
+  $("pos-chips").querySelectorAll("button").forEach((b, i) =>
+    b.setAttribute("aria-pressed", state.pos.has(DATA.positions[i])));
+  $("team-chips").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", state.teams.has(TEAMS[i])));
+}
+
+function render() {
+  pressed();
+  const rows = DATA.players.filter(p => [...state.days].every(i => hits(p)[i])
+    && (!state.pos.size || p.pos.some(x => state.pos.has(x)))
+    && (!state.teams.size || state.teams.has(p.team)))
+    .sort(order);
+  $("fa-count").textContent = rows.length
+    ? `Top ${Math.min(DATA.rows, rows.length)} of ${rows.length} free agents that match the filters`
+    : "0 free agents match the filters";
+  if (state.teams.size) $("fa-count").textContent += ` (teams: ${[...state.teams].sort().join(", ")})`;
+  // With no match, the table hides and a message shows. With selected days, the message has a Clear days button.
+  $("fa-empty").hidden = rows.length > 0;
+  $("fa-table").hidden = !rows.length;
+  $("fa-empty-text").textContent = state.days.size
+    ? "No free agent plays on all selected days." : "No free agent matches the filters.";
+  $("fa-clear-days").hidden = !state.days.size;
+  // Each sort header holds a button. The th of the sorted column has aria-sort and shows an arrow.
+  const th = (key, cls) => `<th class="sort ${cls || ""}"`
+    + `${state.sort === key ? ` aria-sort="${state.asc ? "ascending" : "descending"}"` : ""}>`
+    + `<button type="button" data-sort="${key}">${SORT_NAMES[key]}`
+    + `${state.sort === key ? `<span aria-hidden="true"> ${state.asc ? "▲" : "▼"}</span>` : ""}</button></th>`;
+  const sel = i => state.days.has(i) ? " sel" : "";
+  const head = DATA.days.map((d, i) => `<th scope="col" class="day${i ? "" : " s1"}${sel(i)}">${d.label.slice(0, 2)}<br><small>${d.open}</small></th>`).join("");
+  const active = document.activeElement;
+  const focus = active && active.dataset ? active.dataset.sort : undefined;
+  $("fa-table").innerHTML = `<caption class="vh">Free agents, sorted by ${SORT_NAMES[state.sort]}, `
+    + `${state.asc ? "lowest" : "highest"} first`
+    + `</caption><thead><tr><th scope="col" class="l">Team</th><th scope="col" class="l">Player</th>`
+    + `${th("value", "s1")}${th("next7", "wide")}${th("playoff", "wc")}${th("week", "wc")}${th("recent", "wide")}${th("luck", "wide")}${th("games")}${head}</tr></thead><tbody>`
+    + rows.slice(0, DATA.rows).map(p =>
+      `<tr><td class="band" style="${esc(p.band)}">${esc(p.team)}</td>`
+      + `<th class="pl" scope="row"><b>${p.slug ? `<a class="lab-pname" href="#player=${p.slug}" data-player="${p.slug}">`
+        + `${esc(p.name)}</a>` : esc(p.name)}</b>`
+      + `${p.status ? ` <span class="status">${esc(p.status)}</span>` : ""}`
+      + `${p.value >= DATA.flag ? ' <span class="flag">FA?</span>' : ""}`
+      + `${p.rise ? ' <span class="flag">MIN+</span>' : ""}`
+      + `${p.role_up.length ? ' <span class="flag up">UP</span>' : ""}`
+      + p.next_open.map(m => ` <span class="flag next">${esc(m)}</span>`).join("")
+      + `<small>${esc(p.team)} · ${esc(p.pos.join("/"))}${p.trend ? ` · ${p.trend} adds today` : ""}`
+      + `${p.role_up.length ? ` · role up: ${esc(p.role_up.join(", "))} absent` : ""}</small>`
+      + `${p.role ? `<small>${esc(p.role)}</small>` : ""}`
+      + `${p.drop ? `<small class="drop">drop ${esc(p.drop)}</small>` : ""}</th>`
+      + `<td class="n s1${p.value < 0 ? " neg" : ""}">${fmt(p.value)}</td>`
+      + `<td class="n wide${p.next7 < 0 ? " neg" : ""}">${fmt(p.next7)}</td>`
+      + `<td class="n${p.playoff < 0 ? " neg" : ""}">${pct(p.playoff)}</td>`
+      + `<td class="n${p.week < 0 ? " neg" : ""}">${pct(p.week)}</td><td class="n wide">${fmt(p.recent)}</td>`
+      + `<td class="n wide lk" title="${esc(p.luck_cats)}">${esc(p.luck_text)}</td>`
+      + `<td class="n">${games(p)}</td>`
+      + DATA.days.map((d, i) => `<td class="day${i ? "" : " s1"}${sel(i)}">${p.fits[i] ? DOT_FIT
+        : p.plays[i] ? DOT_GAME : ""}${p.b2b[i] ? B2B : ""}</td>`).join("") + `</tr>`).join("")
+      + `</tbody>`;
+  $("fa-table").querySelectorAll("th.sort button").forEach(b => {
+    b.onclick = () => {
+      const key = b.dataset.sort;
+      state.asc = key === "luck" && (state.sort === "luck" ? !state.asc : true);
+      state.sort = key; render();
+    };
+    // render() makes a new table. The sort button that had the focus gets it again.
+    if (focus && b.dataset.sort === focus) b.focus();
+  });
+}
+
+$("fit-only").onchange = e => { state.fit = e.target.checked; render(); };
+// Clear days hides itself, so the focus goes to the first day chip.
+$("fa-clear-days").onclick = () => {
+  state.days.clear(); render();
+  const first = $("day-chips").querySelector("button");
+  if (first) first.focus();
+};
+// Reset filters restores the defaults: no days, no positions, no teams, only games that fill an open slot, sort by Val.
+// It also removes the filters of a plan link from the URL, so that a reload shows the defaults.
+$("fa-reset").onclick = () => {
+  state.days.clear(); state.pos.clear(); state.teams.clear(); state.fit = true; state.sort = "value"; state.asc = false;
+  $("fit-only").checked = true; $("fa-from").hidden = true;
+  try { if (location.search) history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+  render();
+};
+// The team plan of the Adds plan page (issues 140 and 165) links here with the filters in the URL: days (the dates,
+// for example 2027-01-07), pos (the slots, empty for Util: any position), teams, and from (the text of the line).
+// A date that is not a day of the table does not set a filter.
+const list = s => (s || "").split(",").filter(Boolean);
+function fromPlan() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("from")) return false;
+  const dates = list(q.get("days"));
+  state.days = new Set(DATA.days.map((d, i) => dates.includes(d.date) ? i : -1).filter(i => i >= 0));
+  state.pos = new Set(list(q.get("pos")));
+  state.teams = new Set(list(q.get("teams")));
+  $("fa-from-text").textContent = `Filters from the team plan: ${q.get("from")}.`;
+  $("fa-from").hidden = false;
+  return true;
+}
+chips();
+const linked = fromPlan();
+render();
+if (linked) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("fa").scrollIntoView({behavior: still ? "auto" : "smooth", block: "start"});
+  $("fa-count").focus({preventScroll: true});
+}
+</script></section>
+<section id="waivers"><h2>Waiver players</h2>
+<table class="wv lab-t" id="wv-table"><caption class="vh">Waiver players, best value first</caption><thead><tr><th scope="col" class="l">Team</th><th scope="col" class="l">Player</th><th scope="col" class="s1">Clears</th><th scope="col">First day</th><th scope="col" class="s1">Val</th></tr></thead><tbody><tr><td class="band" style="--team:#0c2340;--team-ink:#ffffff">MIN</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=jonathan-kuminga" data-player="jonathan-kuminga">Jonathan Kuminga</a></b> <span class="status" title="Questionable">Q</span> <span class="status" title="Waiver claim, not sure. Clears Sun 12/27.">W</span><small>MIN · SF/PF</small></th><td class="s1">Sun 12/27</td><td>Mon 12/28</td><td class="n s1">+0.83</td></tr><tr><td class="band" style="--team:#00538c;--team-ink:#ffffff">DAL</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=zaccharie-risacher" data-player="zaccharie-risacher">Zaccharie Risacher</a></b> <span class="status" title="Waiver claim, not sure. Clears Sun 12/27.">W</span><small>DAL · SF/PF</small></th><td class="s1">Sun 12/27</td><td>Mon 12/28</td><td class="n s1">-0.82</td></tr><tr><td class="band" style="--team:#98002e;--team-ink:#ffffff">MIA</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=pelle-larsson" data-player="pelle-larsson">Pelle Larsson</a></b> <span class="status" title="Waiver claim, not sure. Clears Mon 12/28.">W</span><small>MIA · SG/SF</small></th><td class="s1">Mon 12/28</td><td>Tue 12/29</td><td class="n s1">-0.02</td></tr><tr><td class="band" style="--team:#1d42ba;--team-ink:#ffffff">DET</td><th class="pl" scope="row"><b><a class="lab-pname" href="#player=kevin-huerter" data-player="kevin-huerter">Kevin Huerter</a></b> <span class="status" title="Waiver claim, not sure. Clears Sun 12/27.">W</span><small>DET · SG/SF</small></th><td class="s1">Sun 12/27</td><td>Mon 12/28</td><td class="n s1">-2.00</td></tr></tbody></table>
+<p class="legend">First day: the first day that he can play for you, the day after he clears waivers. Val: the same Val as in the free-agent table. W: a waiver claim. It is not sure: a team with a higher waiver priority can claim him first. A claim uses an add.</p></section>
+<section id="role-up"><h2>Role up</h2>
+<ul><li>Moussa Diabate is absent. Role up: Tidjane Salaün (CHA), Grant Williams (CHA), PJ Hall (CHA).</li><li>Rui Hachimura is absent. Role up: Derrick Jones Jr. (DEN), Marvin Bagley III (DEN), Julian Strawther (DEN), Cam Whitmore (DEN), DaRon Holmes II (DEN), Bryce Hopkins (DEN), Alpha Diallo (DEN).</li><li>Jabari Smith Jr. is absent. Role up: Clint Capela (HOU), Steven Adams (HOU), Oscar Tshiebwe (HOU), Julian Phillips (HOU), Jae&#x27;Sean Tate (HOU), Isaiah Crawford (HOU).</li><li>Goga Bitadze is absent. Role up: Wendell Carter Jr. (ORL), Nikola Vučević (ORL).</li><li>Zion Williamson is absent. Role up: Saddiq Bey (NO), Yves Missi (NO).</li><li>Terrence Shannon Jr. is absent. Role up: Bones Hyland (MIN), Jonathan Kuminga (MIN).</li><li>Jalen Smith is absent. Role up: Nic Claxton (CHI), Leonard Miller (CHI).</li><li>Jonathan Kuminga is absent. Role up: Terrence Shannon Jr. (MIN).</li><li>Anthony Davis is absent. Role up: Deandre Ayton (WSH), Will Riley (WSH).</li></ul>
+<p class="legend">Absent: he started most of his recent games, then missed the last games of his team. His backups can get more minutes. Their recent line does not show the new role yet. The mark changes no value.</p></section>
+</div></main>
+<dialog class="lab-pmodal" id="lab-pmodal" aria-label="Player profile">
+<div class="lab-pm-bar"><span class="lab-pm-k">Player profile</span>
+<a class="lab-pm-full" id="lab-pm-full" href="../players/">Open full profile</a>
+<button type="button" class="lab-pm-close" id="lab-pm-close">Close <span aria-hidden="true">×</span></button></div>
+<div class="lab-card" id="lab-pm-card"></div>
+<div class="lab-tt" id="lab-tt" role="tooltip" hidden></div>
+</dialog>
+<style>
+/* The player card (issue 186). Each rule has the scope .lab-card, so the page rules do not change the card. */
+.lab-card, .lab-card *, .lab-card *::before, .lab-card *::after { box-sizing: border-box; }
+.lab-card { background: var(--lab-stock); color: var(--lab-ink); font: 400 13px/1.35 var(--lab-face);
+  font-variant-numeric: tabular-nums; text-align: left; }
+.lab-card h2, .lab-card h3, .lab-card p, .lab-card ul, .lab-card dl, .lab-card dd { margin: 0; padding: 0; border: 0;
+  letter-spacing: normal; color: inherit; }
+.lab-card a { color: var(--mark); }
+.lab-card :focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
+.lab-card .lc-msg { padding: 18px 0; color: var(--lab-mute); }
+.lab-card .lc-head { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 16px; padding-bottom: 8px;
+  border-bottom: 3px solid var(--mark); }
+.lab-card .lc-band { flex: none; width: 54px; display: flex; align-items: center; justify-content: center;
+  background: var(--team); color: var(--team-ink); font-weight: 900; font-stretch: 70%; font-size: 19px; }
+.lab-card .lc-name { color: var(--mark); font-weight: 900; font-stretch: 66%; font-size: 38px; line-height: .9;
+  text-transform: uppercase; }
+.lab-card .lc-sub { margin-top: 3px; font-size: 12px; color: var(--lab-mute); }
+.lab-card .lc-sub b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-kv { display: flex; align-items: flex-end; }
+.lab-card .lc-kv div { padding: 0 12px; border-left: 1px solid var(--lab-rule); }
+.lab-card .lc-kv dt { font-size: 11px; color: var(--lab-mute); }
+.lab-card .lc-kv dd { font-weight: 900; font-stretch: 75%; font-size: 24px; line-height: 1; }
+.lab-card .lc-kv dd small { margin-left: 3px; font-size: 11px; font-weight: 600; font-stretch: 100%;
+  color: var(--lab-mute); }
+.lab-card .lc-sigs { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; max-width: 330px;
+  list-style: none; }
+.lab-card .lc-sigs a { display: flex; gap: 6px; align-items: baseline; color: var(--lab-ink); text-decoration: none;
+  font-size: 12px; }
+.lab-card .lc-sigs a:hover .lc-t { text-decoration: underline; }
+.lab-card .lc-sig-k { flex: none; padding: 0 4px; border: 1.5px solid var(--lab-ink); font-size: 10.5px;
+  font-weight: 800; white-space: nowrap; }
+.lab-card .lc-none { font-size: 12px; color: var(--lab-mute); }
+.lab-card .lc-none b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-info { position: relative; margin-left: auto; align-self: flex-start; }
+.lab-card .lc-info summary { list-style: none; cursor: pointer; width: 22px; height: 22px; display: flex;
+  align-items: center; justify-content: center; border: 1.5px solid var(--lab-ink); color: var(--lab-ink);
+  font-weight: 900; font-size: 13px; font-style: italic; }
+.lab-card .lc-info summary::-webkit-details-marker { display: none; }
+.lab-card .lc-info[open] summary { background: var(--lab-ink); color: var(--lab-stock); }
+.lab-card .lc-pop { position: absolute; right: 0; top: 28px; z-index: 20; width: min(560px, 86vw); max-height: 70vh;
+  overflow: auto; padding: 10px 14px; border: 1.5px solid var(--lab-ink); background: var(--lab-stock);
+  color: var(--lab-ink); font-size: 12px; }
+.lab-card .lc-pop h3 { margin: 0 0 4px; font-weight: 900; font-stretch: 75%; font-size: 15px; text-transform: uppercase; }
+.lab-card .lc-pop ul { padding-left: 16px; }
+.lab-card .lc-pop li { margin: 4px 0; }
+.lab-card .lc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin-top: 10px; }
+.lab-card .lc-q { min-width: 0; display: flex; flex-direction: column; }
+.lab-card .lc-q h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; padding-bottom: 3px;
+  border-bottom: 1px solid var(--mark); font-weight: 900; font-stretch: 75%; font-size: 17px; line-height: 1.1;
+  text-transform: uppercase; scroll-margin-top: 60px; }
+.lab-card .lc-body { margin-top: 6px; }
+.lab-card .lc-empty { display: flex; align-items: center; justify-content: center; min-height: 120px; padding: 18px; }
+@media (min-width: 800px) {
+  .lab-card .lc-grid { grid-template-rows: auto 1fr; }
+  .lab-card .lc-q[id$="-q-cats"] { grid-area: 1 / 2 / span 2; }
+}
+@media (max-width: 799px) {
+  .lab-card .lc-grid { grid-template-columns: 1fr; gap: 12px; }
+  .lab-card .lc-q { padding: 10px 12px; border: 1.5px solid var(--lab-rule); }
+  .lab-card .lc-info { margin-left: 0; }
+  .lab-card .lc-kv div:first-child { padding-left: 0; border-left: 0; }
+}
+/* The player modal (issue 186): a large centered dialog. Below 800px, a full-screen sheet. */
+/* inline-block: the link box is the line box of the name, so it stays in the name cell. */
+a.lab-pname { display: inline-block; color: inherit; text-decoration: underline; text-decoration-thickness: 1px;
+  text-underline-offset: 3px; }
+a.lab-pname:hover { color: var(--mark); text-decoration-thickness: 2px; }
+a.lab-pname:focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
+dialog.lab-pmodal { box-sizing: border-box; width: min(1240px, calc(100vw - 48px)); max-width: none;
+  max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain;
+  border: 1.5px solid var(--lab-ink); border-radius: 0; background: var(--lab-stock); color: var(--lab-ink); }
+dialog.lab-pmodal::backdrop { background: var(--lab-scrim); }
+.lab-pm-bar { display: flex; align-items: center; gap: 6px 14px; padding: 8px 24px 0; font: 400 12px/1.35 var(--lab-face); }
+.lab-pm-k { color: var(--lab-mute); font-weight: 700; }
+.lab-pm-full { color: var(--mark); font-weight: 800; }
+.lab-pm-close { margin-left: auto; min-height: 24px; padding: 3px 9px; border: 1.5px solid var(--lab-ink);
+  border-radius: 0; background: var(--lab-stock); color: var(--lab-ink); font: 800 12px/1.35 var(--lab-face);
+  cursor: pointer; }
+.lab-pm-close:hover { background: var(--lab-ink); color: var(--lab-stock); }
+.lab-pm-bar :focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
+dialog.lab-pmodal .lab-card { padding: 8px 24px 16px; }
+/* The tooltip card of the charts (DESIGN.md "Tooltips"). It sits in the dialog, in the top layer. */
+.lab-tt { position: fixed; z-index: 50; pointer-events: none; box-sizing: border-box; min-width: 168px;
+  max-width: 260px; padding: 7px 10px 8px; border: 1px solid var(--lamp-off); border-radius: 0;
+  background: var(--lab-stock); color: var(--lab-ink); font: 400 12px/1.3 var(--lab-face);
+  font-variant-numeric: tabular-nums; }
+.lab-tt[hidden] { display: none; }
+.lab-tt .lab-tt-ctx { color: var(--lab-mute); font-size: 11px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.lab-tt .lab-tt-key { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 1px; }
+.lab-tt .lab-tt-num { font-size: 20px; font-weight: 800; font-stretch: 85%; line-height: 1.1; }
+.lab-tt .lab-tt-lab { color: var(--lab-mute); font-size: 11px; }
+.lab-tt .lab-tt-rows { display: grid; grid-template-columns: auto auto; gap: 1px 14px; margin: 4px 0 0;
+  padding-top: 4px; border-top: 1px solid var(--lab-rule); }
+.lab-tt .lab-tt-rows dt { color: var(--lab-mute); white-space: nowrap; }
+.lab-tt .lab-tt-rows dd { margin: 0; text-align: right; white-space: nowrap; }
+@media (max-width: 799px) {
+  dialog.lab-pmodal { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; }
+  .lab-pm-bar { position: sticky; top: 0; z-index: 4; padding: 8px 14px; background: var(--lab-stock);
+    border-bottom: 1px solid var(--lab-rule); }
+  .lab-pm-close { min-height: 32px; padding: 4px 12px; }
+  dialog.lab-pmodal .lab-card { padding: 8px 14px 32px; }
+}
+/* The Categories and Luck quadrant: the heading label, the verdict line and the notes. */
+.lab-card .lc-q h3 .lc-lab { font-size: 12px; font-weight: 700; font-stretch: 100%; text-transform: none;
+  color: var(--lab-mute); }
+.lab-card .lc-cats svg { overflow: visible; }
+.lab-card .lc-cats .lc-verdict { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px;
+  margin: 2px 0 8px; color: var(--lab-mute); font-size: 12px; }
+.lab-card .lc-cats .lc-verdict b { color: var(--lab-ink); font-weight: 900; font-stretch: 75%; font-size: 20px;
+  line-height: 1; }
+.lab-card .lc-cats .lc-verdict strong { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-cats .lab-c-state { margin: 6px 0 0; }
+.lab-card .lc-cats .lc-verdict b.hot, .lab-card .lc-cats .lab-c-state b.hot { color: var(--lab-hot); }
+.lab-card .lc-cats .lc-verdict b.cold, .lab-card .lc-cats .lab-c-state b.cold { color: var(--lab-cold); }
+/* The Role quadrant (issue 187): the bold words of the head labels and the state line. */
+.lab-card .lc-q h3 .lc-lab b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-chart { position: relative; }
+.lab-card p.lab-c-state { margin: 2px 0 0; color: var(--lab-mute); }
+.lab-card p.lab-c-state b { color: var(--lab-ink); }
+/* The Value quadrant (issues 189 and 281). The quadrant label (.lc-lab) has its rule in core/card_cats.py. */
+.lab-card .lc-q h3 .lc-lab b { color: var(--lab-ink); font-weight: 800; }
+.lab-card .lc-q h3 .lc-lab b.hot, .lab-card .lc-value .lab-c-state b.hot { color: var(--lab-hot); }
+.lab-card .lc-q h3 .lc-lab b.cold, .lab-card .lc-value .lab-c-state b.cold { color: var(--lab-cold); }
+.lab-card .lc-value .lab-c-state { margin: 2px 0 0; }
+.lab-card .lc-value .lc-why { margin: 0 0 10px; font-size: 12px; }
+</style>
+<script>
+window.LabCard = (() => {
+  const QUADS = [["role", "Role", "No minutes chart yet."], ["cats", "Categories and Luck", "No category chart yet."], ["value", "Value", "No value chart yet."]];
+  // The methods notes of the quadrant fills (profile.FILLS): each gives the HTML of its <li> items, or "".
+  const NOTES = [(p, d) => {
+  const c = p.cats || (d.players.find(x => x.cats) || {}).cats, m = d.meta.luck, esc = LabCard.esc;
+  let out = "";
+  if (c && c.rows && c.rows.length) {
+    const ks = c.rows.map(r => `${esc(r.cat)} ${r.k}`).join(", ");
+    out += "<li><b>Categories.</b> The box is the middle half of his ESPN games, and the line in it is the median. A "
+      + "whisker ends at his last game within 1.5 box widths. A small dot is a game outside the whiskers. The large dot "
+      + "is his average: from NBA.com when the luck of the category is ready, else from ESPN. "
+      + "Swing: his SD / the usual SD of a player with his average (10 or more games). "
+      + `Percentile: his place in the pool, the top ${c.pool} players by projected value. It ranks the season line, `
+      + `shrunk toward a target: (n × season + k × target) / (n + k), with n games and k in games: ${ks}. The target is `
+      + "the expected makes per game of the Luck page when the category is ready there (AST, REB, 3PM). Else it is the "
+      + "projection.</li>";
+  }
+  if (m) {
+    const need = Object.entries(m.min_chances).map(([cat, n]) => `${esc(cat)} ${n}`).join(", ");
+    out += "<li><b>Luck.</b> The numbers of the Luck page. Expected = his chances × his baseline rate (his 2025-26 rate, "
+      + "shrunk toward the league rate). Chances: PTS shots (each kind of shot has its own rate), REB rebound chances, AST "
+      + "potential assists, 3PM 3-point attempts, BLK contested 2-point shots, STL deflections. z = (actual − expected) / "
+      + "the spread of chance. Luck = the sum of the z / the square root of their count, corrected for the 3-pointers that "
+      + "PTS and 3PM share. Luck percentile: 99 is the luckiest. Under 1 from 0: as expected. From 2: no "
+      + `"slightly". A real change of skill also moves it. A category needs ${m.min_games} games and these chances: ${need}.`
+      + (p.luck && p.luck.z != null ? ` The overall luck of ${esc(p.name)}: ${LabCard.val(p.luck.z)}.</li>` : "</li>");
+  }
+  return out;
+}, (p, d) => {
+  const r = p.role || (d.players.find(x => x.role) || {}).role;
+  if (!r) return "";
+  return "<li><b>Role.</b> His last 10 games played. Garbage time: the last part of a game, after the leader has about "
+    + "a 99% chance to win for good. The lead is 10 or more when it starts, and it never falls to 5 or fewer after that. "
+    + `Close game: the margin is 5 points or fewer at some time in the last ${r.late} minutes of the fourth quarter or of `
+    + `an overtime. Closed: he played half or more of the last ${r.late} minutes of a close game. Fouls: ESPN `
+    + "play-by-play, with no technical fouls. Minutes signal: "
+    + `the ${r.window}-game average of his total minutes is outside the normal range, the season mean ± 2 × spread / `
+    + `√${r.window}. The spread mixes his own spread with a league spread worth 4 games.</li>`;
+}, (p, d) => {
+  const m = d.meta.value, sgn = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+  if (!m) return "";
+  const lines = m.tiers.map(([r, v]) => `Top ${r} ${sgn(v)}`).join(", ");
+  return `<li><b>Value.</b> The value of each ESPN game above the replacement free agent, on the scale of Val. `
+    + (lines ? `Tier lines: the season average of the player at that rank, among ${m.pool} players with ${m.pool_games} or more games (${lines}). `
+      + `"Playing like": the place of his last ${m.recent} average among the season averages of the other players. `
+      : `The tier lines and the ranks need ${m.tier_players} players with ${m.tier_games_low} or more games. `)
+    + (m.past_season ? `Normal shooting: his real shots at his normal rates, for him and for the other players. A normal rate mixes his ${m.past_season} `
+      + `baseline of the Luck page with his other games this season. ` : "No NBA.com stats: no normal shooting. ")
+    + `The color gets stronger from ${m.color_from} to ${m.color_full} of value. The words hot and cold show from ${m.word_cut}, and on the largest effect from ${m.heat_cut}. `
+    + `Above +${m.cap}, the scale is compressed. Usual usage: his season average, weighted by minutes. `
+    + `Why: his season to his last ${m.recent}. Flat: a change of less than ${m.flat_cut} minutes or usage points. Shooting: hot or cold when it moves `
+    + `the average by ${m.heat_cut} or more. Other stats (REB, AST, STL and BLK a minute): up or down from ${m.other_cut}. `
+    + `Signal: duds (below 0) or spikes (${m.spike == null ? "–" : sgn(m.spike)} or more, the Val of the player at rank ${m.spike_rank}) in `
+    + `${Math.round(m.rate_flag * 100)}% or more of ${m.consistency_min_games} or more games.</li>`;
+}];
+  const MAX = 3;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const val = v => v == null ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
+  const fill = {};
+  const out = { data: null, fill, esc, val };
+  let loading = null;
+  out.load = () => {
+    if (!loading) {
+      loading = fetch("../players/players.json").then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+        .then(d => { d.bySlug = new Map(d.players.map(p => [p.slug, p])); out.data = d; return d; });
+      loading.catch(() => { loading = null; });  // the next open tries the file again
+    }
+    return loading;
+  };
+  // No chip is red, because red means hot on the card (#279). ▼ and the text give a warning.
+  const signals = p => {
+    const s = (p.signals || []).slice(0, MAX);
+    if (!s.length) return '<li class="lc-none"><b>No signals: playing to projection</b></li>';
+    return s.map(x => `<li><a href="#" data-q="${esc(x.quadrant)}"><span class="lc-sig-k">`
+      + `${esc(x.kind)} ${x.up ? "▲" : "▼"}</span><span class="lc-t">${esc(x.text)}</span></a></li>`).join("");
+  };
+  const methods = (d, p) => {
+    const m = d.meta, log = m.log_first ? ` ESPN games in the rotation log, ${esc(m.log_first)} to ${esc(m.log_last)}.` : "";
+    return '<h3>Methods and data</h3><ul>'
+      + `<li><b>Players.</b> Each rostered player of the league (${m.rostered}), and each free agent with a Val above 0 (above the replacement free agent) or ${m.min_games} or more games (${m.free_agents}).</li>`
+      + `<li><b>Owners.</b> The Yahoo rostered list of ${esc(m.made)}.</li>`
+      + (m.has_val ? `<li><b>Val.</b> The Val of the Free agents page: ${m.val_basis ? esc(m.val_basis) + " " : ""}Value above a replacement free agent (0 = the free agent at rank ${m.replacement_rank} by value). A player who is in no Yahoo list of the run (no free-agent list and no rostered list) has no Val.</li>`
+        : "<li><b>Val.</b> The run has no replacement free agent, so no player has a Val.</li>")
+      + (m.projections ? `<li><b>Projections.</b> <code>${esc(m.projections)}</code>.</li>` : "")
+      + (log ? `<li><b>Games.</b>${log}</li>` : "")
+      + NOTES.map(note => note(p, d)).join("")
+      + `<li><b>Signals.</b> Each signal comes from a rule of a quadrant and links to it. The header shows ${MAX} at most.</li></ul>`;
+  };
+  // The tooltip card of a card root. In the modal: #lab-tt, in the dialog (the top layer). On the Players page:
+  // #lab-tt-page, outside the closed dialog, so that it can show.
+  out.tip = root => document.getElementById(root.closest("dialog") ? "lab-tt" : "lab-tt-page");
+  // The tooltip card (DESIGN.md "Tooltips"): the context line, the key number and its label, then the rows. The card
+  // goes beside the mark, never over it, and stays 8px inside the viewport.
+  const showTip = (tip, spec, mark) => {
+    const add = (parent, tag, cls, s) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (s != null) node.textContent = s;
+      parent.appendChild(node);
+      return node;
+    };
+    tip.replaceChildren();
+    add(tip, "div", "lab-tt-ctx", spec.ctx);
+    const key = add(tip, "div", "lab-tt-key");
+    add(key, "span", "lab-tt-num", spec.value);
+    add(key, "span", "lab-tt-lab", spec.label);
+    if (spec.rows && spec.rows.length) {
+      const dl = add(tip, "dl", "lab-tt-rows");
+      spec.rows.forEach(([a, b]) => { add(dl, "dt", null, a); add(dl, "dd", null, b); });
+    }
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, gap = 12, pad = 8;
+    let x = mark.right + gap, y = (mark.top + mark.bottom) / 2 - h / 2;
+    if (x + w > innerWidth - pad) x = mark.left - gap - w;
+    if (x < pad) {
+      x = Math.max(pad, Math.min(innerWidth - pad - w, (mark.left + mark.right) / 2 - w / 2));
+      y = mark.top - gap - h >= pad ? mark.top - gap - h : mark.bottom + gap;
+    }
+    y = Math.max(pad, Math.min(innerHeight - pad - h, y));
+    tip.style.left = Math.round(x) + "px";
+    tip.style.top = Math.round(y) + "px";
+  };
+  // The one tooltip function of the quadrant fills. target: a chart target in the card root. The target must have the
+  // class lab-c-hit (core/chart.py): the tap rule below hides the card on a tap outside each lab-c-hit element.
+  // spec: {ctx, value, label, rows: [[name, value]]}. markAt(): the viewport box {left, right, top, bottom} of the
+  // marks of the target. A mouse shows the card on enter and hides it on leave. A tap shows it and keeps it. The focus
+  // shows it.
+  out.bindTip = (target, root, spec, markAt) => {
+    const tip = out.tip(root);
+    if (!tip) return;
+    // A new card hides the crosshair of another target first. A tap on a target stops the event, so the tap rule
+    // below does not see it. bindCrosshair() of this target, bound after bindTip(), then shows its own line.
+    const on = () => { hideCross(); showTip(tip, spec, markAt()); };
+    const off = () => { tip.hidden = true; };
+    target.setAttribute("aria-describedby", tip.id);
+    target.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") on(); });
+    target.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") off(); });
+    target.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") { on(); e.stopPropagation(); } });
+    target.addEventListener("focus", on);
+    target.addEventListener("blur", off);
+  };
+  // The one crosshair function of the trend charts (DESIGN.md "Tooltips"): a 1px lab-c-cross line through the game
+  // column of target for the full plot height. cross: the <line class="lab-c-cross"> of the chart, with
+  // visibility="hidden". x: the x of the game column in the units of the SVG. The line follows the show and hide rules of
+  // bindTip(): a mouse shows it on enter and hides it on leave, a tap or the focus shows it, and a blur, a tap outside
+  // each lab-c-hit element, a scroll or Escape hides it.
+  // Order: call bindTip() on a target before bindCrosshair(). The show of bindTip() hides the crosshair of the last
+  // target first, and this function then shows the line of this target.
+  let crossShown = null;
+  const hideCross = () => { if (crossShown) crossShown.setAttribute("visibility", "hidden"); crossShown = null; };
+  out.bindCrosshair = (target, cross, x) => {
+    const on = () => {
+      hideCross();
+      cross.setAttribute("x1", String(x)); cross.setAttribute("x2", String(x)); cross.setAttribute("visibility", "visible");
+      crossShown = cross;
+    };
+    target.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") on(); });
+    target.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideCross(); });
+    target.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") on(); });
+    target.addEventListener("focus", on);
+    target.addEventListener("blur", hideCross);
+  };
+  document.addEventListener("pointerdown", e => { if (!(e.target.closest && e.target.closest(".lab-c-hit"))) hideCross(); });
+  window.addEventListener("scroll", hideCross, { passive: true, capture: true });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") hideCross(); });
+  // A tap outside a chart target, a scroll or Escape hides the card. In the modal, the dialog handles Escape: the
+  // first Escape hides the card, the next one closes the modal. The modal also hides the card on its own scroll.
+  const hideTips = () => document.querySelectorAll(".lab-tt").forEach(t => { t.hidden = true; });
+  document.addEventListener("pointerdown", e => { if (!(e.target.closest && e.target.closest(".lab-c-hit"))) hideTips(); });
+  window.addEventListener("scroll", hideTips, { passive: true });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !(e.target.closest && e.target.closest("dialog"))) hideTips();
+  });
+  // root: the .lab-card element. p: one player of the file. d: the file. id: a prefix for the ids of the card.
+  out.render = (root, p, d, id) => {
+    const owner = p.owner ? `${esc(p.owner)}${p.mine ? " (you)" : ""}` : "FA";
+    root.innerHTML = `<header class="lc-head">
+<div class="lc-band" style="${esc(d.bands[p.team] || d.bands[""])}">${esc(p.team || "–")}</div>
+<div class="lc-who"><h2 class="lc-name" id="${id}-name">${esc(p.name)}</h2>
+<p class="lc-sub">${esc(p.pos || "–")} · <b>${owner}</b></p></div>
+<dl class="lc-kv"><div><dt>Val</dt><dd>${val(p.val)}</dd></div></dl>
+<ul class="lc-sigs" aria-label="Signals">${signals(p)}</ul>
+<details class="lc-info"><summary aria-label="Methods and data" title="Methods and data">i</summary>
+<div class="lc-pop">${methods(d, p)}</div></details>
+</header>
+<div class="lc-grid">${QUADS.map(([k, t]) => `<section class="lc-q" id="${id}-q-${k}" aria-labelledby="${id}-h-${k}">`
+      + `<h3 id="${id}-h-${k}" tabindex="-1">${t}</h3><div class="lc-body" data-q="${k}"></div></section>`).join("")}</div>`;
+    QUADS.forEach(([k, , empty]) => {
+      const body = root.querySelector(`.lc-body[data-q="${k}"]`);
+      if (fill[k]) fill[k](body, p, d);
+      else body.innerHTML = `<div class="lab-c-empty lc-empty">${empty}</div>`;
+    });
+    root.querySelectorAll(".lc-sigs a").forEach(a => a.addEventListener("click", e => {
+      e.preventDefault();
+      const h = document.getElementById(`${id}-h-${a.dataset.q}`);
+      if (h) { h.scrollIntoView({ block: "nearest" }); h.focus({ preventScroll: true }); }
+    }));
+  };
+  return out;
+})();
+(() => {
+  const C = window.LabCard, G = {"SLIM": 480, "T": 22, "ROW": 92, "BOX": 22, "Z": 3.5, "wide": {"L": 92, "R": 158, "GAP": 26, "PCT": 62}, "slim": {"L": 64, "R": 104, "GAP": 16, "PCT": 44}}, R_AVG = 6, R_OUT = 2.5, CHAR_W = 5.6;
+  const esc = C.esc, NO_DATA = "No projection: no category ranks.";
+  const n2 = v => String(Math.round(v * 100) / 100);
+  const f1 = v => v == null ? "–" : (Math.round(v * 10) / 10).toFixed(1);
+  const f2 = v => v == null ? "–" : v.toFixed(2);
+  const sgn = v => { const t = Math.abs(v).toFixed(2); return (+t === 0 ? "" : v > 0 ? "+" : "−") + t; };
+  const ord = v => {
+    const n = Math.round(v), t = n % 100;
+    return n + ((t >= 11 && t <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+  };
+  const count = k => `${k} ${k === 1 ? "game" : "games"}`;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const tag = (t, a) => `<${t}${Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n2(v) : esc(v)}"`).join("")}/>`;
+  const text = (x, y, s, kind, anchor) => `<text class="lab-c-${kind}" x="${n2(x)}" y="${n2(y)}"`
+    + (anchor ? ` text-anchor="${anchor}"` : "") + `>${esc(s)}</text>`;
+  const flat = (kind, x1, x2, y) => tag("line", { class: `lab-c-${kind}`, x1, y1: y, x2, y2: y });
+  const up = (kind, x, y1, y2) => tag("line", { class: `lab-c-${kind}`, x1: x, y1, x2: x, y2 });
+  const rect = (kind, x, y, width, height) => tag("rect", { class: `lab-c-${kind}`, x, y, width, height });
+  const dot = (kind, cx, cy, r) => tag("circle", { class: `lab-c-${kind}`, cx, cy, r });
+  // The chances that each category counts, for the tooltip card.
+  const CHANCES = { PTS: "Shots (FGA + FTA)", REB: "Rebound chances", AST: "Potential assists", "3PM": "3-point attempts", BLK: "Contested 2s", STL: "Deflections" };
+  const sideOf = (z, m) => Math.abs(z) < m.zones[0] ? "near" : z > 0 ? "hot" : "cold";
+
+  // The NBA.com games of the player when they differ from his ESPN games, else null.
+  const otherGames = (c, luck) => luck && luck.gp !== c.games ? luck.gp : null;
+  // One row for each category of cats, with the luck of the category. A ready category takes "act" of luck as its
+  // average. The box scores of ESPN (avg) and NBA.com (act) differ for some players.
+  const join = (c, luck, m) => c.rows.map(r => {
+    const k = luck && luck.rows.find(q => q.cat === r.cat);
+    if (k && k.z != null) {
+      return { ...r, ready: true, ch: k.ch, val: k.act, exp: k.exp, z: k.z, luckPct: k.pct, diff: +(k.act - k.exp).toFixed(2),
+        side: sideOf(k.z, m), differs: r.avg != null && f2(r.avg) !== f2(k.act) };
+    }
+    const need = !k ? "no NBA.com stats" : luck.gp < m.min_games ? `${luck.gp} of ${m.min_games} games`
+      : `${k.n} of ${m.min_chances[r.cat]} chances`;
+    return { ...r, ready: false, ch: k ? k.ch : null, val: r.avg, need };
+  });
+
+  const verdict = (luck, m) => {
+    if (!luck || luck.z == null) {
+      const why = !luck ? "No NBA.com stats for this player." : luck.gp < m.min_games
+        ? `Too few games for luck: ${luck.gp} of ${m.min_games}.` : "Too few chances for luck in each category.";
+      return `<p class="lc-verdict"><b>No luck yet</b><span>${why}</span></p>`;
+    }
+    // The rank counts from the nearer end.
+    const n = m.players, last = n - luck.rank + 1, [place, word] = luck.rank <= last ? [luck.rank, "luckiest"] : [last, "unluckiest"];
+    const ready = luck.rows.filter(r => r.z != null).length, all = luck.rows.length;
+    return `<p class="lc-verdict"><b class="${sideOf(luck.z, m)}">${esc(luck.verdict)}</b>`
+      + `<span><strong>${ord(luck.pct)} percentile luck</strong> · ${place === 1 ? "" : `${ord(place)} `}${word} of ${n} players`
+      + `${ready < all ? ` from ${ready} of ${all} categories` : ""}</span></p>`;
+  };
+
+  const KEY = "Dot: his average ± SD. Box: the middle half of his games. Line in the box: the median. Gray tick: the "
+    + 'expected value. <b class="hot">Red</b> or <b class="cold">blue</b> bar: the part from luck. Gray bar: within 1 SD.<br>'
+    + "Right: luck in SD from expected, on one scale for all categories. A real change of skill also moves luck.";
+  // The key of the marks, then the notes that depend on the player.
+  const state = (c, rows, gp) => {
+    const out = [KEY], { most, least } = c.swing_note;
+    if (!c.games) out.push("<b>No games yet:</b> the percentile ranks his projection.");
+    else if (c.games < 5) out.push(`<b>Too few games for a box:</b> ${c.games} of 5. Each small dot is a game.`);
+    const part = (word, s) => s ? [`<b>${esc(s[0])}</b> ${word} (${s[1].toFixed(1)}×)`] : [];
+    const swings = [...part("swings more", most), ...part("is steadier", least)];
+    if (swings.length) out.push(`SD vs usual for his average: ${swings.join(", ")}.`);
+    const differ = rows.filter(r => r.differs).map(r => `${esc(r.cat)} ${f2(r.avg)}`);
+    if (gp != null && rows.some(r => r.ready)) {
+      out.push(`Average: NBA.com, ${count(gp)}. Box: ESPN, ${count(c.games)}.${differ.length ? ` ESPN average: ${differ.join(", ")}.` : ""}`);
+    } else if (differ.length) out.push(`The average is from NBA.com. ESPN, the source of the box, has a different average: ${differ.join(", ")}.`);
+    return out.join("<br>");
+  };
+
+  // gp: otherGames(). With it, the rows of each source come after the games of that source.
+  const specOf = (r, c, gp) => {
+    const two = gp != null, weight = `punt weight ${r.w.toFixed(2)}`, sd = r.sd == null ? "" : `± ${f1(r.sd)}`, split = two && r.ready;
+    const games = split ? "" : two ? ` · ${c.games} ESPN ${c.games === 1 ? "game" : "games"}` : ` · ${count(c.games)}`;
+    const rows = r.ready ? [["Expected", `${f2(r.exp)} (${sgn(r.diff)})`], ["Luck z · percentile", `${sgn(r.z)} · ${ord(r.luckPct)}`]]
+      : [["Luck", "not ready"], ["Reason", r.need]];
+    if (two && !r.ready) rows.push(["NBA.com games", String(gp)]);
+    if (r.ch != null) rows.push([CHANCES[r.cat] || "Chances", `${f1(r.ch)} a game`]);
+    if (split) rows.push(["ESPN games", String(c.games)], ["SD", sd || "–"]);
+    rows.push(["Middle half", r.box ? `${f1(r.box[1])} to ${f1(r.box[3])}` : "–"], ["Low to high", r.low == null ? "–" : `${r.low} to ${r.high}`],
+      ["Projection", `${f1(r.line)} (${ord(r.proj)} pct)`]);
+    return { ctx: `${r.cat}${games} · ${weight}`, value: f2(r.val),
+      label: split ? `a game · ${gp} NBA.com ${gp === 1 ? "game" : "games"}` : sd ? `${sd} a game` : "a game", rows };
+  };
+  const aria = (s, r) => `${s.ctx}. ${s.value} ${s.label}. Percentile ${ord(r.now)}. ` + s.rows.map(([a, b]) => `${a} ${b}`).join(". ");
+
+  // The games of a category: the box, the whiskers and the outliers. With no box, one dot for each game.
+  const games = (r, x, cy) => {
+    let s = flat("track", x(0), x(r.top), cy);
+    if (r.box) {
+      const [lo, q1, med, q3, hi] = r.box.map(x), h = G.BOX / 2;
+      s += flat("whisker", lo, q1, cy) + flat("whisker", q3, hi, cy) + up("whisker", lo, cy - h / 2, cy + h / 2)
+        + up("whisker", hi, cy - h / 2, cy + h / 2) + rect("box", q1, cy - h, Math.max(3, q3 - q1), G.BOX) + up("median", med, cy - h, cy + h);
+    }
+    return s + (r.dots || []).map(v => dot("game", x(v), cy, R_OUT)).join("");
+  };
+  // The luck strip. A zone starts at one step and ends at the next, with a 1px gap.
+  const strip = (r, zx, cy, m) => {
+    const steps = [...m.zones, G.Z], TIER = ["", "one", "two", "far"];
+    const zone = (a, b, kind) => rect(kind, zx(a) + 0.5, cy - 9, zx(b) - zx(a) - 1, 18);
+    let s = zone(-steps[0], steps[0], "even");
+    for (let i = 1; i < steps.length; i++) {
+      s += zone(-steps[i], -steps[i - 1], `cold lab-c-${TIER[i]}`) + zone(steps[i - 1], steps[i], `hot lab-c-${TIER[i]}`);
+    }
+    return s + up("rim", zx(0), cy - 9, cy + 9) + flat(`${r.side}-line`, zx(0), zx(r.z), cy) + dot(`${r.side} lab-c-ring`, zx(r.z), cy, R_AVG);
+  };
+  // The expected value below the box: a tick, the bar from it to the average (X), and its label.
+  const expected = (r, x, X, cy, low, name, from, to) => {
+    const E = x(r.exp), a = Math.min(X, E), b = Math.max(X, E), label = `${name} ${f2(r.exp)}`, w = label.length * CHAR_W + 8;
+    // The label goes on the side of the expected value, if it has room there.
+    const left = a - w >= from, right = b + w <= to, before = X >= E ? left || !right : left && !right;
+    return rect(r.side === "near" ? "normal" : r.side, a, low - 4, b - a, 8) + up("mean", X, cy, low + 6) + up("expected", E, low - 7, low + 7)
+      + (before ? text(a - 6, low + 4, label, "note", "end") : text(b + 6, low + 4, label, "note"));
+  };
+
+  // The chart at the panel width W: its height, the SVG text and a hit row for each category.
+  const draw = (W, rows, c, m, gp) => {
+    const slim = W < G.SLIM, { L, R, GAP, PCT } = slim ? G.slim : G.wide, end = W - R - GAP, hits = [];
+    const zx = z => W - R + 14 + (R - 22) * (clamp(z, -G.Z, G.Z) + G.Z) / (2 * G.Z), mid = zx(0);
+    let s = text(0, 10, "percentile", "note") + text(zx(-G.Z), 10, "◀ cold", "value lab-c-cold-text")
+      + text(zx(G.Z), 10, "hot ▶", "value lab-c-hot-text", "end");
+    rows.forEach((r, i) => {
+      const y = G.T + G.ROW * i, cy = y + 39, low = y + 69, x = v => L + (end - L) * Math.min(r.top, v) / r.top;
+      let a = L, b = end;
+      s += flat("ref", 0, W, y) + text(0, y + 23, r.cat, "cat") + text(0, y + 44, ord(r.now), "pct");
+      s += rect("even", 0, y + 50, PCT, 6) + rect("normal", 0, y + 50, PCT * r.now / 100, 6) + text(0, low + 4, `×${r.w.toFixed(2)}`, "note");
+      s += text(L - 9, cy + 4, "0", "note", "end") + text(end + 6, cy + 4, String(r.top), "note") + games(r, x, cy);
+      if (r.val != null) {
+        const X = x(r.val), head = f2(r.val) + (r.sd == null ? "" : ` ± ${f1(r.sd)}`), half = head.length * CHAR_W / 2;
+        s += text(clamp(X, L + half, end - half), y + 19, head, "value", "middle");
+        if (r.ready) s += expected(r, x, X, cy, low, slim ? "exp." : "expected", L - 8, W - R + 6);
+        s += dot("avg", X, cy, R_AVG);
+        const all = [r.val, ...(r.dots || []), ...(r.box || [])];
+        a = x(Math.min(...all)); b = x(Math.max(...all));
+      }
+      if (r.ready) {
+        const far = r.side !== "near";
+        s += strip(r, zx, cy, m) + text(mid, low + 4, sgn(r.diff) + (far ? ` ${r.side}` : ""), far ? `value lab-c-${r.side}-text` : "value", "middle");
+      } else s += text(mid, cy, "no luck yet", "note", "middle") + text(mid, cy + 15, r.need, "note", "middle");
+      const spec = specOf(r, c, gp);
+      hits.push({ spec, mark: [a - 8, y + 8, b + 8, low + 8] });
+      s += tag("rect", { class: "lab-c-hit", x: 0, y, width: W, height: G.ROW, tabindex: "0", "aria-label": aria(spec, r) });
+    });
+    return { H: G.T + G.ROW * rows.length, s, hits };
+  };
+
+  C.fill.cats = (body, p, d) => {
+    const c = p.cats, m = d.meta.luck, luck = m ? p.luck : null, head = verdict(luck, m);
+    if (!c || !c.rows || !c.rows.length) {
+      const more = luck && luck.z != null ? ' The <a href="../luck/">Luck page</a> has his luck in each category.' : "";
+      body.innerHTML = `<div class="lc-cats">${head}<div class="lab-c-empty lc-empty"><p>${NO_DATA}${more}</p></div></div>`;
+      return;
+    }
+    const h3 = body.previousElementSibling, gp = otherGames(c, luck);
+    const played = gp == null ? count(c.games) : `ESPN ${count(c.games)}, NBA.com ${gp}`;
+    if (h3) h3.insertAdjacentHTML("beforeend", `<span class="lc-lab">${played} · actual vs expected, per game</span>`);
+    const rows = join(c, luck, m), notes = state(c, rows, gp), tip = C.tip(body);
+    let shown = 0;
+    const show = () => {
+      const W = Math.floor(body.clientWidth);
+      if (!W || W === shown) return;
+      shown = W;
+      // The new drawing keeps the focused row and its tooltip card.
+      const at = [...body.querySelectorAll(".lab-c-hit")].indexOf(document.activeElement), open = tip && !tip.hidden;
+      const { H, s, hits } = draw(W, rows, c, m, gp);
+      body.innerHTML = `<div class="lc-cats">${head}<svg class="lab-chart" viewBox="0 0 ${W} ${H}" role="group"`
+        + ` aria-label="The spread of his games, his average and the expected value in each category">${s}</svg>`
+        + `<p class="lab-c-state">${notes}</p></div>`;
+      const svg = body.querySelector("svg");
+      svg.querySelectorAll(".lab-c-hit").forEach((hit, i) => {
+        const { spec, mark } = hits[i];
+        C.bindTip(hit, body, spec, () => {
+          const box = svg.getBoundingClientRect(), q = box.width / W;
+          return { left: box.left + mark[0] * q, top: box.top + mark[1] * q, right: box.left + mark[2] * q, bottom: box.top + mark[3] * q };
+        });
+      });
+      if (at >= 0) {
+        svg.querySelectorAll(".lab-c-hit")[at].focus({ preventScroll: true });
+        if (tip) tip.hidden = !open;
+      }
+    };
+    show();
+    new ResizeObserver(show).observe(body);
+  };
+})();
+(() => {
+  const LC = window.LabCard;
+  if (!LC) return;
+  // The canvas width, the panel width that gets its own drawing, the top of the lanes, and the row and bar heights.
+  const WIDE = 580, SLIM = 500, T = 42, ROW = 22, BAR = 7;
+  const QUARTER = 720, REG = 2880;  // seconds
+  const FOUL_GAP = 9;  // the smallest gap between two foul numbers
+  const COLORS = ["lab-c-qone", "lab-c-qtwo", "lab-c-qthree", "lab-c-qfour", "lab-c-ot"];
+  const esc = LC.esc;
+  const n = v => { const t = (+v).toFixed(2).replace(/\.?0+$/, ""); return t === "-0" ? "0" : t; };
+  const tag = (name, a) => `<${name}${Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : esc(v)}"`).join("")}/>`;
+  const text = (x, y, s, cls, anchor) => `<text class="${cls}" x="${n(x)}" y="${n(y)}"`
+    + (anchor ? ` text-anchor="${anchor}"` : "") + `>${esc(s)}</text>`;
+  const sum = a => a.reduce((s, v) => s + v, 0);
+  const avg = gs => (sum(gs.map(g => g.min)) / gs.length).toFixed(1);
+  const widthOf = w => w && w < SLIM ? w : WIDE;
+  const ctx = g => `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}` + (g.close ? " · close game" : "");
+  // His time on the floor as [from, to, the index of COLORS, garbage time], cut at the quarters and at the garbage time.
+  const bars = g => {
+    const cuts = [QUARTER, 2 * QUARTER, 3 * QUARTER, REG, g.garbage].filter(c => c != null).sort((a, b) => a - b), out = [];
+    for (let i = 0; i < g.on.length; i += 2) {
+      const at = [g.on[i], ...cuts.filter((c, j) => c > g.on[i] && c < g.on[i + 1] && c !== cuts[j - 1]), g.on[i + 1]];
+      for (let j = 1; j < at.length; j++) out.push([at[j - 1], at[j], Math.min(4, Math.floor(at[j - 1] / QUARTER)), g.garbage != null && at[j - 1] >= g.garbage]);
+    }
+    return out;
+  };
+  const minutes = (bs, want) => sum(bs.filter(want).map(b => b[1] - b[0])) / 60;
+  // Foul numbers less than FOUL_GAP apart move apart by the same amount. They stay between lo and hi.
+  const apart = (xs, lo, hi) => {
+    const at = xs.slice();
+    for (let pass = 0; pass < 40; pass++) {
+      for (let i = 1; i < at.length; i++) {
+        const d = FOUL_GAP - at[i] + at[i - 1];
+        if (d > 0) { at[i - 1] -= d / 2; at[i] += d / 2; }
+      }
+      if (at.length) { at[0] = Math.max(lo, at[0]); at[at.length - 1] = Math.min(hi, at[at.length - 1]); }
+    }
+    return at;
+  };
+  // The SVG text of the chart and its hit rows. role: the "role" field of a player record. width: the panel width.
+  function draw(role, width) {
+    const W = widthOf(width), slim = W < SLIM, late = role.late * 60;
+    const L = slim ? 74 : 80, R = slim ? 100 : 116, cMin = W - R + (slim ? 26 : 34), cClose = cMin + (slim ? 8 : 12);
+    const gs = role.games.slice().reverse(), k = gs.length, end = Math.max(REG, ...gs.map(g => g.end));
+    const x = s => L + (W - R - L) * s / end, bottom = T + ROW * k, H = bottom + 2;
+    const all = gs.map(bars);
+    let out = text(0, 22, "avg min", "lab-c-tick") + text(cMin, 9, "min", "lab-c-tick", "end") + text(cMin, 22, avg(gs), "lab-c-label", "end");
+    for (let q = 0; q < 4; q++) {
+      const mid = x(QUARTER * (q + 0.5));
+      out += tag("rect", { class: COLORS[q], x: mid - 17, y: 1.5, width: 7, height: 7 }) + text(mid + 2, 9, `Q${q + 1}`, "lab-c-tick", "middle")
+        + text(mid, 22, (sum(all.map(bs => minutes(bs, b => b[2] === q))) / k).toFixed(1), "lab-c-label", "middle");
+      if (q) out += tag("line", { class: "lab-c-break", x1: x(QUARTER * q), x2: x(QUARTER * q), y1: T, y2: bottom });
+    }
+    if (end > REG) out += tag("line", { class: "lab-c-break", x1: x(REG), x2: x(REG), y1: T, y2: bottom }) + text(x((REG + end) / 2), 9, "OT", "lab-c-tick", "middle");
+    // The bracket names the boxes. It sits over the boxes of the regulation games, else over the box of the newest OT game.
+    const close = gs.filter(g => g.close), named = close.find(g => g.end <= REG) || close[0];
+    if (named) {
+      out += tag("path", { class: "lab-c-bracket", d: `M${n(x(named.end - late))},${T}V${T - 4}H${n(x(named.end))}V${T}` })
+        + text(x(named.end), T - 8, `last ${role.late} min, close game`, "lab-c-tick", "end");
+    }
+    let fouls = "";
+    const rows = gs.map((g, i) => {
+      const cy = T + ROW * i + ROW / 2 + 2, bs = all[i];
+      out += tag("line", { class: "lab-c-track", x1: x(0), x2: x(g.end), y1: cy, y2: cy });
+      bs.forEach(([a, b, q, faint]) => {
+        const r = { x: x(a), y: cy - BAR / 2, width: Math.max(0.8, x(b) - x(a)), height: BAR };
+        if (faint) out += tag("rect", { class: "lab-c-under", ...r });  // the track does not show through a faint bar
+        out += tag("rect", { class: COLORS[q] + (faint ? " lab-c-faint" : ""), ...r });
+      });
+      const from = g.end - late;
+      const inBox = sum(bs.map(([a, b]) => Math.max(0, b - Math.max(a, from)))) / 60;
+      // Below the half, round down, so that a row with no "closed" never shows the half.
+      const boxMin = (inBox < role.late / 2 ? Math.floor(inBox * 10 + 1e-6) / 10 : inBox).toFixed(1);
+      if (g.close) out += tag("rect", { class: "lab-c-bracket", x: x(from), y: cy - 6.5, width: x(g.end) - x(from), height: 13 });
+      apart((g.fouls || []).map(x), x(0), x(end)).forEach((v, j) => {
+        fouls += text(v, cy - 5, String(j + 1), (j > 3 ? "lab-c-trouble" : "lab-c-foul") + " lab-c-halo", "middle");
+      });
+      out += text(0, cy + 4, g.d, "lab-c-tick") + text(slim ? 38 : 42, cy + 4, g.opp, "lab-c-tick")
+        + text(cMin, cy + 4, String(Math.round(g.min)), "lab-c-label", "end");
+      if (g.close) out += text(cClose, cy + 4, g.closed ? "closed" : `${boxMin} of ${role.late} min`, g.closed ? "lab-c-label" : "lab-c-tick");
+      const ot = g.end > REG;
+      const spec = { ctx: ctx(g), value: g.min.toFixed(1), label: "min", rows: [
+        ["Q1 · Q2 · Q3 · Q4", [0, 1, 2, 3].map(q => minutes(bs, b => b[2] === q).toFixed(1)).join(" · ")],
+        [ot ? "OT · garbage time" : "Garbage time", (ot ? `${minutes(bs, b => b[2] === 4).toFixed(1)} · ` : "") + `${minutes(bs, b => b[3]).toFixed(1)} min`],
+        g.fouls ? ["Fouls", String(g.fouls.length)] : [`Last ${role.late} minutes`, `${boxMin} min`]] };
+      return { y: cy - ROW / 2, left: x(0), right: x(g.end), top: cy - 8, bottom: cy + 8, spec };
+    });
+    const hit = rows.map((r, i) => tag("rect", { class: "lab-c-hit", x: 0, y: r.y, width: W, height: ROW, tabindex: "0", "data-i": String(i),
+      "aria-label": `${r.spec.ctx}. ${r.spec.value} ${r.spec.label}. ` + r.spec.rows.map(([a, b]) => `${a} ${b}`).join(". ") })).join("");
+    const svg = `<svg class="lab-chart" viewBox="0 0 ${n(W)} ${H}" role="group" aria-label="His time on the floor in each of his last ${k} games">`
+      + out + fouls + hit + "</svg>";
+    return { svg, rows, W };
+  }
+  function heads(role) {
+    const gs = role.games, close = gs.filter(g => g.close);
+    const closed = close.length ? `Closed <b>${close.filter(g => g.closed).length} of ${close.length}</b> close game${close.length > 1 ? "s" : ""}` : "No close games";
+    return `<span class="lc-lab">Started <b>${gs.filter(g => g.start).length} of ${gs.length}</b> · ${closed} · <b>${avg(gs)}</b> min</span>`;
+  }
+  const list = days => days.length > 1 ? `${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}` : days[0];
+  // The games with foul data, in few words. The collector adds fouls to new games only, so the newest games have them.
+  function foulNote(gs) {
+    const has = gs.filter(g => g.fouls), none = gs.filter(g => !g.fouls), days = a => esc(list(a.map(g => g.d)));
+    if (!has.length) return "No foul data for these games.";
+    const key = "Small numbers: his fouls, in order.";
+    if (!none.length) return key;
+    if (has.length > 3 && gs.slice(0, has.length).every(g => g.fouls)) return `${key} <b>Foul data only from ${esc(has[has.length - 1].d)} on.</b>`;
+    return has.length > 3 && none.length <= 3 ? `${key} <b>No foul data for ${days(none)}.</b>` : `${key} <b>Foul data only for ${days(has)}.</b>`;
+  }
+  function state(role) {
+    const gs = role.games.slice().reverse(), close = gs.filter(g => g.close), out = [];
+    if (role.n < role.flag_min) out.push(`<b>Few games:</b> ${role.n} played. The Minutes signal needs ${role.flag_min}.`);
+    out.push("Faint bar: garbage time." + (close.length ? ` Closed: he played half or more of the boxed ${role.late} minutes.` : ""));
+    out.push((close.some(g => g.end > REG) ? "OT game: the box is in the last OT. " : "") + foulNote(gs));
+    return out.join("<br>");
+  }
+  LC.role = { draw, heads, state };
+  LC.fill.role = (body, p) => {
+    const role = p.role;
+    if (!role || !role.games || !role.games.length) {
+      body.innerHTML = '<div class="lab-c-empty lc-empty">No games in the rotation log: no rotation lanes.</div>';
+      return;
+    }
+    const h3 = body.previousElementSibling;
+    if (h3) h3.insertAdjacentHTML("beforeend", heads(role));
+    body.innerHTML = `<div class="lc-chart"></div><p class="lab-c-state">${state(role)}</p>`;
+    const box = body.querySelector(".lc-chart");
+    let drawn = 0;
+    const paint = () => {
+      const { svg, rows, W } = draw(role, body.clientWidth);
+      drawn = W;
+      box.innerHTML = svg;
+      const el = box.querySelector("svg");
+      el.querySelectorAll(".lab-c-hit").forEach(r => {
+        const m = rows[+r.dataset.i];
+        LC.bindTip(r, body, m.spec, () => {
+          const b = el.getBoundingClientRect(), s = b.width / W;
+          return { left: b.left + m.left * s, right: b.left + m.right * s, top: b.top + m.top * s, bottom: b.top + m.bottom * s };
+        });
+      });
+    };
+    paint();
+    // A closed modal has no width. The chart then keeps its drawing.
+    new ResizeObserver(() => { if (body.clientWidth && widthOf(body.clientWidth) !== drawn) paint(); }).observe(body);
+  };
+})();
+(() => {
+  const C = window.LabCard, G = {"W": 580, "SLIM": 500, "H": 290, "T": 36, "KNEE": 64, "B": 196, "U0": 250, "UH": 36, "GAP": 12}, CHAR_W = 5.6, TXT_H = 11;
+  if (!C) return;
+  const esc = C.esc, MINUS = "−";
+  const n = v => String(Math.round(v * 100) / 100);
+  const sgn = v => (v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v).toFixed(2);
+  const tag = (t, a) => `<${t}${Object.entries(a).map(([k, v]) => ` ${k}="${typeof v === "number" ? n(v) : esc(v)}"`).join("")}/>`;
+  const text = (x, y, s, kind, anchor) => `<text class="lab-c-${kind}" x="${n(x)}" y="${n(y)}"`
+    + (anchor ? ` text-anchor="${anchor}"` : "") + `>${esc(s)}</text>`;
+  const line = (cls, x1, x2, y, more) => tag("line", { class: `lab-c-${cls}`, x1, x2, y1: y, y2: y, ...more });
+  const aria = s => `${s.ctx}. ${s.value} ${s.label}. ` + s.rows.map(([a, b]) => `${a} ${b}`).join(". ");
+  const pct = v => v == null ? "–" : `${Math.round(v)}%`;
+  const tone = w => w === "hot" || w === "cold" ? `<b class="${w}">${w}</b>` : `<b>${w || "–"}</b>`;
+
+  const headText = (v, m) => {
+    const season = v.season == null ? "" : ` · season <b>#${v.season}</b>`;
+    if (v.l5 == null) return `Last ${m.recent}: needs ${m.recent} games${season}`;
+    if (v.last == null) return `Last ${m.recent}: average <b>${sgn(v.l5)}</b>`;
+    const normal = v.normal == null ? "" : ` · <b>#${v.normal}</b> with normal shooting`;
+    return `Last ${m.recent}: playing like <b>#${v.last}</b>${normal}`
+      + (v.heat === "hot" || v.heat === "cold" ? ` (${tone(v.heat)})` : "") + season;
+  };
+  const whyText = (v, m) => {
+    const w = v.why, need = Math.max(m.pool_games || m.tier_games_low, m.recent + 1);
+    if (!w && v.n < need) return `<b>Too few games to compare:</b> ${v.n} of ${need}.`;
+    if (!w) return "<b>Too early in the season for ranks.</b>";
+    const move = ([a, b], u) => a == null || b == null ? "–" : Math.abs(b - a) < m.flat_cut ? "flat" : `${Math.round(a)}${u} → ${Math.round(b)}${u}`;
+    return `<b>Why:</b> minutes ${move(w.min, "")} · usage ${move(w.usg, "%")} · shooting ${tone(w.shooting)} · other stats ${w.other || "–"}`;
+  };
+  const stateText = (v, m, cut) => {
+    const bars = v.past == null ? "Tick: the game. <b>No shooting baseline:</b> the bars do not show hot or cold shooting."
+      : 'Tick: the game. Gray: normal shooting. <b class="hot">Red ▲</b>: hot shooting added it. <b class="cold">Blue ▼</b>: cold shooting lost it.';
+    const lines = !m.tiers.length ? `<b>Too early for tier lines:</b> they need ${m.tier_players} players with ${m.tier_games_low} games.`
+      : v.past === false ? `<b>No ${esc(m.past_season)} shots:</b> his normal shooting starts at the league rate.`
+      : "Tier line: the season average of the player at that rank.";
+    return `${bars}<br>${lines}${cut ? " Slash: the scale is compressed above it." : ""}`;
+  };
+  // The tier labels move apart until each gap is GAP.
+  const spread = ys => {
+    const order = ys.map((_, i) => i).sort((a, b) => ys[a] - ys[b]), at = order.map(i => ys[i]), out = [];
+    for (let k = 0; k < 40; k++) for (let i = 1; i < at.length; i++) {
+      const d = G.GAP - at[i] + at[i - 1];
+      if (d > 0) { at[i - 1] -= d / 2; at[i] += d / 2; }
+    }
+    order.forEach((i, j) => { out[i] = at[j]; });
+    return out;
+  };
+
+  const draw = (body, v, m) => {
+    const wide = body.clientWidth, slim = wide > 0 && wide < G.SLIM, W = slim ? wide : G.W;
+    const { H, T, B, U0 } = G, L = 2, right = W - (slim ? 62 : 82), gs = v.games, k = gs.length, cap = m.cap;
+    const normal = g => g.x == null ? g.v : g.x;  // with no baseline, the whole bar is gray
+    const all = gs.flatMap(g => [g.v, normal(g)]), lo = Math.min(-0.4, ...all), top = Math.max(...all), tall = top > cap;
+    // Above the cap, the scale is compressed, so one large game does not squeeze the tier lines.
+    const knee = tall ? G.KNEE : T + 8, over = Math.max(5, top - cap);
+    const y = z => z <= cap ? B - (B - knee) * (z - lo) / (cap - lo) : Math.max(T, knee - (knee - T) * (z - cap) / over);
+    const step = (right - L) / k, x = i => L + step * (i + 0.5), bw = slim ? 13 : 18, hits = [], words = [];
+    let o = "";
+    const tiers = [...m.tiers.map(([r, z]) => [`Top ${r}`, z, r === m.tier_key]), [slim ? "repl." : "replacement", 0, false]];
+    const heights = spread(tiers.map(t => y(t[1])));
+    tiers.forEach(([name, z, key], i) => {
+      o += line(key ? "tier-key" : "tier", L, right, y(z)) + text(right + 6, heights[i] + 4, name, key ? "label" : "tick");
+    });
+    if (v.l5 != null) {
+      const x5 = L + step * (k - m.recent), avg = v.last == null ? sgn(v.l5) : `#${v.last}`;
+      o += tag("path", { class: "lab-c-bracket", d: `M${n(x5 + 3)},19V15H${n(right - 1)}V19` });
+      o += text((x5 + right) / 2, 10, slim ? `last ${m.recent}: avg ${avg} (dashed)` : `last ${m.recent} games: average ${avg} (dashed line)`, "label", "middle");
+    }
+    const most = Math.max(40, ...gs.map(g => g.usg || 0)), u = z => U0 - G.UH * z / most;
+    const bar = (i, a, b, more) => tag("rect", { x: x(i) - bw / 2, width: bw, y: Math.min(y(a), y(b)), height: Math.abs(y(a) - y(b)), ...more });
+    const effects = gs.map(g => g.v - normal(g)), first = f => effects.indexOf(f(...effects));  // a tie: the first game
+    gs.forEach((g, i) => {
+      const z = normal(g), d = effects[i], hot = d > 0, px = Math.abs(y(g.v) - y(z)), left = x(i) - bw / 2;
+      const near = g.v * z > 0 ? (Math.abs(g.v) < Math.abs(z) ? g.v : z) : 0;
+      const t = Math.max(0, Math.min(1, (Math.abs(d) - m.color_from) / (m.color_full - m.color_from)));
+      o += bar(i, 0, near, { class: "lab-c-normal" });
+      if (px > 0.4) o += hot ? bar(i, g.v, z, { class: "lab-c-hot", "fill-opacity": 0.25 + 0.65 * t })
+        : tag("rect", { class: "lab-c-lost", x: left + 0.75, width: bw - 1.5, y: Math.min(y(g.v), y(z)) + 0.5, height: Math.max(0.5, px - 1),
+          "fill-opacity": 0.1 + 0.28 * t, "stroke-opacity": 0.3 + 0.7 * t });
+      const high = Math.max(g.v, z), cut = high > cap, c = (y(g.v) + y(z)) / 2;
+      if (px >= 12 && Math.abs(d) >= m.heat_cut && !(cut && Math.abs(c - knee - 6.5) < 8)) {  // not below the slash
+        const q = hot ? -3 : 3;
+        o += tag("path", { class: hot ? "lab-c-up" : "lab-c-cold", d: `M${n(x(i) - 3.5)},${n(c - q)}H${n(x(i) + 3.5)}L${n(x(i))},${n(c + q)}Z` });
+      }
+      o += line("actual", left - 2, left + bw + 2, y(g.v));
+      if (cut) o += tag("path", { class: "lab-c-cut", d: `M${n(left - 3)},${n(knee + 9)}l${bw + 6},-5` });
+      const big = Math.abs(d) >= m.word_cut || (Math.abs(d) >= m.heat_cut && i === first(hot ? Math.max : Math.min));
+      const word = big ? (hot ? "hot" : "cold") : "", rank = cut && g.place != null ? `#${g.place}` : "";
+      if (word || rank) words.push({ i, word, rank, size: Math.abs(d), at: high <= 0 ? y(Math.min(g.v, z)) + 13 : y(high) - 5 });
+      if (g.usg != null) {
+        o += tag("rect", { class: "lab-c-use", x: left, width: bw, y: u(g.usg), height: U0 - u(g.usg) });
+        if (v.usual != null && g.usg > v.usual) o += tag("rect", { class: "lab-c-more", x: left, width: bw, y: u(g.usg), height: u(v.usual) - u(g.usg) });
+      }
+      const high_use = g.usg != null && v.usual != null && g.usg >= v.usual + m.usage_cut;
+      o += text(x(i), U0 + 13, g.usg == null ? "–" : String(Math.round(g.usg)), high_use ? "label" : "tick", "middle");
+      if (!slim || (k - 1 - i) % 2 === 0) o += text(x(i), U0 + 31, g.d, "tick", "middle");
+      const ys = [y(g.v), y(z), y(0)], known = g.x != null;
+      const spec = { ctx: `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}${g.close ? " · close game" : ""}`,
+        value: g.place == null ? sgn(g.v) : `#${g.place}`, label: `${g.place == null ? "value" : "level"} · usage ${pct(g.usg)}`,
+        rows: [["Value · normal shooting", `${sgn(g.v)} · ${known ? sgn(g.x) : "–"}`], ["PTS · 3PM", `${g.pts} · ${g.tpm}`],
+          ["REB · AST", `${g.reb} · ${g.ast}`], ["STL · BLK", `${g.stl} · ${g.blk}`],
+          ["Normal PTS · 3PM", known ? `${g.xpts.toFixed(1)} · ${g.xtpm.toFixed(1)}` : "–"]] };
+      hits.push({ spec, cx: x(i), box: [left, left + bw, Math.min(...ys), Math.max(...ys)] });
+    });
+    if (v.l5 != null) o += line("mean", L + step * (k - m.recent), right, y(v.l5), { "stroke-dasharray": "5 3" });
+    // The capped bars get their labels first, then the largest effects. A label that has no room loses its word. A
+    // label that still has no room does not show. The tooltip card has the same facts.
+    const placed = [];
+    words.sort((a, b) => !!b.rank - !!a.rank || b.size - a.size).forEach(w => {
+      for (const word of w.rank && w.word ? [w.word, ""] : [w.word]) {
+        const s = [word, w.rank].filter(Boolean).join(" "), half = s.length * CHAR_W / 2;
+        const cx = Math.max(half, Math.min(right + 4 - half, x(w.i)));
+        if (placed.some(p => Math.abs(p.cx - cx) < p.half + half && Math.abs(p.at - w.at) < TXT_H)) continue;
+        placed.push({ cx, half, at: w.at });
+        o += `<text class="lab-c-label lab-c-halo" text-anchor="middle" x="${n(cx)}" y="${n(w.at)}">`
+          + (word ? `<tspan class="lab-c-${word}-text">${word}</tspan>` : "") + `${word && w.rank ? " " : ""}${w.rank}</text>`;
+        break;
+      }
+    });
+    if (v.usual != null) o += line("mean", L, right, u(v.usual)) + text(right + 6, u(v.usual) + 4, `usual ${pct(v.usual)}`, "tick");
+    o += text(right + 6, U0 + 13, "usage %", "tick");
+    o += tag("line", { class: "lab-c-cross", x1: 0, x2: 0, y1: T, y2: U0, visibility: "hidden" });
+    o += hits.map((h, i) => tag("rect", { class: "lab-c-hit", x: x(i) - step / 2, y: 0, width: step, height: U0 + 16, tabindex: "0", "aria-label": aria(h.spec) })).join("");
+    body.innerHTML = `<div class="lc-value"><p class="lab-c-state lc-why">${whyText(v, m)}</p>`
+      + `<svg class="lab-chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="The value of each of his last ${k} games on the tier lines, with his usage">${o}</svg>`
+      + `<p class="lab-c-state">${stateText(v, m, tall)}</p></div>`;
+    const svg = body.querySelector("svg"), cross = svg.querySelector(".lab-c-cross");
+    svg.querySelectorAll(".lab-c-hit").forEach((r, i) => {
+      const { spec, cx, box } = hits[i];
+      C.bindTip(r, body, spec, () => {
+        const b = svg.getBoundingClientRect(), q = b.width / W;
+        return { left: b.left + box[0] * q, right: b.left + box[1] * q, top: b.top + box[2] * q, bottom: b.top + box[3] * q };
+      });
+      C.bindCrosshair(r, cross, n(cx));  // after bindTip(): see the order note of bindCrosshair()
+    });
+    return slim ? wide : 0;
+  };
+
+  C.fill.value = (body, p, d) => {
+    const v = p.value, m = d.meta.value;
+    if (!v || !m || !v.games) {
+      body.innerHTML = `<div class="lab-c-empty lc-empty">${esc((v && v.empty) || "No value chart yet.")}</div>`;
+      return;
+    }
+    const h3 = body.previousElementSibling;
+    if (h3) h3.insertAdjacentHTML("beforeend", ` <span class="lc-lab">${headText(v, m)}</span>`);
+    // A new panel width below SLIM, or a change to or from it, draws the chart again.
+    let shown = draw(body, v, m);
+    new ResizeObserver(() => {
+      const wide = body.clientWidth;
+      if (wide && (wide < G.SLIM ? wide : 0) !== shown) shown = draw(body, v, m);
+    }).observe(body);
+  };
+})();
+(() => {
+  const dlg = document.getElementById("lab-pmodal");
+  if (!dlg || !window.LabCard) return;
+  const card = document.getElementById("lab-pm-card"), full = document.getElementById("lab-pm-full");
+  const closer = document.getElementById("lab-pm-close"), tip = document.getElementById("lab-tt");
+  let openSlug = null, pushed = false, ask = 0;
+  const slugOf = () => { const m = location.hash.match(/^#player=([a-z0-9-]+)$/); return m ? m[1] : null; };
+  // A page script can draw its names again, so the name is found again by its slug, the shown one first.
+  const nameOf = slug => {
+    const all = [...document.querySelectorAll(`a.lab-pname[data-player="${slug}"]`)].filter(a => !dlg.contains(a));
+    return all.find(a => a.getClientRects().length) || all[0] || null;
+  };
+  const draw = (slug, d) => {
+    const p = d.bySlug.get(slug);
+    if (!p) {
+      card.innerHTML = '<p class="lc-msg">No profile for this player: he is not in the player file.</p>';
+      dlg.setAttribute("aria-label", "Player profile");
+      return;
+    }
+    LabCard.render(card, p, d, "lab-pm");
+    dlg.setAttribute("aria-label", `${p.name}, player profile`);
+  };
+  function show(slug) {
+    openSlug = slug;
+    full.href = `../players/#${slug}`;
+    if (!dlg.open) { dlg.showModal(); document.body.classList.add("lab-locked"); }
+    const n = ++ask;
+    if (LabCard.data) draw(slug, LabCard.data);
+    else {
+      card.innerHTML = '<p class="lc-msg">Loading the player file…</p>';
+      LabCard.load().then(d => { if (n === ask && dlg.open) draw(slug, d); }, () => {
+        if (n === ask && dlg.open) card.innerHTML = '<p class="lc-msg">The player file did not load. Try again later.</p>';
+      });
+    }
+    dlg.scrollTop = 0;
+    closer.focus();
+  }
+  function hide() {
+    if (!dlg.open) return;
+    const slug = openSlug;
+    tip.hidden = true;
+    dlg.close();
+    document.body.classList.remove("lab-locked");
+    openSlug = null; pushed = false;
+    const back = slug && nameOf(slug);
+    if (back) back.focus();
+  }
+  function requestClose() {
+    if (pushed) { pushed = false; history.back(); }
+    else { history.replaceState(null, "", location.href.split("#")[0]); hide(); }
+  }
+  closer.addEventListener("click", requestClose);
+  dlg.addEventListener("cancel", e => {
+    e.preventDefault();
+    const info = dlg.querySelector(".lc-info[open]");
+    if (info) { info.open = false; info.querySelector("summary").focus(); return; }
+    if (!tip.hidden) { tip.hidden = true; return; }
+    requestClose();
+  });
+  dlg.addEventListener("click", e => { if (e.target === dlg) requestClose(); });
+  dlg.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
+  // The focus stays in the modal: Tab from the last control goes to the first, Shift+Tab from the first to the last.
+  dlg.addEventListener("keydown", e => {
+    if (e.key !== "Tab") return;
+    const f = [...dlg.querySelectorAll('a[href], button, summary, [tabindex="0"]')].filter(n => n.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  // A name link changes the hash itself. The capture stops the click there, so a click handler of a table row
+  // (for example the trade builder) does not also act on it.
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest("a.lab-pname") && !dlg.open) e.stopPropagation();
+  }, true);
+  window.addEventListener("hashchange", () => {
+    const slug = slugOf();
+    if (slug) { if (slug !== openSlug) { show(slug); pushed = true; } }
+    else hide();
+  });
+  const first = slugOf();
+  if (first) show(first);
+})();
+</script>
+<script>
+(() => {
+  const btn = document.querySelector(".lab-open"), nav = document.getElementById("lab-menu");
+  const scrim = document.querySelector(".lab-scrim");
+  if (!btn || !nav) return;
+  const behind = [...document.querySelectorAll(".lab-main, .lab-bar")];
+  const set = open => {
+    nav.classList.toggle("open", open); btn.setAttribute("aria-expanded", open);
+    document.body.classList.toggle("lab-locked", open);
+    scrim.hidden = !open; behind.forEach(el => el.inert = open);
+    if (open) nav.querySelector(".lab-close").focus();
+  };
+  nav.querySelector(".lab-close").addEventListener("click", () => { set(false); btn.focus(); });
+  btn.addEventListener("click", () => set(!nav.classList.contains("open")));
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && nav.classList.contains("open")) { set(false); btn.focus(); }
+  });
+  scrim.addEventListener("click", () => set(false));
+})();
+(() => {
+  const root = document.documentElement, btns = [...document.querySelectorAll(".lab-seg button")];
+  const show = () => {
+    const t = root.dataset.theme || "system";
+    btns.forEach(b => b.setAttribute("aria-pressed", b.dataset.set === t));
+  };
+  btns.forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.set;
+    if (t === "system") delete root.dataset.theme; else root.dataset.theme = t;
+    try {
+      if (t === "system") localStorage.removeItem("lab-theme"); else localStorage.setItem("lab-theme", t);
+    } catch (e) {}
+    show();
+  }));
+  show();
+})();
+</script>
+</body>
+</html>
