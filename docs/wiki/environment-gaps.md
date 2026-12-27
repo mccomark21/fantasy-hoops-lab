@@ -76,3 +76,10 @@ Dated observations of what the repo did not have. Each item names the date of th
 - On 2026-12-16, auto mode blocked a merger subagent three times on PR #306: a rebase with force-push, then `gh pr update-branch 306`, then `gh pr merge 306 --squash`. Earlier on the same day, other merger subagents rebased, force-pushed and squash-merged #297, #298 and #305 with no block. The cause of the difference was not checked.
 - A subagent cannot see an owner approval given to the chief of staff, so an approval relayed in a message does not clear the block. On 2026-12-16 the owner approved the update and merge of #306, and the chief of staff ran both commands itself.
 - Lesson: when a merger reports a block, the chief of staff asks the owner, then runs the approved command in its own session. See [Run of 2026-12-16](run-2026-12-16.md).
+
+## 2026-12-27: Application Control blocks `_ctypes` in the uv Python 3.14
+
+- On 2026-12-27, the `refresh` run stopped at step 3 (`fantasyhoops.fetch.rotation`) with "DLL load failed while importing _ctypes: An Application Control policy has blocked this file." Steps 1 and 2 ran. Nothing was published.
+- The blocked file is in the base interpreter at `AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\Lib\ctypes`, not in a pandas wheel. pandas imports `ctypes`, so each pandas step fails. A second `import ctypes` in `.venv` failed the same way.
+- So the pandas 3.0.2 pin of 2026-11-01 (above) does not clear this block. This is the fifth Application Control block on this machine since 2026-11-01 (see also [BBM terms](bbm-terms-2026-11-18.md) for 2026-11-24, and [Category balance](category-balance-2026-12-13.md) for a clean run on 2026-12-13).
+- The chief of staff did not try a workaround. Fixes put to the owner: allow the file in Windows Security, or rebuild `.venv` on a signed python.org Python 3.14.
