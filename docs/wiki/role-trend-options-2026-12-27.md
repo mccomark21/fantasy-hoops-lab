@@ -1,0 +1,77 @@
+# Role trend options of 2026-12-27
+
+On 2026-12-27, the owner said: "In the player profile view it's hard for me to visualize whether a player is trending up in minutes or usage between the current Role and Value visualizations. How could we make these trends more apparent?" An agent read the code and the docs and wrote this page. It proposes options. Nothing is built.
+
+The code is `mccomark21/fantasy-hoops-lab@bb232d1`. The agent did not see the live card. Python could not run on 2026-12-27 (Windows Application Control blocked `_ctypes`), so the page has no numbers from real data.
+
+## Why the trend is hard to see (2026-12-27)
+
+1. **No comparison in Role.** The Role head says "Started X of 10 · Closed Y of Z close games · N min" (`heads()` in `core/profile_role.py`). N is the average of the 10 lanes shown. Nothing on the quadrant gives his season minutes, so N has no reference.
+2. **The band is computed, not drawn.** `role_record()` in `players/role.py` writes `last` (the rolling 3-game average), `lo` and `hi` (the normal range) to the player file. The JS of Role does not draw them. The docs say: "The chart does not draw the range."
+3. **The Minutes chip shows only an exit.** The chip shows only when the rolling 3-game average leaves the band, after 5 games. A rise that stays in the band gives no mark. The chip is neutral by design (#279), so it does not stand out.
+4. **The minutes are a column of numbers.** Each lane has its minutes at the right. To see a trend, the owner must read 10 numbers top to bottom and compare them. The lanes show the game clock, so their bar lengths are not a minutes scale.
+5. **Time runs in two directions.** In Role, the newest game is on top. In Value, the newest game is at the right (`card_value.py`, the `x5` position). The eye cannot carry one trend from one quadrant to the other.
+6. **Usage is small and far from minutes.** The usage bars are 36 px high (`GEOMETRY["UH"]` in `core/card_value.py`) at the foot of Value, under the tier bars. They show each game against his usual usage. They do not show a direction.
+7. **The only trend words are in Value.** The Why line ("minutes 28 → 32 · usage 22% → 26% …", `whyText()`) is the one place that states a minutes or usage trend. It is 12 px text in the Value quadrant, not in Role. It rounds to whole numbers and says "flat" under a change of 2 (`flat_cut`). It needs enough games for the ranks, so early in the season it is empty.
+8. **Three windows.** The lanes and the head use 10 games. The Minutes signal uses a rolling 3. The Why line uses the last 5. Each gives a different "now".
+
+## Data that exists (2026-12-27)
+
+- `data/box_scores.csv` has one row for each player game, with `min` and `usg` (usage rate). It holds 11,981 rows. This is the source of each option below.
+- `data/rotation_log.csv` has the stints of each game. The lanes use it.
+- `data/nba_stats.csv` has season totals only (`base_min`, the `adv_*` columns of the [metrics inventory](nba-metrics-inventory-2026-11-18.md)). It has no per-game rows, so it cannot give a trend.
+- The player file has the 10 lanes (`role.games`), `role.last`, `role.lo`, `role.hi`, the season usage (`value.usual`), the usage of the last 10 games (`value.games[].usg`), and the pairs `value.why.min` and `value.why.usg` (season, last 5). It has no per-game minutes or usage before the last 10 games.
+
+## Options
+
+### 1. Trend chips in the quadrant heads
+
+A short text chip for each stat, for example "MIN 33.1 ▲ +4.1 vs season" and "USG 26% ▲ +3.2 vs season". Both chips go in the Role head, because Role is where the owner looks for the role. "Flat" shows a change of less than `flat_cut`.
+
+- **Data:** the season and last-5 pairs of `value.why`. These exist today. `why` is null until the ranks are ready, so the chips need the pairs on their own (a small change in `players/tiers.py` `why()` or a new pair in `role_record()`).
+- **Files:** `core/profile_role.py` (`heads()`), `players/role.py` or `players/tiers.py`, `DESIGN.md` (the chip), the tests of the head.
+- **Size:** small. About 1 issue. No new chart.
+- **Phone:** good. It is text, and the head wraps.
+- **Trade-offs:** it gives a number, not a shape. One window (the last 5) hides the path inside it. Color: the Hot and Cold Rule of `DESIGN.md` gives red and blue to "actual above expected". More minutes is not luck, so the chip should use ink with ▲ and ▼, as the Neutral Signal Rule does. Red for up would stretch the 2026-12-06 decision "red means hot" to a new meaning. That is an owner choice.
+
+### 2. Now against season rows (dot on a track)
+
+Two thin rows in Role, under the lanes: MIN and USG. Each row is a track. A shaded band is the normal range. A tick is the season average. A dot is the last 5 average, with a short arrow from the tick to the dot.
+
+- **Data:** minutes: `role.lo`, `role.hi` and the season mean exist. The dot needs the last 5 mean (`why.min[1]`), or the chart can use `role.last` (rolling 3). Usage: the season usage and the last 5 usage exist. A usage band is new. It can reuse `band()` of `players/role.py` on the usage of each game.
+- **Files:** `players/role.py` (the usage band), `core/profile_role.py` (the rows), `DESIGN.md` (a mark row in the Charts table), the Node tests of the Role draw.
+- **Size:** medium. About 1 to 2 issues.
+- **Phone:** good. Two rows are about 40 px high and need no detail at 360 px.
+- **Trade-offs:** it draws the band that the 2026-10-29 decision asked for, and it reuses the "dot-on-track" look that the owner approved on 2026-10-29. It shows where he is now, not the path. The card must stay without a page scroll at 1440 x 900, so the lanes may lose a few pixels.
+
+### 3. Season sparklines with a band
+
+Two small trend charts, MIN and USG, for all his games of the season: a faint dot for each game, a rolling line, and the band of the normal range. The newest game is at the right. This is decision 2 of [2026-10-29](player-profile-design-2026-10-29.md), which the card never drew.
+
+- **Data:** the minutes and usage of each game of the season. The player file does not hold them. `players/role.py` must add them from `data/box_scores.csv`. The agent estimates about 2 numbers a game for each player, so the file size grows. Measure it before a build.
+- **Files:** `players/role.py`, `players/page.py` (the file), `core/profile_role.py` or a new `core/card_trend.py`, `core/profile.py` (`FILLS`), `DESIGN.md`, tests. If the usage sparkline replaces the usage bars of Value, `core/card_value.py` changes too.
+- **Size:** large. About 2 to 3 issues.
+- **Phone:** fair. 60 games at 360 px is about 5 px a game. The line reads well. A tap on one game is hard.
+- **Trade-offs:** it shows the full shape, and a change of role mid-season is plain. It needs height. On 2026-12-06, the owner chose the rotation lanes over a minutes chart, and removed usage from Role (#274). A sparkline in Role partly reverses that choice. A sparkline in place of the Value usage bars reverses the usage bars of #281.
+
+### 4. Slope arrow
+
+An arrow in the Role head from the slope of a line fit to the minutes of the last 10 games, for example "MIN ↗ +0.5 a game". The same for usage.
+
+- **Data:** the last 10 minutes and usage values exist in the player file. The slope can be computed in the JS.
+- **Files:** `core/profile_role.py`, `DESIGN.md`, tests.
+- **Size:** small.
+- **Phone:** good.
+- **Trade-offs:** a slope over 10 games is noisy. One blowout or one foul-out game can turn it. It is harder to explain than "last 5 against season". The 2026-10-29 page puts change-point detection off until about 20 games. A slope is a weaker form of the same idea. The agent does not recommend it alone.
+
+## Recommendation
+
+Build option 1 first. It is small, it uses data that exists, and it puts the minutes and usage trend in Role with a reference (the season). It reverses no owner decision if it uses ink and arrows, not red and blue. Use one window for the chips, the Why line and the Minutes signal text, so that "now" means one thing on the card.
+
+Then show the owner a sample of option 2 with real data. Option 2 draws the band of 2026-10-29 and costs little height. Keep option 3 as a sample only, because it costs the most height and partly reverses the choices of 2026-12-06.
+
+## Open on 2026-12-27
+
+- The owner has not chosen an option.
+- The color of the chips (ink, or red and blue) is an owner choice.
+- No option has a sample with real data, because Python could not run on 2026-12-27.

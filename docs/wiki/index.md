@@ -34,6 +34,7 @@ Each page records dated facts. A claim about code cites a commit as `mccomark21/
 
 ## Ideas
 
+- [Role trend options of 2026-12-27](role-trend-options-2026-12-27.md): the owner question of 2026-12-27 on minutes and usage trends in the player card, why the Role and Value quadrants hide them, 4 options (trend chips, now-vs-season rows, season sparklines, slope arrow) and the recommendation of chips first.
 - [Player pop-up of 2026-10-30](player-profile-design-2026-10-30-popup.md): the owner decision of 2026-10-30 to open the player profile as a modal from Roster, Free agents and Trade, with the `/players/` page kept.
 - [Playoffs page design of 2026-11-01](playoffs-page-design-2026-11-01.md): the grilling session of 2026-11-01 for a `/playoffs/` sandbox of the playoff core.
 - [Rankings across pages of 2026-11-01](rankings-across-pages-2026-11-01.md): the four numbers that rank players, the three core rules, two bugs and the proposed fixes.
