@@ -75,3 +75,12 @@ Then show the owner a sample of option 2 with real data. Option 2 draws the band
 - The owner has not chosen an option.
 - The color of the chips (ink, or red and blue) is an owner choice.
 - No option has a sample with real data, because Python could not run on 2026-12-27.
+
+## Owner direction and samples (2026-12-27)
+
+- On 2026-12-27, the owner proposed two changes: put the minutes stints end to end with no off-floor gaps, so the bars show the trend, and color the usage bars when usage rises well above normal. The owner was not sure that 1 SD is the right cutoff.
+- The chief of staff added: a normal-range band and a season tick behind the minutes bars, a fixed 0 to 48 scale, DNP slots, a 4th-quarter shade, a usage baseline that leaves out the games shown, a 15-minute gate, a mark for drops too, and one role-change color that is not hot red or cold blue.
+- On 2026-12-27, an agent built the samples A0 to A2 (minutes) and B1 to B4 (usage) in the untracked file `.impeccable/review/role-trend-compare.html`, with Coby White, Craig Porter Jr. and Jalen Suggs. Its color pick was a new amber token, #c27c0e light and #f0a531 dark. That token is not in `DESIGN.md`.
+- The agent's count over 305 players and 6,987 games of 15 minutes or more (each game against the mean and SD of the player's other games): 1 SD flagged 16.9% above and 16.9% below. 1.5 SD flagged 8.7% above and 7.2% below. 2 SD flagged 3.8% above and 2.6% below.
+- Caveats from the agent: a bench player who rises can have only a few baseline games of 15 minutes or more, and box-score usage in a short game is extreme (51.9% in 3 minutes).
+- No owner pick yet as of 2026-12-27.
