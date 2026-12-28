@@ -99,3 +99,4 @@ Then show the owner a sample of option 2 with real data. Option 2 draws the band
 - The agent's counts (green / amber of 10 shown games, minutes): White 1 / 1 at N = 10 and 5 / 1 at N = 20. At N = 10 his last game (13 minutes) is amber, so his fall reads as a fall. At N = 20 the window reaches back to his lower early-season minutes.
 - Data finding: the box score gave Suggs 35 minutes on 12/23, but the rotation stints of the card gave 38.6. Such gaps can move a game across the 1.5 SD line. The source of the gap was not checked.
 - No owner pick of N or of A1/A2 as of 2026-12-27.
+- Later on 2026-12-27, the owner said "lets get rid of the bold underlines". The chief of staff read this as the 3-game strips, and the agent removed them. This supersedes fix 1's strip: the sample has no 3-game signal. Each bar is colored only by its own game against the rolling average.
