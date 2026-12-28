@@ -6,7 +6,10 @@ players/value.py and players/tiers.py give the "value" block of a player. LabCar
 - One bar for each of his last 10 games on the tier lines. Gray is the value at normal shooting. lab-hot (red) is the
   value that hot shooting added. lab-cold (blue) is the value that cold shooting lost. A tick marks the game.
 - The scale is compressed above the cap. A bar above the cap has a slash and the rank of the game.
-- The usage bars share the x positions of the games, with a line at his usual usage.
+- The usage bars share the x positions of the games (#318). With the "trend" field (players/trend.py), each game has
+  a slot of the trend, a DNP has an empty slot, and a dashed step is the usage baseline of each game. A bar is green
+  (lab-q1) with ▲ or amber (lab-amber) with ▼ when it is cut SDs or more from its baseline. A game under usage_min
+  minutes is pale. With no trend field, a line marks his usual usage.
 A panel under 500px wide gets its own drawing, so the chart text keeps its size on a phone.
 Each game column has the class lab-c-hit. It shows its tooltip card with LabCard.bindTip() and the crosshair of
 DESIGN.md "Tooltips" with LabCard.bindCrosshair(). profile.FILLS lists the module, so profile.modal() adds STYLE and
@@ -19,8 +22,23 @@ from fantasyhoops.core import chart
 
 # The chart sizes in px. W: the width of the drawing, and SLIM: the panel width below which the panel width replaces it.
 # T, KNEE and B: the top of the plot, the height of the cap when a bar passes it, and the lowest value. U0 and UH: the
-# foot and the height of the usage bars. GAP: the smallest gap between two tier labels.
-GEOMETRY = {"W": 580, "SLIM": 500, "H": 290, "T": 36, "KNEE": 64, "B": 196, "U0": 250, "UH": 36, "GAP": 12}
+# foot and the height of the usage bars. GAP: the smallest gap between two tier labels. RW and RS: the space right of
+# the plot, wide and slim. core/profile_role.py uses W, SLIM, RW and RS too, so its minutes columns sit over the games.
+# DATE_W: the space of one date label at 13px.
+GEOMETRY = {
+    "W": 580,
+    "SLIM": 500,
+    "H": 304,
+    "T": 36,
+    "KNEE": 64,
+    "B": 196,
+    "U0": 262,
+    "UH": 46,
+    "GAP": 12,
+    "RW": 82,
+    "RS": 62,
+    "DATE_W": 46,
+}
 
 STYLE = """/* The Value quadrant (issues 189 and 281). The quadrant label (.lc-lab) has its rule in core/card_cats.py. */
 .lab-card .lc-q h3 .lc-lab b { color: var(--lab-ink); font-weight: 800; }
@@ -41,7 +59,7 @@ METHODS = r"""(p, d) => {
     + (m.past_season ? `Normal shooting: his real shots at his normal rates, for him and for the other players. A normal rate mixes his ${m.past_season} `
       + `baseline of the Luck page with his other games this season. ` : "No NBA.com stats: no normal shooting. ")
     + `The color gets stronger from ${m.color_from} to ${m.color_full} of value. The words hot and cold show from ${m.word_cut}, and on the largest effect from ${m.heat_cut}. `
-    + `Above +${m.cap}, the scale is compressed. Usual usage: his season average, weighted by minutes. `
+    + `Above +${m.cap}, the scale is compressed. Usage: see Role for the baseline and the colors. `
     + `Why: his season to his last ${m.recent}. Flat: a change of less than ${m.flat_cut} minutes or usage points. Shooting: hot or cold when it moves `
     + `the average by ${m.heat_cut} or more. Other stats (REB, AST, STL and BLK a minute): up or down from ${m.other_cut}. `
     + `Signal: duds (below 0) or spikes (${m.spike == null ? "–" : sgn(m.spike)} or more, the Val of the player at rank ${m.spike_rank}) in `
@@ -77,13 +95,16 @@ _SCRIPT = r"""(() => {
     const move = ([a, b], u) => a == null || b == null ? "–" : Math.abs(b - a) < m.flat_cut ? "flat" : `${Math.round(a)}${u} → ${Math.round(b)}${u}`;
     return `<b>Why:</b> minutes ${move(w.min, "")} · usage ${move(w.usg, "%")} · shooting ${tone(w.shooting)} · other stats ${w.other || "–"}`;
   };
-  const stateText = (v, m, cut) => {
+  const useText = (v, t) => !t ? ""
+    : `<br>Usage: the dashed step is the average of his ${t.window} games of ${t.usage_min}+ min before`
+      + (t.usd == null ? "." : `. Shade: ± ${t.cut} SD (SD ${t.usd.toFixed(1)}). Pale: under ${t.usage_min} min, no color.`);
+  const stateText = (v, m, cut, t) => {
     const bars = v.past == null ? "Tick: the game. <b>No shooting baseline:</b> the bars do not show hot or cold shooting."
       : 'Tick: the game. Gray: normal shooting. <b class="hot">Red ▲</b>: hot shooting added it. <b class="cold">Blue ▼</b>: cold shooting lost it.';
     const lines = !m.tiers.length ? `<b>Too early for tier lines:</b> they need ${m.tier_players} players with ${m.tier_games_low} games.`
       : v.past === false ? `<b>No ${esc(m.past_season)} shots:</b> his normal shooting starts at the league rate.`
       : "Tier line: the season average of the player at that rank.";
-    return `${bars}<br>${lines}${cut ? " Slash: the scale is compressed above it." : ""}`;
+    return `${bars}<br>${lines}${cut ? " Slash: the scale is compressed above it." : ""}${useText(v, t)}`;
   };
   // The tier labels move apart until each gap is GAP.
   const spread = ys => {
@@ -96,15 +117,26 @@ _SCRIPT = r"""(() => {
     return out;
   };
 
-  const draw = (body, v, m) => {
+  // The slot of each game in the trend (players/trend.py), or null when a game has no slot.
+  const slotsOf = (gs, t) => {
+    if (!t || !t.slots) return null;
+    const at = new Map(t.slots.map((s, j) => [s.d, j])), pos = gs.map(g => at.get(g.d));
+    return pos.every(j => j != null && !t.slots[j].dnp) ? pos : null;
+  };
+  const FILL = { up: "lab-c-rise", down: "lab-c-drop" }, ARROW = { up: "▲", down: "▼" };
+
+  const draw = (body, v, m, t) => {
     const wide = body.clientWidth, slim = wide > 0 && wide < G.SLIM, W = slim ? wide : G.W;
-    const { H, T, B, U0 } = G, L = 2, right = W - (slim ? 62 : 82), gs = v.games, k = gs.length, cap = m.cap;
+    const { H, T, B, U0 } = G, L = 2, right = W - (slim ? G.RS : G.RW), gs = v.games, cap = m.cap;
+    const pos = slotsOf(gs, t), slots = pos ? t.slots : null, k = slots ? slots.length : gs.length;
+    const trendOf = i => pos ? slots[pos[i]] : null;
     const normal = g => g.x == null ? g.v : g.x;  // with no baseline, the whole bar is gray
     const all = gs.flatMap(g => [g.v, normal(g)]), lo = Math.min(-0.4, ...all), top = Math.max(...all), tall = top > cap;
     // Above the cap, the scale is compressed, so one large game does not squeeze the tier lines.
     const knee = tall ? G.KNEE : T + 8, over = Math.max(5, top - cap);
     const y = z => z <= cap ? B - (B - knee) * (z - lo) / (cap - lo) : Math.max(T, knee - (knee - T) * (z - cap) / over);
-    const step = (right - L) / k, x = i => L + step * (i + 0.5), bw = slim ? 13 : 18, hits = [], words = [];
+    const step = (right - L) / k, xs = j => L + step * (j + 0.5), x = i => xs(pos ? pos[i] : i);
+    const bw = Math.min(slim ? 14 : 18, step * 0.66), stride = Math.max(1, Math.ceil((G.DATE_W + 8) / step)), hits = [], words = [];
     let o = "";
     const tiers = [...m.tiers.map(([r, z]) => [`Top ${r}`, z, r === m.tier_key]), [slim ? "repl." : "replacement", 0, false]];
     const heights = spread(tiers.map(t => y(t[1])));
@@ -112,11 +144,22 @@ _SCRIPT = r"""(() => {
       o += line(key ? "tier-key" : "tier", L, right, y(z)) + text(right + 6, heights[i] + 4, name, key ? "label" : "tick");
     });
     if (v.l5 != null) {
-      const x5 = L + step * (k - m.recent), avg = v.last == null ? sgn(v.l5) : `#${v.last}`;
+      const x5 = x(gs.length - m.recent) - step / 2, avg = v.last == null ? sgn(v.l5) : `#${v.last}`;
       o += tag("path", { class: "lab-c-bracket", d: `M${n(x5 + 3)},19V15H${n(right - 1)}V19` });
       o += text((x5 + right) / 2, 10, slim ? `last ${m.recent}: avg ${avg} (dashed)` : `last ${m.recent} games: average ${avg} (dashed line)`, "label", "middle");
     }
-    const most = Math.max(40, ...gs.map(g => g.usg || 0)), u = z => U0 - G.UH * z / most;
+    const usd = t ? t.usd : null, band = g => g && g.ub != null && usd ? [g.ub - t.cut * usd, g.ub + t.cut * usd] : null;
+    const most = Math.max(40, ...gs.map(g => g.usg || 0), ...gs.map((g, i) => (band(trendOf(i)) || [0, 0])[1]));
+    const u = z => U0 - G.UH * Math.max(0, z) / most;
+    if (slots) slots.forEach((s, j) => {
+      const b = band(s);
+      if (b) o += tag("rect", { class: "lab-c-band", x: xs(j) - step / 2, y: u(b[1]), width: step, height: u(b[0]) - u(b[1]) });
+      if (s.dnp) {
+        o += step < 32 ? `<text class="lab-c-ttick" x="${n(xs(j))}" y="${n(U0 - 30)}" writing-mode="vertical-rl">DNP</text>`
+          : text(xs(j), U0 - 6, "DNP", "ttick", "middle");
+        if (!slim || (k - 1 - j) % stride === 0) o += text(Math.max(xs(j), G.DATE_W / 2), U0 + 36, s.d, "ttick", "middle");
+      }
+    });
     const bar = (i, a, b, more) => tag("rect", { x: x(i) - bw / 2, width: bw, y: Math.min(y(a), y(b)), height: Math.abs(y(a) - y(b)), ...more });
     const effects = gs.map(g => g.v - normal(g)), first = f => effects.indexOf(f(...effects));  // a tie: the first game
     gs.forEach((g, i) => {
@@ -137,22 +180,24 @@ _SCRIPT = r"""(() => {
       const big = Math.abs(d) >= m.word_cut || (Math.abs(d) >= m.heat_cut && i === first(hot ? Math.max : Math.min));
       const word = big ? (hot ? "hot" : "cold") : "", rank = cut && g.place != null ? `#${g.place}` : "";
       if (word || rank) words.push({ i, word, rank, size: Math.abs(d), at: high <= 0 ? y(Math.min(g.v, z)) + 13 : y(high) - 5 });
+      const tr = trendOf(i), f = tr ? tr.uf : null, low = tr && tr.min != null && tr.min < t.usage_min;
       if (g.usg != null) {
-        o += tag("rect", { class: "lab-c-use", x: left, width: bw, y: u(g.usg), height: U0 - u(g.usg) });
-        if (v.usual != null && g.usg > v.usual) o += tag("rect", { class: "lab-c-more", x: left, width: bw, y: u(g.usg), height: u(v.usual) - u(g.usg) });
+        o += tag("rect", { class: FILL[f] || (!tr || low ? "lab-c-use" : "lab-c-normal"), x: left, width: bw, y: u(g.usg), height: Math.max(0.5, U0 - u(g.usg)) });
+        if (f) o += text(x(i), u(g.usg) - 4, ARROW[f], "tlabel", "middle");
       }
-      const high_use = g.usg != null && v.usual != null && g.usg >= v.usual + m.usage_cut;
-      o += text(x(i), U0 + 13, g.usg == null ? "–" : String(Math.round(g.usg)), high_use ? "label" : "tick", "middle");
-      if (!slim || (k - 1 - i) % 2 === 0) o += text(x(i), U0 + 31, g.d, "tick", "middle");
+      o += text(x(i), U0 + 18, g.usg == null ? "–" : String(Math.round(g.usg)), f ? "tlabel" : "ttick", "middle");
+      if (!slim || (k - 1 - (pos ? pos[i] : i)) % stride === 0) o += text(Math.max(x(i), G.DATE_W / 2), U0 + 36, g.d, "ttick", "middle");
       const ys = [y(g.v), y(z), y(0)], known = g.x != null;
       const spec = { ctx: `${g.d} vs ${g.opp} · ${g.start ? "start" : "bench"}${g.close ? " · close game" : ""}`,
         value: g.place == null ? sgn(g.v) : `#${g.place}`, label: `${g.place == null ? "value" : "level"} · usage ${pct(g.usg)}`,
         rows: [["Value · normal shooting", `${sgn(g.v)} · ${known ? sgn(g.x) : "–"}`], ["PTS · 3PM", `${g.pts} · ${g.tpm}`],
           ["REB · AST", `${g.reb} · ${g.ast}`], ["STL · BLK", `${g.stl} · ${g.blk}`],
           ["Normal PTS · 3PM", known ? `${g.xpts.toFixed(1)} · ${g.xtpm.toFixed(1)}` : "–"]] };
+      if (tr) spec.rows.push([`Usage · average of the ${t.window} before`, `${pct(g.usg)} · ${pct(tr.ub)}`],
+        ["Usage this game", low ? `no color: under ${t.usage_min} min` : f ? `${ARROW[f]} ${t.cut} SD or more ${f === "up" ? "above" : "below"}` : "near the baseline"]);
       hits.push({ spec, cx: x(i), box: [left, left + bw, Math.min(...ys), Math.max(...ys)] });
     });
-    if (v.l5 != null) o += line("mean", L + step * (k - m.recent), right, y(v.l5), { "stroke-dasharray": "5 3" });
+    if (v.l5 != null) o += line("mean", x(gs.length - m.recent) - step / 2, right, y(v.l5), { "stroke-dasharray": "5 3" });
     // The capped bars get their labels first, then the largest effects. A label that has no room loses its word. A
     // label that still has no room does not show. The tooltip card has the same facts.
     const placed = [];
@@ -167,13 +212,23 @@ _SCRIPT = r"""(() => {
         break;
       }
     });
-    if (v.usual != null) o += line("mean", L, right, u(v.usual)) + text(right + 6, u(v.usual) + 4, `usual ${pct(v.usual)}`, "tick");
-    o += text(right + 6, U0 + 13, "usage %", "tick");
+    if (slots) {
+      let d = "", open = false;
+      slots.forEach((s, j) => {
+        if (s.ub == null) { open = false; return; }
+        d += open ? `V${n(u(s.ub))}H${n(xs(j) + step / 2)}` : `M${n(xs(j) - step / 2)},${n(u(s.ub))}H${n(xs(j) + step / 2)}`;
+        open = true;
+      });
+      if (d) o += tag("path", { class: "lab-c-mean", d, fill: "none", "stroke-dasharray": "4 3" });
+      const last = [...slots].reverse().find(s => s.ub != null);
+      if (last) o += text(right + 6, u(last.ub) + 4, `avg ${pct(last.ub)}`, "ttick");
+    } else if (v.usual != null) o += line("mean", L, right, u(v.usual)) + text(right + 6, u(v.usual) + 4, `usual ${pct(v.usual)}`, "tick");
+    o += text(right + 6, U0 + 18, "usage %", "ttick");
     o += tag("line", { class: "lab-c-cross", x1: 0, x2: 0, y1: T, y2: U0, visibility: "hidden" });
-    o += hits.map((h, i) => tag("rect", { class: "lab-c-hit", x: x(i) - step / 2, y: 0, width: step, height: U0 + 16, tabindex: "0", "aria-label": aria(h.spec) })).join("");
+    o += hits.map((h, i) => tag("rect", { class: "lab-c-hit", x: x(i) - step / 2, y: 0, width: step, height: U0 + 22, tabindex: "0", "aria-label": aria(h.spec) })).join("");
     body.innerHTML = `<div class="lc-value"><p class="lab-c-state lc-why">${whyText(v, m)}</p>`
       + `<svg class="lab-chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="The value of each of his last ${k} games on the tier lines, with his usage">${o}</svg>`
-      + `<p class="lab-c-state">${stateText(v, m, tall)}</p></div>`;
+      + `<p class="lab-c-state">${stateText(v, m, tall, t)}</p></div>`;
     const svg = body.querySelector("svg"), cross = svg.querySelector(".lab-c-cross");
     svg.querySelectorAll(".lab-c-hit").forEach((r, i) => {
       const { spec, cx, box } = hits[i];
@@ -195,10 +250,10 @@ _SCRIPT = r"""(() => {
     const h3 = body.previousElementSibling;
     if (h3) h3.insertAdjacentHTML("beforeend", ` <span class="lc-lab">${headText(v, m)}</span>`);
     // A new panel width below SLIM, or a change to or from it, draws the chart again.
-    let shown = draw(body, v, m);
+    let shown = draw(body, v, m, p.trend);
     new ResizeObserver(() => {
       const wide = body.clientWidth;
-      if (wide && (wide < G.SLIM ? wide : 0) !== shown) shown = draw(body, v, m);
+      if (wide && (wide < G.SLIM ? wide : 0) !== shown) shown = draw(body, v, m, p.trend);
     }).observe(body);
   };
 })();"""

@@ -90,12 +90,12 @@ def test_two_games_on_one_date_keep_the_order_of_the_game_id():
     assert [g.game_id for g in value.box_games(rows, {}, NO_OVERRIDES)["ace bailey"]] == ["1", "2"]
 
 
-def test_box_games_have_the_shots_the_usage_and_the_minutes_of_the_log():
-    rows = box_rows().iloc[:2].assign(fgm=5, fga=9, fg3m=2, fg3a=4, ftm=1, fta=2, min=20, usg=[None, 25.5])
-    first, second = value.box_games(rows, {}, NO_OVERRIDES, {("1", "9"): 20.4})["ace bailey"]
+def test_box_games_have_the_shots_the_usage_and_the_box_score_minutes():
+    rows = box_rows().iloc[:2].assign(fgm=5, fga=9, fg3m=2, fg3a=4, ftm=1, fta=2, min=[20, 35], usg=[None, 25.5])
+    first, second = value.box_games(rows, {}, NO_OVERRIDES)["ace bailey"]
     assert first.shots == {"threes": (2, 4), "twos": (3, 5), "ft": (1, 2)}
-    assert (first.minutes, first.usage) == (20.4, 25.5)
-    assert (second.minutes, second.usage) == (20, None)  # no log entry: the box-score minutes
+    assert (first.minutes, first.usage) == (35, 25.5)  # the box score, not the rotation log (#318)
+    assert (second.minutes, second.usage) == (20, None)
     assert value.box_games(rows.drop(columns="fta"), {}, NO_OVERRIDES)["ace bailey"][0].shots is None
 
 
@@ -121,7 +121,7 @@ def test_config_toml_holds_the_settings_of_the_value_quadrant():
     s = value.settings(load_config())
     assert (s["chart_games"], s["recent"], s["tier_ranks"], s["tier_games"]) == (10, 5, [10, 30, 60, 100], 10)
     assert (s["heat_cut"], s["word_cut"], s["color_from"], s["color_full"]) == (1.0, 2.0, 0.5, 2.5)
-    assert (s["flat_cut"], s["other_cut"], s["usage_cut"], s["cap"]) == (2, 1.0, 3, 9)
+    assert (s["flat_cut"], s["other_cut"], s["cap"]) == (2, 1.0, 9)
     assert (s["consistency_min_games"], s["rate_flag"], s["spike_rank"]) == (10, 0.4, 30)
 
 

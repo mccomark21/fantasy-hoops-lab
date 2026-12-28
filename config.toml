@@ -338,6 +338,15 @@ pair_seeds = 30                 # 2-for-2 trades pair the best 1-for-1 trades of
 # The Categories and Luck quadrant of the player card (src/fantasyhoops/players/categories.py, #188). The "now"
 # line of a category is (n x season + k x projection) / (n + k), with n games played and k from shrink.
 # The owner approved the shrink values on 2026-10-30.
+[players.trend]
+# The minutes and usage trend of the player card (#318, players/trend.py). Owner decisions of 2026-12-27: each shown
+# game against the average of the window games that he played before it, in green (up) or amber (down) from cut SDs.
+window = 10                # the baseline: the average of the games that he played before each game
+need = 5                   # a baseline and a color need this number of earlier games. The SD needs it too.
+cut = 1.5                  # a game this many SDs or more from its baseline gets a color
+usage_min = 15             # usage: only games of this number of minutes or more count, and get a color
+prior_games = 4            # an SD from fewer than need games mixes in the league spread, worth this number of games
+
 [players.categories]
 shrink = { pts = 4, reb = 4, ast = 4, threes = 10, blk = 10, stl = 15 }  # shrinkage strength in games
 gap_points = 25                 # a projection-gap signal needs this gap between "now" and "proj", in percentile points
@@ -368,7 +377,6 @@ color_from = 0.5           # the color of a bar gets stronger from this effect
 color_full = 2.5           # the color of a bar is the strongest from this effect
 flat_cut = 2               # Why: minutes or usage points that change by less are "flat"
 other_cut = 1.0            # Why: the other stats are "up" or "down" from this change of value
-usage_cut = 3              # a game this many usage points above his usual usage has a bold number
 cap = 9                    # the value scale is compressed above this value
 
 # Luck (#254, players/luck.py): his makes this season against the makes that his chances expect, as a z for each

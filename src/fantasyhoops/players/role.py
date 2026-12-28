@@ -9,7 +9,8 @@ own games with the league spread (league_spread()), which counts as prior_games 
 point outside the band. The settings are in [players.role] in config.toml: window, band_min (the games that a band
 needs), flag_min (the games that a range exit and its signal need), prior_games and band_sd.
 band_exit() is the signal rule of the quadrant (players/data.py SIGNAL_RULES).
-core/profile_role.py draws the chart in the browser from the "role" field of a player record.
+The minutes of a game with a box-score row are the box-score minutes (#318). core/profile_role.py draws the minutes
+columns from the "trend" field (players/trend.py), with the lanes of the "role" field for the parts of each column.
 The module reads data/rotation_log.csv, data/rotation_scores.csv, data/rotation_fouls.csv and data/box_scores.csv
 in read_roles(). It writes no files.
 """
@@ -169,6 +170,12 @@ def game_table(stints, scores, fouls, cfg, box=None):
         ids = ["game_id", "player_id"]
         out = pd.MultiIndex.from_frame(box.drop(played_rows(box).index)[ids])
         games = games[~pd.MultiIndex.from_frame(games[ids]).isin(out)]
+        # The box-score minutes are the one minutes source of the card (#318). A stint that the log misses or keeps
+        # too long changes the log minutes, for example 38.6 for 35 (Jalen Suggs, 2026-12-23).
+        found = pd.to_numeric(box.set_index(ids)["min"], errors="coerce").dropna()
+        found = found[~found.index.duplicated()]
+        at = pd.MultiIndex.from_frame(games[ids].astype(str))
+        games = games.assign(minutes=found.reindex(at).fillna(games.minutes.set_axis(at)).to_numpy())
     games = games.reset_index(drop=True)
     ends = stints.groupby("game_id").out_sec.max().to_dict()
     shown = games.groupby("player_id").tail(SHOWN)

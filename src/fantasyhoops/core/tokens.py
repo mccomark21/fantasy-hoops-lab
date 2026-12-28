@@ -40,7 +40,8 @@ LIGHT = {
     "lab-green": "#17743a",  # a lead in the matchup table of the adds page (#144). 5.2:1 or more on zebra.
     "lab-hot": "#cc1f2d",  # running hot: actual above expected (#279). 4.5:1 or more on lab-stock.
     "lab-cold": "#1273c4",  # running cold: actual below expected (#279). 4.5:1 or more on lab-stock.
-    "lab-q1": "#1fa090",  # quarter 1 of the rotation lanes (#280). Each quarter color is 3:1 or more on lab-stock.
+    "lab-q1": "#1fa090",  # quarter 1 of the rotation lanes (#280), and a game well above his recent games (#318)
+    "lab-amber": "#c27c0e",  # a game well below his recent games (#318). Not hot or cold: no red and no blue.
     "lab-q2": "#8572cc",
     "lab-q3": "#ad8f1c",
     "lab-q4": "#a4589a",
@@ -69,6 +70,7 @@ DARK = {
     "lab-hot": "#ee5a5f",
     "lab-cold": "#3d93e6",
     "lab-q1": "#0f9a89",
+    "lab-amber": "#f0a531",
     "lab-q2": "#8a78d6",
     "lab-q3": "#a88a1c",
     "lab-q4": "#a4559a",
@@ -122,14 +124,16 @@ CHART_OPACITIES = {
     "second": 0.8,  # the secondary line
     "game": 0.9,  # a game dot: 3:1 or more on lab-stock and on zebra in both themes (#185)
     "use": 0.35,  # a usage bar of the Value chart
-    "faint": 0.35,  # the garbage time in a rotation lane
+    "faint": 0.35,  # the garbage time of a minutes column
+    "late": 0.32,  # the 4th quarter and OT of a minutes column (#318)
     "one": 0.1,  # the Luck zone from 1 to 2 SD. The zones do not overlap.
     "two": 0.21,  # the Luck zone from 2 to 2.5 SD
     "far": 0.34,  # the Luck zone above 2.5 SD
 }
 # The font sizes of the chart text. 10px (a foul number) and 10.5px are outside the type ramp. "value", "pct" and "cat"
-# are the numbers, the percentile and the name of a category row.
-CHART_TEXT = {"foul": 10, "small": 10.5, "label": 11, "value": 12, "pct": 14, "cat": 18}
+# are the numbers, the percentile and the name of a category row. "trend" is the text of the minutes and usage trend
+# (#318), 13px or more on a phone.
+CHART_TEXT = {"foul": 10, "small": 10.5, "label": 11, "value": 12, "trend": 13, "pct": 14, "cat": 18}
 CHART_WEIGHTS = {"small": 400, "label": 700, "exit": 800, "trouble": 900}  # the font weights of the chart text
 # The opacities of the Schedule Skyline (#235): a zero-gain rung and its team chips.
 SKYLINE_OPACITIES = {"quiet": 0.45, "quiet-chip": 0.55, "tick": 0.5}

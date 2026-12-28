@@ -276,3 +276,18 @@ def test_the_roles_of_the_saved_data():
 def test_the_band_has_no_minutes_below_0():
     found = role.role_record(rows([1.0, 2.0, 0.5, 1.5, 1.0]), SPREAD, CFG)
     assert found["lo"] == 0.0 and found["hi"] > 0
+
+
+def test_the_minutes_are_the_box_score_minutes_when_the_game_has_a_box_score_row():
+    """#318: one minutes source. A game with no box-score row or no box-score minutes keeps the log minutes."""
+    stints, scores, fouls = fixture_games()
+    log = role.game_table(stints, scores, fouls, CFG).set_index(["game_id", "player_id"]).minutes
+    box = pd.DataFrame(
+        [
+            {"game_id": "1", "player_id": "p1", "played": True, "min": 35},
+            {"game_id": "1", "player_id": "p2", "played": True, "min": None},
+        ]
+    )
+    table = role.game_table(stints, scores, fouls, CFG, box).set_index(["game_id", "player_id"]).minutes
+    assert log["1", "p1"] != 35
+    assert table["1", "p1"] == 35 and table["1", "p2"] == log["1", "p2"] and table["2", "p1"] == log["2", "p1"]

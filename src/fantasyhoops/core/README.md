@@ -20,7 +20,7 @@ Code that more than one tool uses. Code here does not import from a tool subpack
 | [`lineup.py`](lineup.py) | The daily lineup and the rules of the playoff lineup fit. |
 | [`playoff_chance.py`](playoff_chance.py) | The playoff win chance of a trade or of an add and drop. |
 | [`profile.py`](profile.py) | The shared player card and player modal of the site. |
-| [`profile_role.py`](profile_role.py) | The Role quadrant of the player card. |
+| [`profile_role.py`](profile_role.py) | The Role quadrant of the player card: the minutes columns. |
 | [`publish.py`](publish.py) | Publishes the site to GitHub Pages and makes the shell of each page. |
 | [`role_flags.py`](role_flags.py) | The starter flag and the closer flag of a player. |
 | [`roster.py`](roster.py) | The Roster page of the site. |

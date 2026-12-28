@@ -17,6 +17,7 @@ colors:
   lab-hot: "#cc1f2d"
   lab-cold: "#1273c4"
   lab-q1: "#1fa090"
+  lab-amber: "#c27c0e"
   lab-q2: "#8572cc"
   lab-q3: "#ad8f1c"
   lab-q4: "#a4589a"
@@ -124,7 +125,8 @@ Each page reads like the back of a basketball card: white coated stock, royal-bl
 | `lab-green` | `#17743a` | `#6fd08c` | A lead in the matchup table of the adds page (#144). |
 | `lab-hot` | `#cc1f2d` | `#ee5a5f` | Running hot: actual above expected, on the player card (#279). |
 | `lab-cold` | `#1273c4` | `#3d93e6` | Running cold: actual below expected, on the player card (#279). |
-| `lab-q1` / `lab-q2` / `lab-q3` / `lab-q4` | `#1fa090` / `#8572cc` / `#ad8f1c` / `#a4589a` | `#0f9a89` / `#8a78d6` / `#a88a1c` / `#a4559a` | The quarters of the rotation lanes (#280). Use them only for bars, not for text. |
+| `lab-q1` / `lab-q2` / `lab-q3` / `lab-q4` | `#1fa090` / `#8572cc` / `#ad8f1c` / `#a4589a` | `#0f9a89` / `#8a78d6` / `#a88a1c` / `#a4559a` | The quarter colors of the rotation lanes (#280). #318 removed the lanes. `lab-q1` now marks a game well above his recent games (#318). Use them only for bars and keys, not for text. |
+| `lab-amber` | `#c27c0e` | `#f0a531` | A game well below his recent games, on the minutes and usage trend (#318). 3:1 or more on `lab-stock` and `zebra`. Use it only for bars and keys, not for text. |
 | `mark` | `#1d4f91` | `#8fb3ff` | Heading rules, the page title, links, and the selected or sorted state. |
 | `zebra` | `#eff3f8` | `#142540` | Every second table row. |
 | `qcol` / `qcol-z` | `#e0e8f4` / `#dae3f1` | `#1c3254` / `#223a60` | A shaded cell: a quality day or a started game on the Roster page. `-z` is the shade on a zebra row. |
@@ -144,6 +146,8 @@ All small text is at least 4.5:1 in both themes. The back-to-back mark is `lab-r
 **The Green Is Lead Rule.** `lab-green` marks only a category that you lead in the matchup table. It is text only. On `zebra`, it is 5.2:1 in light and 8.1:1 in dark.
 
 **The Hot and Cold Rule.** On the player card, `lab-hot` (red) marks actual above expected. `lab-cold` (blue) marks actual below expected. Gray marks a result near expected. A word, a sign or a position also shows the direction. Do not use `lab-red` or `lab-green` for hot and cold.
+
+**The Trend Color Rule.** On the minutes and usage trend of the player card (#318), `lab-q1` (green) with ▲ marks a game 1.5 SD or more above his baseline. `lab-amber` with ▼ marks a game 1.5 SD or more below. A trend is not luck, so it never uses `lab-hot` or `lab-cold`. The arrow also shows the direction, because the two colors have almost the same lightness.
 
 **The Neutral Signal Rule.** Each signal chip of the player card (Minutes, Projection gap, Consistency) is neutral, not red, also in its warning form. The ▼ and the text show the warning (#279).
 
@@ -234,15 +238,15 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 | Tier bar (#281) | 18px wide, 13px on a phone. Solid: normal shooting. Hot part: 25% to 90% opacity. Cold part: 10% to 38% opacity with a 1.5px outline. An arrow in a part of 12px or more. | `lab-base`, `lab-hot`, `lab-cold` |
 | Tick of a tier bar | 2px stroke, 2px wider than the bar on each side | `lab-ink` |
 | Tier line | 1px stroke. Top 30: 1.25px. | `vrule`, `lamp-off` |
-| Average of the last 5 games, usual usage | 1px stroke. The average is dashed (5px, 3px gap). | `lab-ink` |
-| Usage bar | 35% opacity. The part above his usual usage is solid. | `lamp-off` |
+| Average of the last 5 games | 1px stroke, dashed (5px, 3px gap). | `lab-ink` |
+| Minutes column (#318) | 18px wide, 14px on a phone, at most 66% of its slot. Over the Value game of the same date. Shaded top: the 4th quarter and OT at 32% `lab-ink`. Faint top: garbage time at 35% opacity. | `lab-base`, `lab-q1`, `lab-amber` |
+| Usage bar (#318) | the width and the x of the tier bar of its game. Under 15 minutes: 35% `lamp-off`, no color. | `lab-base`, `lab-q1`, `lab-amber`, `lamp-off` |
+| Trend baseline (#318) | a stepped line, 1px, dashed (4px, 3px gap), one flat step for each game. A DNP slot ends the step. | `lab-ink` |
+| Trend shade (#318) | the baseline ± 1.5 SD, one slot wide for each game. A column outside it has a color. | `zebra` |
+| Close game under a column | a 6px square, 1px stroke. Filled: he closed it. | `lab-ink` |
 | Normal-range band | a filled rect across the plot | `zebra` |
 | Reference line (replacement, top-30 level) | 1px stroke | `lab-rule` |
 | Category track | 1px stroke | `lab-rule` |
-| Rotation lane | a 1px track with 7px bars, one color for each quarter. OT is neutral. | `lab-rule`, `lab-q1` to `lab-q4`, `lamp-off` |
-| Garbage time in a lane | the bar at 35% opacity | the quarter color |
-| Quarter break | 1px stroke through the lanes | `vrule` |
-| Last 5 minutes of a close game | a 13px high outlined box, 1px stroke, with a bracket and a direct label over the first lane | `lab-mute` |
 | Box and whiskers | a 22px box, 1.25px strokes | `lamp-off`, `lab-rule` |
 | Average of a box plot | 6px radius. A 2px `lab-stock` ring around it. A 1px line goes down to the expected value. | `lab-ink`, `lab-stock` |
 | Expected value of a category | a 14px tick, 2px stroke | `lamp-off` |
@@ -256,7 +260,7 @@ All corners are square: chips, flags, the theme switch, the menu buttons and the
 - **Normal-range band:** the band has the label "normal range <low>–<high>" inside it.
 - **Reference lines:** each line has its name as an end label at the right.
 - **Tier bars:** one for each of the last 10 games. "hot" or "cold" names the large effects, on a 3px `lab-stock` halo. Above the cap, a `lab-stock` slash cuts the bar, and the label has the rank of the game. Red means only hot in this panel.
-- **Rotation lanes:** one row for each of his last 10 games, 22px high, the newest on top. The quarter names are over the lanes, with the average minutes of each quarter below. The row gives his minutes at the right, then "closed" or his minutes in the box. The quarter breaks are the one exception to "No gridlines". A panel less than 500px wide gets its own drawing at its real width, so the text keeps its size.
+- **Minutes and usage trend (#318):** one slot for each of his last 10 games, the oldest at the left, and one empty slot with "DNP" for each run of DNPs. The Role columns and the Value usage bars use the same slots, so a minutes column sits over the usage bar of its game. The minutes scale is 0 to 48 (more for an OT game), with 1px `vrule` lines at 12, 24, 36 and 48. These lines are an exception to "No gridlines". The minutes and the usage of each game are under it, bold when it has a color. A panel less than 500px wide gets its own drawing at its real width, so the text keeps its size.
 - **Category rows:** one row per category, 92px high, with a 1px `lab-rule` line above it. The left column has the category name, the percentile with its bar, and the punt weight (×0.70). The middle has the box plot, with "average ± SD" above it and the expected value below it. The right column has the luck strip in SD, with the difference per game below it. The labels "◀ cold" and "hot ▶" and the words "hot" and "cold" name the two sides, so color is not the only sign.
 - **Category chart on a phone:** a panel less than 480px wide has narrower side columns and the label "exp." in place of "expected".
 
@@ -274,10 +278,10 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
   1. The context line: 11px `lab-mute`, one line, cut with an ellipsis. For a game: "Oct 28 vs SA · start · close game" ("bench" when he did not start).
   2. The key number: 20px, weight 800, width 85%. Next to it, an 11px `lab-mute` label ("min", "level · usage 22%", "± 3.1 a game").
   3. Up to 3 rows (a Value game: 5, a category: up to 8) below a 1px `lab-rule`: a `lab-mute` name at the left and the value at the right, with a 14px gap.
-- **Rows:** minutes: the quarters, Garbage time, Fouls (or the last 5 minutes). Value: Value · normal shooting, PTS · 3PM, REB · AST, STL · BLK, Normal PTS · 3PM. Category: Expected, Luck z · percentile (or "Luck: not ready" and the reason), his chances, Middle half, Low to high, Projection. When the ESPN games and the NBA.com games differ, the card also gives the games of each source.
+- **Rows:** minutes: the average of the 10 before, this game against it, the 4th quarter + OT and garbage time, the last 5 minutes of a close game, Fouls. Value: Value · normal shooting, PTS · 3PM, REB · AST, STL · BLK, Normal PTS · 3PM. Category: Expected, Luck z · percentile (or "Luck: not ready" and the reason), his chances, Middle half, Low to high, Projection. When the ESPN games and the NBA.com games differ, the card also gives the games of each source.
 - **Number formats:** minutes "31.4 min" (1 decimal). Value with a sign and 2 decimals ("+1.23", "−0.94", with a true minus sign). Usage "22.0%". Percentile as an ordinal ("62nd"). A missing value is "–". An average that needs more games is "needs 3 games".
 - **Edge flip:** the card goes 12px right of the mark, centered on it in height. If it does not fit, it goes 12px left. If neither side fits, it goes 12px above, centered, else 12px below. The card stays 8px inside the viewport. It never covers the mark.
-- **Crosshair:** on a trend chart, a 1px `lamp-off` vertical line runs through the game column for the full plot height while the card shows. The category chart has no crosshair. The rotation lanes have none.
+- **Crosshair:** on a trend chart, a 1px `lamp-off` vertical line runs through the game column for the full plot height while the card shows. The category chart has no crosshair. The minutes columns have none.
 - **Focus:** each game column and category row is a tab stop. Focus shows the card. A focused chart target gets a 1px `lamp-off` outline. Each target has an aria-label with the full card text and `aria-describedby` on the card.
 - **Mouse, tap and close:** a mouse shows the card on enter and hides it on leave. A tap shows the card and keeps it open. A tap outside a target, a scroll or Escape hides it.
 - **Corners:** square, as the Shapes rule says. On 2026-10-29, the owner chose square corners over the 3px corners of the sample card.
@@ -295,10 +299,11 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 | Foul numbers 1 to 4 | 10px | 400 | `lab-ink` with a 3px `lab-stock` halo |
 | Foul numbers 5 and 6 | 11px | 900 | `lab-ink` with a 3px `lab-stock` halo |
 | Category row: the difference from 1 SD, "◀ cold" and "hot ▶" | 12px | 800 | `lab-hot` or `lab-cold` |
+| Minutes and usage trend: scale labels, numbers, dates, "DNP" (#318) | 13px | 400, 700 for a game with a color and for ▲ ▼ | `lab-mute`, `lab-ink` |
 | State line under the chart | 11px | 400, lead words 800 in `lab-ink` | `lab-mute` |
 
 #### Thin data
-- **Rotation lanes:** one row for each game that he has. Under 5 games, the state line adds "**Few games:** <n> played. The Minutes signal needs 5." With no foul data, it says "No foul data for these games."
+- **Minutes trend:** one column for each game that he has. A game with fewer than 5 earlier games has no step, no shade and no color. Under 5 games, the state line adds "**Few games:** <n> played. The Minutes signal needs 5."
 - **One hero point:** the chart draws the hero dot only, with no line.
 - **Under 5 games on the category chart:** no box and no SD. Each game is a small dot. The state line reads "**Too few games for a box:** <n> of 5. Each small dot is a game."
 - **A category with no luck yet:** no expected value and no luck strip. The right column says "no luck yet" and "<n> of 40 chances" (or "<n> of 5 games").
@@ -306,7 +311,7 @@ The chart keeps a box around each mark, line and placed label. A new label goes 
 - **No data for a chart:** a dashed 1.5px `lamp-off` box with centered `lab-mute` text that says what is missing, for example "No projection: no category ranks."
 
 #### Named Rules
-**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight. The Value chart and the category chart have no `mark` hero. Their marks follow "The Hot and Cold Rule". In the category chart, the average is `lab-ink`, and gray is within 1 SD. The rotation lanes have no `mark` hero. Their bars use the 4 quarter colors.
+**The One Hero Rule.** Each chart has one hero mark in `mark`: the line or dot that answers the question of the chart. All other data marks use `lamp-off` at a lower weight. The Value chart and the category chart have no `mark` hero. Their marks follow "The Hot and Cold Rule". In the category chart, the average is `lab-ink`, and gray is within 1 SD. The minutes and usage trend has no `mark` hero. Its colors follow "The Trend Color Rule".
 
 **The Ink Only Rule.** A chart has no gridlines, no frames and no legends. Each mark in it is data, a reference line, or a direct label.
 
