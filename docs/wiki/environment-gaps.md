@@ -83,3 +83,16 @@ Dated observations of what the repo did not have. Each item names the date of th
 - The blocked file is in the base interpreter at `AppData\Roaming\uv\python\cpython-3.14-windows-x86_64-none\Lib\ctypes`, not in a pandas wheel. pandas imports `ctypes`, so each pandas step fails. A second `import ctypes` in `.venv` failed the same way.
 - So the pandas 3.0.2 pin of 2026-11-01 (above) does not clear this block. This is the fifth Application Control block on this machine since 2026-11-01 (see also [BBM terms](bbm-terms-2026-11-18.md) for 2026-11-24, and [Category balance](category-balance-2026-12-13.md) for a clean run on 2026-12-13).
 - The chief of staff did not try a workaround. Fixes put to the owner: allow the file in Windows Security, or rebuild `.venv` on a signed python.org Python 3.14.
+
+## 2026-12-28: `.venv` moved to the signed Python 3.11
+
+- On 2026-12-28, the `refresh` run stopped again on the `_ctypes` block of 2026-12-27 (above). The Windows CodeIntegrity log shows the block at 09:36:41. The uv Python 3.14.3 files are not signed. The python.org Python 3.11.9 files are signed by the Python Software Foundation.
+- The chief of staff proposed a rebuild of `.venv` on Python 3.11.9, and the owner asked for help with the work. A subagent ran `uv sync --frozen --extra test --extra lint --python <path of the python.org 3.11>`. The untracked `uv.lock` did not change (pandas 3.0.2).
+- The full `refresh` then ran in 1 min 12 s with all 6 steps ok, and published gh-pages `44f3890`. This supersedes the "cannot import pandas" state of 2026-12-27. The test suite did not run on the new venv.
+- The old venv stayed on disk as `.venv-py314-backup`.
+- Open risk on 2026-12-28: the repo had no `.python-version` file, so a later rebuild could select the uv Python 3.14 again. Smart App Control can also block an unsigned package file, as it did with pandas 3.1.0 on 2026-11-01.
+
+## 2026-12-28: the Monday refresh task never wrote a log
+
+- On 2026-12-28, `monday-refresh.log` did not exist. The System log shows that the PC was off at 07:00 on 2026-12-14, 2026-12-21 and 2026-12-28. The task had `StartWhenAvailable` False, so the likely cause is that Windows refused the late start (0x800710E0). The TaskScheduler Operational log was off, so this is not proven.
+- The fix put to the owner: set `StartWhenAvailable` to True. See [Category balance](category-balance-2026-12-13.md) for the task.
