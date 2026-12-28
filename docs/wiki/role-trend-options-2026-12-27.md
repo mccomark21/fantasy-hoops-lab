@@ -84,3 +84,10 @@ Then show the owner a sample of option 2 with real data. Option 2 draws the band
 - The agent's count over 305 players and 6,987 games of 15 minutes or more (each game against the mean and SD of the player's other games): 1 SD flagged 16.9% above and 16.9% below. 1.5 SD flagged 8.7% above and 7.2% below. 2 SD flagged 3.8% above and 2.6% below.
 - Caveats from the agent: a bench player who rises can have only a few baseline games of 15 minutes or more, and box-score usage in a short game is extreme (51.9% in 3 minutes).
 - No owner pick yet as of 2026-12-27.
+
+## Owner decisions later on 2026-12-27
+
+- The owner chose green (the A0 Q1 color, `lab-q1`) for a game at 1.5 SD or more above the baseline, and amber for 1.5 SD or more below. This supersedes the single amber of the first samples.
+- The owner asked why Suggs's 12/23 usage bar (17%) was strong green. The 3-game average (33, 29 and 17, so 26.3%) was above the top of his range (25.9%), so the rolling rule tinted a game that was below his baseline. The owner chose fix 1: each bar is colored only by its own game, and the 3-game signal is a thin strip beside or under the run of games. It never tints a bar.
+- The owner asked to see whole profile pages. The agent rebuilt the sample from the local build `output/players/index.html` of 2026-12-26 (the same build as gh-pages `ffb4d19`), with A1 and A2 for each of the 3 players.
+- Open as of 2026-12-27: A1 or A2. A green that is the Q1 color can read as "first quarter". Coby White gets green on 7 of 10 games while his trend falls, because his baseline from earlier games is 22.4 minutes.
