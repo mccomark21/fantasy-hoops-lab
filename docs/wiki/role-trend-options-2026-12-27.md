@@ -91,3 +91,11 @@ Then show the owner a sample of option 2 with real data. Option 2 draws the band
 - The owner asked why Suggs's 12/23 usage bar (17%) was strong green. The 3-game average (33, 29 and 17, so 26.3%) was above the top of his range (25.9%), so the rolling rule tinted a game that was below his baseline. The owner chose fix 1: each bar is colored only by its own game, and the 3-game signal is a thin strip beside or under the run of games. It never tints a bar.
 - The owner asked to see whole profile pages. The agent rebuilt the sample from the local build `output/players/index.html` of 2026-12-26 (the same build as gh-pages `ffb4d19`), with A1 and A2 for each of the 3 players.
 - Open as of 2026-12-27: A1 or A2. A green that is the Q1 color can read as "first quarter". Coby White gets green on 7 of 10 games while his trend falls, because his baseline from earlier games is 22.4 minutes.
+
+## Rolling baseline (2026-12-27)
+
+- The owner said that the 7 green bars of Coby White under the season baseline were "very misleading" and asked for a smaller window than the season.
+- The sample now compares each game with the average of the N games he played before it (N = 10 or 20, a switch on the page). The SD stays the season SD with the shown games left out. 1.5 SD, green above, amber below. The 3-game strip uses the same rolling average.
+- The agent's counts (green / amber of 10 shown games, minutes): White 1 / 1 at N = 10 and 5 / 1 at N = 20. At N = 10 his last game (13 minutes) is amber, so his fall reads as a fall. At N = 20 the window reaches back to his lower early-season minutes.
+- Data finding: the box score gave Suggs 35 minutes on 12/23, but the rotation stints of the card gave 38.6. Such gaps can move a game across the 1.5 SD line. The source of the gap was not checked.
+- No owner pick of N or of A1/A2 as of 2026-12-27.
