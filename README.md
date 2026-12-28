@@ -159,7 +159,7 @@ The Bluesky tool makes the images and the text of a weekly Schedule Skyline post
 
 ### Prerequisites
 
-- Python 3.11 or later.
+- Python 3.11 or later. The `.python-version` file makes `uv` select Python 3.11, the version that CI uses.
 - Microsoft Edge, for the league site sign-in of the adds planner and the trade tool.
 - Chromium for Playwright, for the page tests, the Bluesky images and the screenshots. Install step 2 installs it.
 - Node.js, for the tests that run the JavaScript of the pages and of the draft board. Without Node, pytest skips those tests. The planning run also uses Node for the row of the Playoffs history (`playoffs/history.py`). Without Node, the run prints a warning and adds no row.
