@@ -6,6 +6,7 @@ Each page records dated facts. A claim about code cites a commit as `mccomark21/
 
 ## Projects
 
+- [Run of 2026-12-28](run-2026-12-28.md): the run to complete #318 and #312 (PRs #319 and #315), the owner merge rule for that run, and the `.python-version` pin.
 - [Run of 2026-12-16](run-2026-12-16.md): the run to complete #290 to #294 and PRs #297, #298 and #300, with the owner merge rule for that run.
 - [Category balance of 2026-12-13](category-balance-2026-12-13.md): the owner losing REB, STL and BLK, why Val leans to PTS and AST, the position and category-group numbers, the team against the league, and the team-aware value proposal.
 - [Categories and Luck panel of 2026-12-07](categories-luck-panel-2026-12-07.md): the three samples, the owner choice of sample A, and the ESPN and NBA.com differences.
