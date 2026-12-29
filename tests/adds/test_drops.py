@@ -119,3 +119,37 @@ def test_a_warning_shows_for_a_streamer_with_a_higher_value_than_the_lowest_core
     cfg = config(3)
     assert value_warnings(fas, plan.adds, roster, spots, cfg, vals)[0].startswith("Warning: Good (PHI)")
     assert "lowest kept player, Core," in value_warnings(fas, plan.adds, roster, spots, cfg, vals)[0]
+
+
+class FakeWeek:
+    """A WeekBoard stand-in (core/playoff_chance.py): each player has a cost, and chance() is the base minus the cost
+    of each player who is not in the list."""
+
+    def __init__(self, roster, cost, base=0.6):
+        self.mine, self.cost, self.base = [p for p in roster if not p.on_il], cost, base
+
+    def chance(self, players):
+        names = {p.name for p in players}
+        return self.base - sum(c for n, c in self.cost.items() if n not in names)
+
+
+def test_with_a_week_board_the_holders_are_the_players_whose_drop_costs_the_least_win_chance():
+    # #312: Low has the lowest Val, but his drop costs the most win chance this week. Mid and High cost less.
+    roster = [player(n) for n in ["Core", "Low", "Mid", "High"]] + [player("Hurt", slot="IL")]
+    vals = values(Core=(1, 3.0), Low=(90, -1.0), Mid=(60, 0.5), High=(10, 2.0), Hurt=(200, -2.0))
+    week = FakeWeek(roster, {"Core": 0.0, "Low": 0.20, "Mid": 0.05, "High": 0.01})
+    spots = choose_stream_spots(roster, config(4, core=["Core"], stream_spots=2), vals, week)
+    assert [s.holder.player.name for s in spots] == ["High", "Mid"]  # Core is core, Hurt is on IL
+    assert spots[0].holder.value == 2.0  # the holder keeps his Val
+    # With no week board, Val gives the holders.
+    spots = choose_stream_spots(roster, config(4, core=["Core"], stream_spots=2), vals)
+    assert [s.holder.player.name for s in spots] == ["Low", "Mid"]
+
+
+def test_with_the_same_loss_of_win_chance_the_lower_val_holds_the_stream_spot():
+    # Neither drop changes the win chance, for example because neither player has a game left this week.
+    roster = [player("Better"), player("Worse"), player("Nobody")]
+    vals = values(Better=(20, 1.0), Worse=(80, -0.5))
+    week = FakeWeek(roster, {"Better": 0.0, "Worse": 0.0, "Nobody": 0.1})
+    spots = choose_stream_spots(roster, config(3, stream_spots=2), vals, week)
+    assert [s.holder.player.name for s in spots] == ["Worse", "Better"]

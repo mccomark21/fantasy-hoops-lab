@@ -7,6 +7,9 @@ One planning run:
 1. read_league(): open Edge with the saved Yahoo session and read your team page and the matchup page.
    On the last day of a fantasy week, it reads the next week and plans that whole week with all its adds.
    The matchup page also gives the category scores of the current matchup (adds/matchup.py).
+   stream_spots() then chooses the holders of the stream spots (#312). read_week_board() gives the WeekBoard of the
+   matchup from data/team_rosters.csv of the last read. With it, the holders are the players whose drop costs the
+   least This week win %. With no WeekBoard, the holders are the players with the lowest Val.
 2. open_slots_by_day(): find the open starting slots on each day of the planning window.
 3. rank_teams(): rank the NBA teams by the open days that they cover.
 4. read_lists(): read the free-agent lists (adds/lists.py, #129): the team lists of the best teams, the full
@@ -80,7 +83,7 @@ from fantasyhoops.adds.roster import build_roster
 from fantasyhoops.adds.lists import read_lists, recent_skip_line, recent_weight_limit, skips_recent_view
 from fantasyhoops.adds.drops import choose_stream_spots, kept_roster, season_ranks, value_warnings
 from fantasyhoops.adds.matchup import matchup_weights, read_matchup
-from fantasyhoops.adds.win_chance import read_chances
+from fantasyhoops.adds.win_chance import read_chances, read_week_board
 from fantasyhoops.adds import grid, week_file
 from fantasyhoops.adds.planner import StreamSpot, rank_teams, teams_to_read
 from fantasyhoops.adds.roles import read_roles
@@ -157,6 +160,7 @@ class PlanningRun:
     luck: {name_key: luck row} from luck.by_name_key() (#255), or None. The Luck column of the Free agents page.
     chances: {name: win_chance.Chance} of the free agents (#294), or None. chance_note: the reason that the run has
     no chances, or None. The Playoff win % and This week win % columns of the Free agents page.
+    spots_by: "week" if the holders of the stream spots go by This week win % (#312), "val" if they go by Val.
     """
 
     data: object
@@ -188,6 +192,7 @@ class PlanningRun:
     luck: dict = None
     chances: dict = None
     chance_note: str = None
+    spots_by: str = "val"
 
 
 def read_league(yahoo, cfg, today):
@@ -220,14 +225,15 @@ def season_values(lines, options, cfg):
     return SeasonValues(lines, season_replacement(options, lines, cfg), cfg["games"]["power"])
 
 
-def stream_spots(roster, cfg, values=None):
-    """The stream spots: the empty spots, then the lowest non-core players by Val up to [adds] stream_spots.
+def stream_spots(roster, cfg, values=None, week=None):
+    """The stream spots: the empty spots, then up to [adds] stream_spots non-core players (drops.choose_stream_spots()).
 
-    values: from drops.season_ranks(). If None, the function reads the season lines. See drops.py.
+    values: from drops.season_ranks(). If None, the function reads the season lines. week: the WeekBoard of
+    read_week_board(), or None. With week, the holders go by This week win % (#312). With None, they go by Val.
     """
     if values is None:
         values = season_ranks(season_values(read_season_lines(cfg), (), cfg))
-    return choose_stream_spots(roster, cfg, values)
+    return choose_stream_spots(roster, cfg, values, week)
 
 
 def value_options(free_agents, cfg, recent=(), scale=None):
@@ -369,9 +375,15 @@ def main(today=None, publish=True, timed=True, cache=True):
         games, nights = team_games(sched, window), second_nights(sched, window)
         chance = cfg["adds"].get("rest_chance", DEFAULT_REST_CHANCE)
         rests = read_rest_names(cfg) if chance else set()
+        # The holders of the stream spots go by This week win % (#312). The ranks are the Val ranks of the estimate.
+        ranks = {key: v.rank for key, v in values.items()}
+        week_board, _ = read_week_board(
+            cfg, data.roster, ranks, sched, window, games, data.matchup, team_rosters.read(), today
+        )
+        spots_by = "val" if week_board is None else "week"
         spots = [
             StreamSpot(with_rests([s.holder], rests, nights, chance)[0]) if s.holder else s
-            for s in stream_spots(data.roster, cfg, values)
+            for s in stream_spots(data.roster, cfg, values, week=week_board)
         ]
         kept = kept_roster(data.roster, spots)
         days = open_slots_by_day(kept, games, slots)
@@ -480,6 +492,7 @@ def main(today=None, publish=True, timed=True, cache=True):
         replacement=replacement_value([o for o in options if not o.player.on_waivers]),
         chances=chances,
         chance_note=chance_note,
+        spots_by=spots_by,
         weights=weights,
         warnings=warnings,
         plan=plan,

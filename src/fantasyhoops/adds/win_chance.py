@@ -1,4 +1,5 @@
-"""The win chance columns of the Free agents page (#294). The module writes no files.
+"""The win chance columns of the Free agents page (#294), and the WeekBoard of the stream spots (#312). The module
+writes no files.
 
 The planning run (adds/plan.py) calls read_chances(). For each free agent, it scores the add of the free agent with
 the drop of one of your players (core/playoff_chance.py):
@@ -6,6 +7,9 @@ the drop of one of your players (core/playoff_chance.py):
    likely playoff opponents (#292). The drop is an active player who is not in [trade] untouchable.
 2. This week win %: the WeekBoard gives the change of your win chance in the current matchup, for the same add and
    drop: the current matchup score plus the starts in the days left of the week.
+
+read_week_board() gives a WeekBoard of the same matchup before the team plan. drops.choose_stream_spots() uses it to
+choose the holders of the stream spots (#312).
 
 Limits:
 - The matchup page gives the score of the 6 counting categories only (adds/readers.py STAT_COLUMNS). FG%, FT% and
@@ -75,11 +79,34 @@ def read_chances(cfg, roster, players, ranks, sched, dates, games, matchup, rost
     adds/matchup.py Matchup, or None. rosters: trade/team_rosters.read(). Your players come from roster.
     today: the day of the run. A player who is out then misses games from today (#310). None: no player misses games.
     """
+    board, week, reason = _boards(cfg, roster, ranks, sched, dates, games, matchup, rosters, today)
+    if board is None:
+        return None, reason
+    return chances(board, week, players, cfg.get("trade", {}).get("untouchable", ())), None
+
+
+def read_week_board(cfg, roster, ranks, sched, dates, games, matchup, rosters, today=None):
+    """(WeekBoard, None) of the current matchup, or (None, the reason) if the run has no WeekBoard.
+
+    The arguments are the arguments of read_chances() with no free agents. The WeekBoard is the board of This week
+    win %. The planning run uses it to choose the holders of the stream spots (#312, drops.choose_stream_spots()).
+    """
+    board, week, reason = _boards(cfg, roster, ranks, sched, dates, games, matchup, rosters, today)
+    if board is not None and week is None:
+        reason = "The run has no matchup opponent in the team rosters."
+    return week, reason
+
+
+def _boards(cfg, roster, ranks, sched, dates, games, matchup, rosters, today):
+    """(PlayoffBoard, WeekBoard or None, None), or (None, None, the reason) with no team rosters or stat lines.
+
+    The WeekBoard is None if the run has no matchup or the team rosters have no team with the name of the opponent.
+    """
     if not rosters.ok:
-        return None, f"data/team_rosters.csv is {rosters.status}."
+        return None, None, f"data/team_rosters.csv is {rosters.status}."
     lines = pc.read_stat_lines(cfg)
     if not lines:
-        return None, "The run found no projections file for the stat lines."
+        return None, None, "The run found no projections file for the stat lines."
     own = cfg["adds"]["team"]
     teams = {t: list(r.players) for t, r in rosters.teams.items() if t != own}
     teams[own] = [roster_player(p) for p in roster]
@@ -92,4 +119,4 @@ def read_chances(cfg, roster, players, ranks, sched, dates, games, matchup, rost
     if opponent is not None:
         days = pc.week_days(dates, games)
         week = pc.week_board(board, opponent.players, days, matchup.mine, matchup.theirs)
-    return chances(board, week, players, cfg.get("trade", {}).get("untouchable", ())), None
+    return board, week, None

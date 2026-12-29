@@ -419,6 +419,8 @@ def run_command(
     roster=None,
     values=None,
     owners=None,
+    week_board=None,
+    boards=None,
 ):
     """Run plan.main() with no Yahoo session, no schedule file and site.publish replaced. Return the FakeLeague.
 
@@ -438,6 +440,8 @@ def run_command(
     free_agents: {view: FreeAgents} of the team lists of the fake read_lists(). The run then values them with the real
     value_options() and a scale of pts only, and the market and waiver lists give no free agents.
     market: the MarketRead of the fake read_lists(). None: no market free agents.
+    week_board: the WeekBoard that read_week_board() gives (#312). None: the run has no week board.
+    boards: a list. Each call of stream_spots() appends the week board that it gets.
     roster: the build_roster() of the run (adds/roster.py). None: a function that makes no Roster page.
     values: the season lines of read_season_lines() (#222): {name key: SeasonLine}. None: no player has a season line.
     owners: the RosteredRead of the rostered list for the Players page (#186). None: the read fails, so the run
@@ -500,7 +504,14 @@ def run_command(
     league = league or command.LeagueData(roster=[], adds=Adds(4, 5), week=Week(12, tuple(WEEK[:2])))
     monkeypatch.setattr(command, "read_league", reader("league", league))
     monkeypatch.setattr(command, "read_season_lines", lambda cfg: values or {})
-    monkeypatch.setattr(command, "stream_spots", lambda roster, cfg, values=None: [StreamSpot()])
+    monkeypatch.setattr(command, "read_week_board", lambda *args: (week_board, None if week_board else "test"))
+
+    def fake_spots(roster, cfg, values=None, week=None):
+        if boards is not None:
+            boards.append(week)
+        return [StreamSpot()]
+
+    monkeypatch.setattr(command, "stream_spots", fake_spots)
     if fake_lists:
         monkeypatch.setattr(command, "read_lists", lists_reader(pages, free_agents or {}, market))
     monkeypatch.setattr(command, "read_week_trends", reader("trends", dict))
@@ -1145,3 +1156,17 @@ def test_a_run_with_no_rostered_list_writes_no_team_rosters_file(monkeypatch, tm
     run_command(monkeypatch, tmp_path, [], publish=False)
     assert "Warning: the run has no rostered list of the other teams" in capsys.readouterr().out
     assert not (common.DATA / "team_rosters.csv").exists()
+
+
+def test_the_run_fills_the_stream_spots_by_the_week_board_and_the_page_says_so(monkeypatch, tmp_path):
+    # #312: with a WeekBoard of the matchup, the holders go by the loss of This week win %, and the page says so.
+    board, boards = object(), []
+    run_command(monkeypatch, tmp_path, [], publish=False, week_board=board, boards=boards)
+    assert boards == [board]
+    html = text(page.page_path().read_text(encoding="utf-8"))
+    assert "Stream spots: your players whose drop costs the least This week win %." in html
+    # With no week board, the holders go by Val.
+    boards.clear()
+    run_command(monkeypatch, tmp_path, [], publish=False, boards=boards)
+    assert boards == [None]
+    assert "Stream spots: your lowest players by Val." in text(page.page_path().read_text(encoding="utf-8"))
