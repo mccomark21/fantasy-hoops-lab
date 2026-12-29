@@ -494,7 +494,7 @@ Page tests check that the Home page and the Roster page have no sideways scroll 
 ## Core and drops
 
 - The core list in `config.toml` holds the players that the planner never suggests to drop. The rule also holds for a core player who is Out.
-- The stream spots are the empty roster spots first, also the spots that IL frees. Then, up to `stream_spots` (3), rostered players who are not core and not on IL hold a stream spot. Since #312, the holders are the players whose drop costs the least This week win %. With no WeekBoard, they are the players with the lowest Val. See [Holders of the stream spots by weekly win chance](#holders-of-the-stream-spots-by-weekly-win-chance). The planner keeps all other players, as it keeps the core players.
+- The stream spots are the empty roster spots first, also the spots that IL frees. Then, up to `stream_spots` (1), rostered players who are not core and not on IL hold a stream spot. Since #312, the holders are the players whose drop costs the least This week win %. With no WeekBoard, they are the players with the lowest Val. See [Holders of the stream spots by weekly win chance](#holders-of-the-stream-spots-by-weekly-win-chance). The planner keeps all other players, as it keeps the core players.
 - A player in a stream spot plays until the first add to his spot. That add drops him. A drop is a suggestion, never an order. Since #130 (2026-10-28), the planner does not compute the trade-off of a drop.
 - The plan score counts this week's started games, and the next-week games as a tiebreak (see [Next-week games](#next-week-games)). The started games of a player in a stream spot count. The Val of a player in a stream spot is not in the score. You decide.
 - A dropped player who is still a free agent next week can come back in a later plan.
@@ -648,7 +648,7 @@ The settings will be in an `[adds]` section of `config.toml`:
 | `league` | The Yahoo league ID: 22820. |
 | `team` | Your team ID in the league: 10 (TradeMark™). |
 | `core` | The names of your core players. |
-| `stream_spots` | The number of stream spots: 3. The empty spots count first. |
+| `stream_spots` | The number of stream spots: 1. The empty spots count first. |
 | `add_delay_days` | The add delay. 0 for this league. |
 | `page_wait` | The seconds that the planner waits on each Yahoo page for the element that its reader needs: 10. If the element does not appear, the planner stops with an error that names the page and the element. |
 | `rest_chance` | The chance that a player on the rest list sits on a second night: 0.5. That game counts `1 - rest_chance` started games. 0 counts each game as 1. |

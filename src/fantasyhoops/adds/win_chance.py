@@ -8,8 +8,8 @@ the drop of one of your players (core/playoff_chance.py):
 2. This week win %: the WeekBoard gives the change of your win chance in the current matchup, for the same add and
    drop: the current matchup score plus the starts in the days left of the week.
 
-read_week_board() gives a WeekBoard of the same matchup before the team plan. drops.choose_stream_spots() uses it to choose the
-holders of the stream spots (#312).
+read_week_board() gives a WeekBoard of the same matchup before the team plan. drops.choose_stream_spots() uses it to
+choose the holders of the stream spots (#312).
 
 Limits:
 - The matchup page gives the score of the 6 counting categories only (adds/readers.py STAT_COLUMNS). FG%, FT% and
