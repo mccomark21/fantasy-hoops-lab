@@ -111,15 +111,31 @@ Each add of the plan gets its slots and its teams:
 
 The free-agent reads do not change: the run still reads the team lists of the best teams (`teams_to_read()`), so the free-agent table has the players of the plan.
 
-### Why the team plan does not use the weekly win chance
+### Holders of the stream spots by weekly win chance
 
-Decision (2026-12-22, #312): the team plan keeps its score of started games. It does not use This week win % (#294). The reasons:
+Decision (2026-12-28, owner, #312): the weekly win chance chooses the holders of the stream spots. The team plan keeps its score of started games. A decision of 2026-12-22 on #312 kept the plan without the win chance. The owner replaced it.
 
-1. The search has no player. It sees a new player only as his open days, his positions and his rest days. The weekly win chance needs the per-game stat line of one player, and an NBA team has many free agents.
-2. The search adds the score of each open day and caches the best rest of the week for each state. The win chance is a normal CDF of the week totals, not a sum over days, so that cache is not valid for it. A search on the win chance must score each full plan, as the schedule search did before #140.
-3. `WeekBoard.after()` (`core/playoff_chance.py`) scores one add and one drop from the first day of the planning window. It has no input for a later add day or for a chain of adds in one spot.
+The holders before #312 were your non-core players with the lowest Val, the Season value (#222). #312 asked for "the blended value", but the stream spots never used it. Now the run does this before the team plan:
 
-The Free agents page shows This week win % for each free agent. Pick the player of an add from the teams of the add, and use the column to compare them.
+1. `read_week_board()` (`adds/win_chance.py`) makes the WeekBoard of the current matchup (`core/playoff_chance.py`). It uses your roster, the roster of your opponent in `data/team_rosters.csv`, the stat lines of the newest projections file and the current matchup score.
+2. `choose_stream_spots()` (`adds/drops.py`) scores each candidate: each player who is not core and not on IL. The loss of a candidate is your win chance with all active players minus your win chance without him (`WeekBoard.chance()`). His spot stays empty in that score.
+3. The candidates with the smallest loss hold the stream spots. The lower Val breaks a tie, for example between 2 players with no game left this week.
+
+With no WeekBoard, the holders are the players with the lowest Val, as before. The run has no WeekBoard with no team rosters file, no projections file, or no team in the file with the name of your opponent. The plan page names the basis of the holders in the basis line and in "How the plan works".
+
+The team search (`team_plan()`) does not change. It takes the holders of the new choice. The search cannot use the win chance as its score:
+
+1. The search has no player. It sees a new player only as his open days, his positions and his rest days. The win chance needs the per-game stat line of one player, and an NBA team has many free agents.
+2. The search adds the score of each open day and caches the best rest of the week for each state. The win chance is a normal CDF of the week totals, not a sum over days, so that cache is not valid for it.
+
+Limits of the holder choice:
+
+- The loss of each candidate is scored alone. The choice does not score the drop of 2 or more holders together.
+- The WeekBoard of the stream spots uses the team rosters file of the last good read. The run saves the new file after the choice. The ranks are the Val ranks of the replacement estimate (see [Core and drops](#core-and-drops)).
+- A one-week chance can choose a player with a high Val for the rest of the season, for example a player with few games left this week. The drop is a suggestion. You decide.
+- The holder choice reads the projections file and builds a playoff board one more time in each run. The Run time table does not show this work as its own row.
+
+The Free agents page shows This week win % for each free agent with his best drop (#294, PR #311). The team plan gives the teams and the slots of each add. Pick the player of an add from the free agents of those teams. Use This week win % to compare them.
 
 ### Week file
 
@@ -175,7 +191,7 @@ The free-agent table marks each second night with a small "2", for all players.
 
 ## Value
 
-Decision (2026-11-01, #222): Val on the pages is the Season value of the [glossary](../glossary.md) (`core/season_value.py`), above the replacement free agent. Since 2026-11-18 (#248), the Season value is the per-game value of the newest Basketball Monster projection only. Since 2026-12-16 (#301), `fetch/bbm.py` reads the rest-of-season projections page into `data/Projections_<date>.csv`. Before that, the owner downloaded the export by hand. The share of games is projected games ÷ the remaining games of his NBA team. The free-agent table and the waiver table sort by it, the stream spots and the warnings use it, and the Roster page ranks by it. Each page states this basis in one short line, with the date of the projections file. The line and the terminal warn when the file is older than `[season_value] stale_days` (7) days. The blended value below stays as the Next 7 column of the free-agent table, for streaming.
+Decision (2026-11-01, #222): Val on the pages is the Season value of the [glossary](../glossary.md) (`core/season_value.py`), above the replacement free agent. Since 2026-11-18 (#248), the Season value is the per-game value of the newest Basketball Monster projection only. Since 2026-12-16 (#301), `fetch/bbm.py` reads the rest-of-season projections page into `data/Projections_<date>.csv`. Before that, the owner downloaded the export by hand. The share of games is projected games ÷ the remaining games of his NBA team. The free-agent table and the waiver table sort by it, the warnings use it, the stream spots use it with no WeekBoard (#312), and the Roster page ranks by it. Each page states this basis in one short line, with the date of the projections file. The line and the terminal warn when the file is older than `[season_value] stale_days` (7) days. The blended value below stays as the Next 7 column of the free-agent table, for streaming.
 
 The blended value (Next 7) orders the free agents of the market read. It uses your 6 categories and your weights, the same formula as `core/valuation.py`, on a blended stat line:
 
@@ -478,7 +494,7 @@ Page tests check that the Home page and the Roster page have no sideways scroll 
 ## Core and drops
 
 - The core list in `config.toml` holds the players that the planner never suggests to drop. The rule also holds for a core player who is Out.
-- The stream spots are the empty roster spots first, also the spots that IL frees. Then, up to `stream_spots` (3), the rostered players with the lowest Val who are not core and not on IL hold a stream spot. The planner keeps all other players, as it keeps the core players.
+- The stream spots are the empty roster spots first, also the spots that IL frees. Then, up to `stream_spots` (3), rostered players who are not core and not on IL hold a stream spot. Since #312, the holders are the players whose drop costs the least This week win %. With no WeekBoard, they are the players with the lowest Val. See [Holders of the stream spots by weekly win chance](#holders-of-the-stream-spots-by-weekly-win-chance). The planner keeps all other players, as it keeps the core players.
 - A player in a stream spot plays until the first add to his spot. That add drops him. A drop is a suggestion, never an order. Since #130 (2026-10-28), the planner does not compute the trade-off of a drop.
 - The plan score counts this week's started games, and the next-week games as a tiebreak (see [Next-week games](#next-week-games)). The started games of a player in a stream spot count. The Val of a player in a stream spot is not in the score. You decide.
 - A dropped player who is still a free agent next week can come back in a later plan.

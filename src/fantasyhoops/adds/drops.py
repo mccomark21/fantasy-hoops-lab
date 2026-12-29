@@ -1,7 +1,9 @@
 """Core list, stream spots and drops. The design is in docs/adds/README.md, "Core and drops".
 
 The stream spots are the empty roster spots (spots freed by IL included), then, up to [adds] stream_spots, the
-rostered players with the lowest Val who are not core. The planner keeps all other players. It never
+rostered players who are not core and not on IL. With a WeekBoard of the current matchup (core/playoff_chance.py), the
+holders are the players whose drop costs the least This week win % (#312). With no WeekBoard, the holders are the
+players with the lowest Val. The planner keeps all other players. It never
 drops a core player, also when he is Out. A drop is a suggestion, never an order.
 
 Val is the Season value of core/season_value.py (#222). season_ranks() gives the rank and the Val of each player for
@@ -41,17 +43,26 @@ def is_core(player, cfg):
     return name_key(player.name) in {name_key(n) for n in cfg["adds"]["core"]}
 
 
-def choose_stream_spots(roster, cfg, values):
+def choose_stream_spots(roster, cfg, values, week=None):
     """The stream spots: a list of StreamSpot, the empty spots first.
 
-    roster: your Players. values: from season_ranks(). The holders are the players with the lowest value who are not
-    core and not on IL, lowest first. A player who is not in values comes first.
+    roster: your Players. values: from season_ranks(). week: the WeekBoard of the current matchup
+    (win_chance.read_week_board()), or None. The holders are players who are not core and not on IL.
+    With week, the holders are the players with the smallest week_loss(), and the lower Val breaks a tie.
+    With no week, the holders are the players with the lowest value. A player who is not in values comes first.
     """
     empty = cfg["league"]["roster_spots"] - roster_spots_used(roster)
     candidates = [p for p in roster if not p.on_il and not is_core(p, cfg)]
-    candidates.sort(key=lambda p: (season_value(p, values) is not None, _value(p, values)))
+    loss = {p.name: week_loss(p, week) for p in candidates} if week is not None else {}
+    candidates.sort(key=lambda p: (loss.get(p.name, 0.0), season_value(p, values) is not None, _value(p, values)))
     holders = candidates[: max(0, cfg["adds"]["stream_spots"] - empty)]
     return [StreamSpot()] * empty + [StreamSpot(Option(p, _value(p, values))) for p in holders]
+
+
+def week_loss(player, week):
+    """The loss of your matchup win chance when the player leaves your active players: week.base minus
+    WeekBoard.chance() without him. The spot stays empty. A player with no games left or no stat line loses 0."""
+    return week.base - week.chance([p for p in week.mine if p.name != player.name])
 
 
 def _value(player, values):

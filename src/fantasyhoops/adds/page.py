@@ -105,13 +105,19 @@ def header(data, days, spots, today):
     return "\n".join(lines)
 
 
-def basis_line(cfg, spots=False, next7=False):
+SPOTS_BASIS = {
+    "val": "your lowest players by Val",
+    "week": "your players whose drop costs the least This week win %",
+}  # how the run chose the holders of the stream spots (PlanningRun.spots_by, #312)
+
+
+def basis_line(cfg, spots=None, next7=False):
     """The one-line basis of Val (#222, #248), for example "Val = the per-game value of the Basketball Monster
-    projection of 2026-11-18.". spots: also say that the stream spots go by Val. next7: also name the Next 7 column.
-    Nothing with no [season_value] section in cfg."""
+    projection of 2026-11-18.". spots: a key of SPOTS_BASIS, to also say how the run chose the holders of the stream
+    spots, or None. next7: also name the Next 7 column. Nothing with no [season_value] section in cfg."""
     if "season_value" not in cfg:
         return ""
-    more = " Stream spots: your lowest players by Val." if spots else ""
+    more = f" Stream spots: {SPOTS_BASIS[spots]}." if spots else ""
     more += " Next 7: Yahoo's 7-day projection, blended with the last 14 days." if next7 else ""
     return f'<p class="legend" id="val-basis">{_e(basis_text(cfg))}{more}</p>'
 
@@ -614,8 +620,14 @@ def ranking_section(ranking, read):
     )
 
 
-def method_note():
-    """A short note on the method for a reader who does not play in the league."""
+def method_note(spots_by="val"):
+    """A short note on the method for a reader who does not play in the league. spots_by: a key of SPOTS_BASIS."""
+    holders = (
+        "The stream spots hold the players whose drop costs the least This week win %, your win chance in the "
+        "current matchup. With no matchup or no projections file, they hold your lowest players by Val."
+        if spots_by == "week"
+        else "The stream spots hold your lowest players by Val."
+    )
     return (
         '<details class="notes"><summary>How the plan works</summary>\n'
         "<p>This is one team in a Yahoo fantasy basketball league. Each day, the team starts up to 6 players. "
@@ -626,14 +638,14 @@ def method_note():
         "games fill the most open slots with the fewest adds. You pick the player in the free-agent table.</p>\n"
         "<p>The value of a player (Val) is the per-game value of his Basketball Monster projection in the 6 "
         "categories that this league counts, above a replacement free agent: 0 is the value of "
-        f"the free agent at rank {REPLACEMENT_RANK}. The stream spots hold your lowest players by Val.</p></details>"
+        f"the free agent at rank {REPLACEMENT_RANK}. {holders}</p></details>"
     )
 
 
 def render(run):
     """The plan page of a PlanningRun (plan.py) as HTML text. The page uses these fields of run:
 
-    data (week, adds, roster, next_week, matchup), days, spots, skyline, ladder, record (the Schedule Skyline,
+    data (week, adds, roster, next_week, matchup), days, spots, spots_by, skyline, ladder, record (the Schedule Skyline,
     skyline_plan.plan_section()), options, ranking, read, today, replacement, warnings, weights (None: no
     matchup section), nights (the B2B marks), roles, next_days, next_games, timings (the Run time table) and the run
     lines recent_skip, market and cache (timings_section()).
@@ -648,12 +660,12 @@ def render(run):
     sections = [
         header(run.data, run.days, run.spots, today),
         skyline_plan.plan_section(run, interactive=bool(free_agents_section(run))),
-        basis_line(run.cfg, spots=True),
+        basis_line(run.cfg, spots=run.spots_by),
         warnings_section(run.warnings),
         matchup_section(run.data.matchup, run.weights, min_weight),
         ranking_section(run.ranking, run.read),
         timings_section(run.timings, run.market, run.cache, run.recent_skip),
-        method_note(),
+        method_note(run.spots_by),
     ]
     return _page(TITLE, "adds", run.cfg, sections, FORWARD, PLAN_CSS)
 

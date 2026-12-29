@@ -1359,3 +1359,14 @@ def test_each_text_of_the_desktop_skyline_is_11px_or_more(width):
             smallest = pg.evaluate(SKY_TEXT)
             assert smallest is not None and smallest >= 11, (width, theme, smallest)
             assert pg.evaluate("document.documentElement.scrollWidth") <= width
+
+
+def test_the_basis_line_and_the_method_note_name_how_the_run_chose_the_holders():
+    # #312: the holders of the stream spots go by the loss of This week win %, or by Val with no week board.
+    run = replace(GRID_RUN, cfg={**GRID_RUN.cfg, "season_value": {"stale_days": 7}})
+    html = text(page.render(replace(run, spots_by="week")))
+    assert "Stream spots: your players whose drop costs the least This week win %." in html
+    assert "The stream spots hold the players whose drop costs the least This week win %" in html
+    html = text(page.render(run))
+    assert "Stream spots: your lowest players by Val." in html
+    assert "The stream spots hold your lowest players by Val." in html

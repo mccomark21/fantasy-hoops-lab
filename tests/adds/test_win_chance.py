@@ -62,3 +62,42 @@ def test_a_missing_team_rosters_file_gives_the_reason():
     matchup = Matchup("Rival", {}, {})
     got = wc.read_chances(CFG, _roster(), [], RANKS, None, [], {}, matchup, rosters)
     assert got == (None, "data/team_rosters.csv is missing.")
+
+
+def _rosters():
+    other = tuple(
+        wc.roster_player(Player(n, "NYK", (p,))) for n, p in (("Bone", "PG"), ("Btwo", "SF"), ("Bthree", "C"))
+    )
+    rival = team_rosters.TeamRoster(2, "Rival", other, {}, False)
+    return team_rosters.TeamRosters(team_rosters.OK, {2: rival})
+
+
+def test_the_week_board_of_the_stream_spots_is_the_board_of_this_week_win_chance(monkeypatch):
+    # #312: read_week_board() gives the WeekBoard that read_chances() uses for This week win %.
+    monkeypatch.setattr(pc, "read_stat_lines", lambda cfg: LINES)
+    monkeypatch.setattr(wc, "playoff_days", lambda sched, cfg: DAYS)
+    day = date(2027, 1, 4)
+    matchup = Matchup("Rival", {"pts": 50.0}, {"pts": 60.0})
+    week, note = wc.read_week_board(CFG, _roster(), RANKS, None, [day], {day: {"BOS", "NYK"}}, matchup, _rosters())
+    assert note is None
+    assert [p.name for p in week.mine] == ["Aone", "Atwo"]  # Athree is on IL
+    assert [p.name for p in week.theirs] == ["Bone", "Btwo", "Bthree"]
+    assert 0.0 < week.base < 1.0
+
+
+def test_with_no_opponent_or_no_projections_file_there_is_no_week_board(monkeypatch):
+    monkeypatch.setattr(pc, "read_stat_lines", lambda cfg: LINES)
+    monkeypatch.setattr(wc, "playoff_days", lambda sched, cfg: DAYS)
+    day = date(2027, 1, 4)
+    args = (CFG, _roster(), RANKS, None, [day], {day: {"BOS", "NYK"}})
+    assert wc.read_week_board(*args, None, _rosters()) == (None, "The run has no matchup opponent in the team rosters.")
+    other = Matchup("Somebody else", {}, {})
+    assert wc.read_week_board(*args, other, _rosters())[0] is None
+    monkeypatch.setattr(pc, "read_stat_lines", lambda cfg: {})
+    matchup = Matchup("Rival", {}, {})
+    assert wc.read_week_board(*args, matchup, _rosters()) == (
+        None,
+        "The run found no projections file for the stat lines.",
+    )
+    missing = team_rosters.TeamRosters(team_rosters.MISSING)
+    assert wc.read_week_board(*args, matchup, missing) == (None, "data/team_rosters.csv is missing.")
