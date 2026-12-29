@@ -96,3 +96,5 @@ Dated observations of what the repo did not have. Each item names the date of th
 
 - On 2026-12-28, `monday-refresh.log` did not exist. The System log shows that the PC was off at 07:00 on 2026-12-14, 2026-12-21 and 2026-12-28. The task had `StartWhenAvailable` False, so the likely cause is that Windows refused the late start (0x800710E0). The TaskScheduler Operational log was off, so this is not proven.
 - The fix put to the owner: set `StartWhenAvailable` to True. See [Category balance](category-balance-2026-12-13.md) for the task.
+
+- On 2026-12-28, PR #320 added `.python-version` (3.11) as `mccomark21/fantasy-hoops-lab@2bb41b2`. This closes the open risk of the missing `.python-version` file (above). The risk of an unsigned package file stays open.
