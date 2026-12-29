@@ -5,8 +5,8 @@ The page is a report card of one player with 3 quadrants, not a scrolling page. 
 URL hash keeps the pick (/players/#<slug>). The card comes from core/profile.py, the same card as the player modal of the
 Roster, Free agents and Trades pages. The page reads the shared player file, profile.DATA_FILE, as the modal does.
 The player file holds the players of players/data.py: each rostered player of the league, and each free agent with a
-projected value or 5 or more games. Each player has the "role" field of players/role.py (#187), and the rests_b2b
-and proj_val fields of the playoffs page (players/data.py, #213).
+projected value or 5 or more games. Each player has the "role" field of players/role.py (#187), the "trend" field of
+players/trend.py (#318), and the rests_b2b and proj_val fields of the playoffs page (players/data.py, #213).
 add_quadrants() adds the data of the Value quadrant (players/value.py, #189) to each player. It also adds the
 spread (players/spread.py) and the luck (players/luck.py) of the Categories and Luck quadrant. They read
 data/box_scores.csv, the rotation log and the NBA.com stats files.
@@ -22,7 +22,7 @@ from fantasyhoops.adds.value import REPLACEMENT_RANK
 from fantasyhoops.core import common, profile
 from fantasyhoops.core import publish as site
 from fantasyhoops.core.season_value import basis_text
-from fantasyhoops.players import categories, data, luck, role, spread, tiers, value
+from fantasyhoops.players import categories, data, luck, role, spread, tiers, trend, value
 
 CURRENT = "players"  # the page in the site menu and its folder on the site (publish.TOOLS)
 
@@ -163,8 +163,11 @@ def write_site(rostered, own_team, cfg, made, options=(), replacement=None, scal
         basis = None
         proj_values = {} if replacement is None else data.projection_values(projected, replacement)
     extras = {key: {"cats": cats} for key, cats in categories.read_categories(cfg).items()}
-    for key, found in role.read_roles(cfg, data.read_overrides()).items():
+    overrides = data.read_overrides()
+    for key, found in role.read_roles(cfg, overrides).items():
         extras.setdefault(key, {})["role"] = found
+    for key, found in trend.read_trends(cfg, overrides).items():
+        extras.setdefault(key, {})["trend"] = found
     records = data.player_records(
         data.owned_players(rostered.projected, own_team),
         projected,

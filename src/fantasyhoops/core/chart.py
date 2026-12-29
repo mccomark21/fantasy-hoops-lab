@@ -98,7 +98,11 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-tier-key { stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-second); }
 .lab-c-cut { stroke: var(--lab-stock); stroke-width: var(--lab-c-sw-halo); }
 .lab-c-use { fill: var(--lamp-off); opacity: var(--lab-c-op-use); }
-.lab-c-more { fill: var(--lamp-off); }
+.lab-c-rise { fill: var(--lab-q1); }
+.lab-c-drop { fill: var(--lab-amber); }
+.lab-c-late { fill: var(--lab-ink); opacity: var(--lab-c-op-late); }
+.lab-c-close { fill: none; stroke: var(--lab-ink); stroke-width: var(--lab-c-sw-rule); }
+.lab-c-closed { fill: var(--lab-ink); }
 .lab-c-one { opacity: var(--lab-c-op-one); }
 .lab-c-two { opacity: var(--lab-c-op-two); }
 .lab-c-far { opacity: var(--lab-c-op-far); }
@@ -107,6 +111,8 @@ CLASS_RULES = """svg.lab-chart { display: block; width: 100%; height: auto; font
 .lab-c-hit { fill: transparent; }
 .lab-c-hit:focus-visible { outline: none; stroke: var(--lamp-off); stroke-width: var(--lab-c-sw-rule); }
 .lab-c-tick { fill: var(--lab-mute); font-size: var(--lab-c-fs-small); font-weight: var(--lab-c-fw-small); }
+.lab-c-ttick { fill: var(--lab-mute); font-size: var(--lab-c-fs-trend); font-weight: var(--lab-c-fw-small); }
+.lab-c-tlabel { fill: var(--lab-ink); font-size: var(--lab-c-fs-trend); font-weight: var(--lab-c-fw-label); }
 .lab-c-label { fill: var(--lab-ink); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-label); }
 .lab-c-note { fill: var(--lab-mute); font-size: var(--lab-c-fs-label); font-weight: var(--lab-c-fw-small); }
 .lab-c-pct { fill: var(--lab-ink); font-size: var(--lab-c-fs-pct); font-weight: var(--lab-c-fw-exit); }

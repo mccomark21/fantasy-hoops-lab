@@ -65,17 +65,16 @@ def _shots(row):
     return {"threes": (fg3m, fg3a), "twos": (fgm - fg3m, fga - fg3a), "ft": (ftm, fta)}
 
 
-def box_games(box, close, overrides, minutes=None):
+def box_games(box, close, overrides):
     """{Yahoo name key: [Game] by date} of the box-score rows of categories.played_rows().
 
     box: data/box_scores.csv as a table. close: {game_id: True for a close game}. overrides: data/name_overrides.csv.
-    minutes: {(game_id, player_id): the minutes of the rotation log}. A game with no entry has the box-score minutes.
+    The minutes are the box-score minutes, the one minutes source of the card (#318).
     The names match as in data.played_players(). Two ESPN IDs with one key: the ID with more games stays.
     """
     if box.empty:
         return {}
     to_yahoo = yahoo_keys(overrides)
-    minutes = minutes or {}
     out = {}
     for _, rows in played_rows(box).sort_values(["date", "game_id"]).groupby("player_id", sort=False):
         key = name_key(rows.iloc[-1].player)
@@ -89,7 +88,7 @@ def box_games(box, close, overrides, minutes=None):
                 bool(close.get(str(r.game_id), False)),
                 {cat: float(getattr(r, col)) for cat, col in BOX_COLUMNS.items()},
                 _shots(r),
-                minutes.get((str(r.game_id), str(r.player_id)), _number(r, "min")),
+                _number(r, "min"),
                 _number(r, "usg"),
             )
             for r in rows.itertuples()
@@ -105,15 +104,12 @@ def read_games(cfg, overrides):
     if not path.exists():
         return {}
     box = pd.read_csv(path, dtype={"game_id": str, "player_id": str})
-    close, minutes = {}, {}
+    close = {}
     log_path, scores_path = common.DATA / "rotation_log.csv", common.DATA / "rotation_scores.csv"
     if log_path.exists() and scores_path.exists():
-        log = read_log(log_path)
-        found = close_games(log, read_scores(scores_path), cfg)
+        found = close_games(read_log(log_path), read_scores(scores_path), cfg)
         close = dict(zip(found.game_id.astype(str), found.close))
-        seconds = (log.out_sec - log.in_sec).groupby([log.game_id.astype(str), log.player_id.astype(str)]).sum()
-        minutes = (seconds / 60).round(1).to_dict()
-    return box_games(box, close, overrides, minutes)
+    return box_games(box, close, overrides)
 
 
 def spike_level(vals, rank):
