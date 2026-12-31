@@ -165,11 +165,11 @@ _SCRIPT = r"""(() => {
     gs.forEach((g, i) => {
       const z = normal(g), d = effects[i], hot = d > 0, px = Math.abs(y(g.v) - y(z)), left = x(i) - bw / 2;
       const near = g.v * z > 0 ? (Math.abs(g.v) < Math.abs(z) ? g.v : z) : 0;
-      const t = Math.max(0, Math.min(1, (Math.abs(d) - m.color_from) / (m.color_full - m.color_from)));
+      const depth = Math.max(0, Math.min(1, (Math.abs(d) - m.color_from) / (m.color_full - m.color_from)));
       o += bar(i, 0, near, { class: "lab-c-normal" });
-      if (px > 0.4) o += hot ? bar(i, g.v, z, { class: "lab-c-hot", "fill-opacity": 0.25 + 0.65 * t })
+      if (px > 0.4) o += hot ? bar(i, g.v, z, { class: "lab-c-hot", "fill-opacity": 0.25 + 0.65 * depth })
         : tag("rect", { class: "lab-c-lost", x: left + 0.75, width: bw - 1.5, y: Math.min(y(g.v), y(z)) + 0.5, height: Math.max(0.5, px - 1),
-          "fill-opacity": 0.1 + 0.28 * t, "stroke-opacity": 0.3 + 0.7 * t });
+          "fill-opacity": 0.1 + 0.28 * depth, "stroke-opacity": 0.3 + 0.7 * depth });
       const high = Math.max(g.v, z), cut = high > cap, c = (y(g.v) + y(z)) / 2;
       if (px >= 12 && Math.abs(d) >= m.heat_cut && !(cut && Math.abs(c - knee - 6.5) < 8)) {  // not below the slash
         const q = hot ? -3 : 3;
@@ -193,8 +193,8 @@ _SCRIPT = r"""(() => {
         rows: [["Value · normal shooting", `${sgn(g.v)} · ${known ? sgn(g.x) : "–"}`], ["PTS · 3PM", `${g.pts} · ${g.tpm}`],
           ["REB · AST", `${g.reb} · ${g.ast}`], ["STL · BLK", `${g.stl} · ${g.blk}`],
           ["Normal PTS · 3PM", known ? `${g.xpts.toFixed(1)} · ${g.xtpm.toFixed(1)}` : "–"]] };
-      if (tr) spec.rows.push([`Usage · average of the ${t.window} before`, `${pct(g.usg)} · ${pct(tr.ub)}`],
-        ["Usage this game", low ? `no color: under ${t.usage_min} min` : f ? `${ARROW[f]} ${t.cut} SD or more ${f === "up" ? "above" : "below"}` : "near the baseline"]);
+      if (tr) spec.rows.push([`Usage · ${t.window} before`, `${pct(g.usg)} · ${pct(tr.ub)}`],
+        ["Usage this game", low ? `under ${t.usage_min} min` : f ? `${ARROW[f]} ${t.cut}+ SD ${f === "up" ? "above" : "below"}` : "near the baseline"]);
       hits.push({ spec, cx: x(i), box: [left, left + bw, Math.min(...ys), Math.max(...ys)] });
     });
     if (v.l5 != null) o += line("mean", x(gs.length - m.recent) - step / 2, right, y(v.l5), { "stroke-dasharray": "5 3" });
