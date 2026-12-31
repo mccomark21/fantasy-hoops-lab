@@ -212,6 +212,7 @@ python -m fantasyhoops.trade            # Suggest trades and publish the Trades 
 # Other tools
 python -m fantasyhoops.draft.board      # Write the local draft board
 python -m fantasyhoops.bluesky          # Write the images and the text of the weekly Bluesky post
+python -m fantasyhoops.bluesky.x_post   # Make the same post, then open the X composer and the image folder
 ```
 
 To write the pages with no publish, add `--no-publish` to the adds or trade command.

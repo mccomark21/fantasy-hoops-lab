@@ -128,3 +128,33 @@ The manual input "week" makes the post of another week, for example `2026-11-16`
 ### The post
 
 The post has the post text and 2 images in order: image 1 is the skyline, image 2 is the ladder. Each image has its own alt text, from `post.json`. Each tag of the post text is a link. The command sends plain AT Protocol HTTP calls to `https://bsky.social` (`com.atproto.server.createSession`, `app.bsky.feed.getAuthorFeed`, `com.atproto.repo.uploadBlob`, `com.atproto.repo.createRecord`). It needs no added library.
+
+## The one-click X post
+
+The owner also posts the Skyline on X. The command below posts nothing. It does not control the X website, and it does not use the paid X API.
+
+```sh
+python -m fantasyhoops.bluesky.x_post              # The post of the current week.
+python -m fantasyhoops.bluesky.x_post --no-fetch   # The same, with data/schedule.csv as it is.
+```
+
+The command downloads the schedule and makes the post files. Then it opens the image folder, and the X composer in the default browser with the text filled in. The composer address takes no images, so the owner adds them:
+
+1. Check that the composer shows the correct X account.
+2. Drag `skyline.png` into the composer.
+3. Drag `ladder.png` into the composer.
+4. To add alt text, copy it from `post.json`.
+5. Select Post.
+
+The default week is the current week, not the next one. Thus a late run on a Tuesday still gives the correct post.
+
+### The Windows scheduled task
+
+The task "Fantasy Hoops Lab X post" is on the owner's computer, not in this repo. It runs `C:\Users\mccom\.fantasy-hoops-lab\x-post.cmd`, which runs the command with `--scheduled` in the main checkout. The task starts each Monday at 08:00, local time. The script also starts at each Windows sign-in, for a Monday when the computer was off.
+
+With `--scheduled`, the command does nothing in these cases:
+
+1. The day is after Wednesday.
+2. The command already opened the composer for the week. The mark is the file `x-opened.txt` in the folder of the week. To open the composer again, run the command without `--scheduled`.
+
+If the command fails, its window stays open and shows the error.
