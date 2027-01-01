@@ -268,7 +268,7 @@ def test_the_players_page_draws_the_role_quadrant_with_its_tooltip(modal_site):
     assert tip.locator(".lab-tt-ctx").inner_text() == "Oct 23 vs UTAH · bench · close game"
     assert tip.locator(".lab-tt-num").inner_text() == "18"
     assert tip.locator(".lab-tt-lab").inner_text() == "min"
-    names = ["Average of the 10 before", "This game", "4th quarter + OT · garbage", "Last 5 min of a close game"]
+    names = ["Average of the 10 before", "This game", "4th qtr + OT · garbage", "Last 5 min, close game"]
     assert tip.locator(".lab-tt-rows dt").all_inner_texts() == names
     assert tip.locator(".lab-tt-rows dd").all_inner_texts() == [
         "30.0 min",
@@ -280,7 +280,7 @@ def test_the_players_page_draws_the_role_quadrant_with_its_tooltip(modal_site):
     assert tip.is_hidden()
     # Focus shows the card, and Esc hides it. A flagged game says so. A game with foul data gives the fouls.
     pg.locator("#pc-q-role .lab-c-hit").nth(3).focus()
-    assert tip.locator(".lab-tt-rows dd").nth(1).inner_text() == "▲ 1.5 SD or more above"
+    assert tip.locator(".lab-tt-rows dd").nth(1).inner_text() == "▲ 1.5+ SD above"
     assert pg.locator("#pc-q-role .lab-c-hit").first.get_attribute("aria-describedby") == "lab-tt-page"
     pg.keyboard.press("Escape")
     assert tip.is_hidden()

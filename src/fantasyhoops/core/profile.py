@@ -160,7 +160,7 @@ dialog.lab-pmodal::backdrop { background: var(--lab-scrim); }
 .lab-pm-bar :focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 2px; }
 dialog.lab-pmodal .lab-card { padding: 8px 24px 16px; }
 /* The tooltip card of the charts (DESIGN.md "Tooltips"). It sits in the dialog, in the top layer. */
-.lab-tt { position: fixed; z-index: 50; pointer-events: none; box-sizing: border-box; min-width: 168px;
+.lab-tt { position: fixed; z-index: 50; pointer-events: none; box-sizing: border-box; width: max-content; min-width: 168px;
   max-width: 260px; padding: 7px 10px 8px; border: 1px solid var(--lamp-off); border-radius: 0;
   background: var(--lab-stock); color: var(--lab-ink); font: 400 12px/1.3 var(--lab-face);
   font-variant-numeric: tabular-nums; }
@@ -172,8 +172,8 @@ dialog.lab-pmodal .lab-card { padding: 8px 24px 16px; }
 .lab-tt .lab-tt-lab { color: var(--lab-mute); font-size: 11px; }
 .lab-tt .lab-tt-rows { display: grid; grid-template-columns: auto auto; gap: 1px 14px; margin: 4px 0 0;
   padding-top: 4px; border-top: 1px solid var(--lab-rule); }
-.lab-tt .lab-tt-rows dt { color: var(--lab-mute); white-space: nowrap; }
-.lab-tt .lab-tt-rows dd { margin: 0; text-align: right; white-space: nowrap; }
+.lab-tt .lab-tt-rows dt { color: var(--lab-mute); }
+.lab-tt .lab-tt-rows dd { margin: 0; text-align: right; }
 @media (max-width: 799px) {
   dialog.lab-pmodal { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; }
   .lab-pm-bar { position: sticky; top: 0; z-index: 4; padding: 8px 14px; background: var(--lab-stock);

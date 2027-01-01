@@ -85,7 +85,7 @@ SCRIPT = r"""(() => {
     return (inBox < late / 2 ? Math.floor(inBox * 10 + 1e-6) / 10 : inBox).toFixed(1);  // below the half, round down
   };
   const ctx = (g, lane) => `${g.d} vs ${g.opp}` + (lane ? ` · ${lane.start ? "start" : "bench"}` + (lane.close ? " · close game" : "") : "");
-  const says = (f, t) => f ? `${ARROW[f]} ${t.cut} SD or more ${f === "up" ? "above" : "below"}` : "near the baseline";
+  const says = (f, t) => f ? `${ARROW[f]} ${t.cut}+ SD ${f === "up" ? "above" : "below"}` : "near the baseline";
   // A stepped line: a flat step at the value of each slot. A slot with no value ends the line.
   const steps = (vals, x, step, y) => {
     let d = "", open = false;
@@ -144,10 +144,10 @@ SCRIPT = r"""(() => {
       // Foul trouble sits on the column, over its arrow when it has one.
       if (fouls >= 5) o += text(cx, up - 4 - (s.mf ? 15 : 0), `${fouls}F`, "lab-c-tlabel lab-c-halo", "middle");
       const spec = { ctx: ctx(s, lane), value: s.min.toFixed(0), label: "min", rows: [
-        [`Average of the ${trend.window} before`, s.mb == null ? `– (fewer than ${trend.need} games)` : `${s.mb.toFixed(1)} min`],
+        [`Average of the ${trend.window} before`, s.mb == null ? `needs ${trend.need} games` : `${s.mb.toFixed(1)} min`],
         ["This game", says(s.mf, trend)]] };
-      if (lane && lane.on) spec.rows.push(["4th quarter + OT · garbage", `${q4.toFixed(1)} · ${junk.toFixed(1)} min`]);
-      if (lane && lane.close) spec.rows.push([`Last ${late} min of a close game`, lane.closed ? "closed" : `${boxMin(lane, late)} min`]);
+      if (lane && lane.on) spec.rows.push(["4th qtr + OT · garbage", `${q4.toFixed(1)} · ${junk.toFixed(1)} min`]);
+      if (lane && lane.close) spec.rows.push([`Last ${late} min, close game`, lane.closed ? "closed" : `${boxMin(lane, late)} min`]);
       if (fouls != null) spec.rows.push(["Fouls", String(fouls)]);
       rows.push({ i, left, right: left + bw, top: up - 4, bottom: B, spec });
     });
