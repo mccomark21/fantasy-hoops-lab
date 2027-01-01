@@ -1,11 +1,11 @@
-"""The trade run (#150): read Yahoo, score the 1-for-1 trades, write the trade page and publish it to /trade/ (#151).
+"""The trade run (#150): read Yahoo, find the best deals, write the trade page and publish it to /trade/ (#151).
 
 Run it with: python -m fantasyhoops.trade (add --no-publish to only write the page, and --no-cache to read each
 rostered page from Yahoo again).
 The run reads your team page (readers.read_roster()) for your roster and IL slots, and the rostered list (the
-projected view only) and the league settings through the same-day cache (trade/reads.py). It ranks the trades by the change of
-your playoff win chance (trade/win_rank.py, #293) and writes output/trade/index.html (trade/page.py). It times its steps in output/trade/timings.csv
-(adds/timing.py).
+projected view only) and the league settings through the same-day cache (trade/reads.py). It finds the best deals of
+each player that you can trade (trade/win_rank.py, #293, #329) and writes output/trade/index.html (trade/page.py).
+It times its steps in output/trade/timings.csv (adds/timing.py).
 The value of a player is his Val, the Season value of core/season_value.py (#223). read_season() takes the replacement
 value from the player file of the planning run of the same day (players/page.py read_season_replacement()), so the
 Val is the Val of the Players page. With no such file, it uses the estimate of adds/value.py season_replacement().
@@ -148,7 +148,7 @@ def rank_trades(mine, others, local, cfg, settings):
     for p in others:
         rosters.setdefault(p.team_id, []).append(p.roster_player())
     if len(rosters) < 2:
-        return Suggestions((), [], [], 0, 0, 0), ()
+        return Suggestions(()), ()
     board = playoff_board(rosters, local.lines, local.season.ranks(), local.days, cfg, own, local.games)
     result = win_rank.suggest(mine, others, board, settings, win_rank.WinSettings.from_config(cfg))
     return result, tuple(p.name for p in board.pools[own].cut)
@@ -253,14 +253,14 @@ def _pages(n):
 
 
 def best_line(result):
-    """The terminal line of the best suggestion, or page.EMPTY."""
-    if not result.rows:
+    """The terminal line of the deal with the best change of your mean playoff win chance, or page.EMPTY."""
+    if not result.deals:
         return page.EMPTY
-    s = result.rows[0]
-    give = " and ".join(p.name for p in (s.give, *s.extra_give))
-    get = " and ".join(p.name for p in (s.get, *s.extra_get))
+    s = max(result.deals, key=lambda s: s.d_mean)
+    give = " and ".join(p.name for p in s.give)
+    get = " and ".join(p.name for p in s.get)
     return (
-        f"Best: give {give}, get {get} ({s.get.team_name}): mean playoff win chance {s.d_mean * 100:+.1f} points, "
+        f"Best: give {give}, get {get} ({s.get[0].team_name}): mean playoff win chance {s.d_mean * 100:+.1f} points, "
         f"P(win all weeks) {s.d_all * 100:+.1f} points, value {s.dv:+.2f}."
     )
 
@@ -297,7 +297,7 @@ def publish_page(path, cfg, publish=True):
 
 def main(argv=None):
     """The trade run (see the module docstring)."""
-    parser = argparse.ArgumentParser(description="Suggest 1-for-1 trades and write the trade page.")
+    parser = argparse.ArgumentParser(description="Suggest trades and write the trade page.")
     parser.add_argument("--no-publish", action="store_true", help="Write the page and do not publish it.")
     parser.add_argument("--no-cache", action="store_true", help="Read each rostered page from Yahoo again.")
     args = parser.parse_args(argv)
@@ -351,7 +351,7 @@ def main(argv=None):
         html = page.render(result, weeks, cfg, made, today, inputs.deadline, line, builder, lines, local.basis, cut)
         path = page.write(html)
     print(f"Wrote the trade page: {path}")
-    print(f"Suggestions: {len(result.rows)}. {best_line(result)}")
+    print(f"Suggestions: {len(result.deals)} deals for {len(result.blocks)} players. {best_line(result)}")
     for text in page.offer_lines(result, settings.offer):
         print(text)
     publish_page(path, cfg, publish=not args.no_publish)

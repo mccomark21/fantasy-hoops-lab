@@ -1,12 +1,13 @@
-"""The trade page (#150): the suggested 1-for-1 trades, in the look that the owner picked on #149 (look 3).
+"""The trade page (#150, #329): a block for each player that you can trade, with the best deals for him.
 
 The page has a header (the trade deadline, your playoff starts and the time of the run), the line of the offered
-players with a reason line for each offered player with no suggestion (#170), a filter row of the players you give
-and the suggestions table. Each playoff week cell shows the new count, the change and a small bar.
+players (#170), a filter row of your players and the blocks. The block with the highest Val comes first. A deal is
+1-for-1, 2-for-1 or 2-for-2. A player with no deal gets one line in place of a block. Each playoff week cell shows the
+new count, the change and a small bar, in the look that the owner picked on #149 (look 3).
 Below 940px of content, a row list replaces the table. The page gets the site shell from publish.shell() and the
 table look from publish.TABLE_STYLE (the lab-t table) and publish.band_style().
 Under the table, the trade builder (#152) computes a custom trade in the browser. The page inlines
-core/starts.js (#213) and trade/trade_builder.js, as draft/board.py does. A click on a suggestion loads it into the
+core/starts.js (#213) and trade/trade_builder.js, as draft/board.py does. A click on a deal loads it into the
 builder. The partner starts are an estimate ("est."), because the rostered list does not show the IL slots.
 Warning lines (no trade deadline, players with no match in the data files) sit under the header (#153).
 After the trade deadline, render_deadline() gives a short page with only the header and the deadline line.
@@ -30,6 +31,7 @@ TRADE_ENGINE = Path(__file__).parent / "trade_builder.js"
 MINUS = "−"
 CURRENT = "trade"  # the page in the site menu and its folder on the site: the Trades tab of publish.TOOLS (#151)
 EMPTY = "No trade of an offered player passed the filters."
+UNTOUCHABLE = "He is on the [trade] untouchable list, and untouchable wins over offer."
 # The note under the builder tables, and the Val line of the foot when the run gives no basis line (#223).
 VAL_NOTE = "Val: the Season value per game, the Val of the Players page."
 # The partner rule. The line under the suggestions and the builder result show this same text (#162).
@@ -72,14 +74,6 @@ def change_text(v):
     """A value change with its sign: "+0.19", "−0.10" or "±0.00". A change that rounds to 0.00 gets "±"."""
     v = round(v, 2)
     return ("+" if v > 0 else MINUS if v < 0 else "±") + f"{abs(v):.2f}"
-
-
-def percent(dv, give):
-    """Your value change as a percent of |give|, for example "+10%". "" if give is 0."""
-    if not give:
-        return ""
-    p = round(dv / abs(give) * 100)
-    return ("+" if p > 0 else MINUS if p < 0 else "") + f"{abs(p)}%"
 
 
 def _bar(d, total):
@@ -126,13 +120,18 @@ def partner_line(s):
     b, a = s.partner_before, s.partner_after
     return (
         f'<span class="pst"><em>Them, est.</em>{" · ".join(map(str, b))} = {sum(b)} → '
-        f"{' · '.join(map(str, a))} = {sum(a)} <b>{signed(sum(a) - sum(b))}</b></span>"
+        f"{' · '.join(map(str, a))} = {sum(a)} <b>{signed(sum(a) - sum(b))}</b>{_drops(s)}</span>"
     )
 
 
-def _load(k):
-    """The rank of a suggestion as a button that loads the trade into the builder."""
-    return f'<button type="button" class="ld" aria-label="Load trade {k} in the builder">{k}</button>'
+def _names(players):
+    return " and ".join(p.name for p in players)
+
+
+def _load(k, s):
+    """The size of a deal, for example "2-for-1", as a button that loads the deal into the builder."""
+    label = f"{s.size}: give {_names(s.give)}, get {_names(s.get)}. Load the trade in the builder"
+    return f'<button type="button" class="ld" aria-label="{_e(label)}">{s.size}</button>'
 
 
 def _flag(p):
@@ -151,31 +150,40 @@ def _band(team, tag="td"):
 
 
 def conflict(s):
-    """True if the trade lowers your playoff starts, takes starts from one of your kept players, or the player you
-    get sits in some of his games."""
-    return s.gain < 0 or bool(s.lost) or s.starts < s.games
+    """True if the deal lowers your playoff starts, takes starts from a player you keep, or a player you get sits in
+    some of his games."""
+    return sum(s.after) < sum(s.before) or bool(s.lost) or s.starts < s.games
 
 
 def fit_note(s):
-    """The fit note of a suggestion (2026-11-13): how the player you get fits your kept set in the playoff weeks.
+    """The fit note of a deal (2026-11-13): how the players you get fit your playoff pool in the playoff weeks.
 
-    "Fits" or "Conflict", the kept player whose spot he takes, his starts of his games, and the starts that each kept
-    player loses to him. For example "Conflict: in for Derrick White · starts 11 of 11 · Ajay Mitchell −2".
+    "Fits" or "Conflict", their starts of their games, and the starts that each player you keep loses. For example
+    "Conflict: starts 11 of 11 · Ajay Mitchell −2".
     """
-    if s.out is None:
-        return '<small class="fit cf">Conflict: no free spot in your kept set (untouchable or IL players)</small>'
     kind, word = ("cf", "Conflict") if conflict(s) else ("ok", "Fits")
-    parts = [f"in for {_e(s.out.name)}", f"starts {s.starts} of {s.games}"]
-    parts += [f"{_e(n)} {MINUS}{k}" for n, k in s.lost]
+    parts = [f"starts {s.starts} of {s.games}"] + [f"{_e(n)} {MINUS}{k}" for n, k in s.lost]
     return f'<small class="fit {kind}">{word}: {" · ".join(parts)}</small>'
 
 
-def _player_cell(p, note=""):
+def _person(p):
+    """The name of a player in a deal, and a line with his NBA team, his positions and his Val."""
     return (
-        f'<th class="pl" scope="row"><b>{profile.name_link(p.name)}</b>{_flag(p)}'
-        f"<small>{_e(p.team)} · {_e('/'.join(p.positions))}"
-        f"</small><small>{_values(p)}</small>{note}</th>"
+        f'<span class="pn"><b>{profile.name_link(p.name)}</b>{_flag(p)}'
+        f"<small>{_e(p.team)} · {_e('/'.join(p.positions))} · {_values(p)}</small></span>"
     )
+
+
+def _also_give(s):
+    """The second player you give, or "No other player". A line for the roster spot that the deal opens."""
+    people = "".join(_person(p) for p in s.give[1:]) or '<small class="solo">No other player</small>'
+    n = s.open_spots
+    return people + (f'<small class="room">Opens {n} roster spot{"" if n == 1 else "s"}</small>' if n else "")
+
+
+def _drops(s):
+    """The line of the players that the other team drops to make room, an estimate. "" for none."""
+    return "".join(f'<small class="room">Drops {_e(p.name)}, est. ({_values(p)})</small>' for p in s.drops)
 
 
 def chance_text(d):
@@ -195,48 +203,72 @@ def _value_cells(s):
     )
 
 
-def _extra(players, word):
-    """The line of the second player of a 2-for-2 trade, for example "+ Jarrett Allen (CLE, C)". "" for none."""
-    return "".join(
-        f'<small class="ex">{word} {profile.name_link(p.name)}{_flag(p)} ({_e(p.team)}, {_e("/".join(p.positions))}, '
-        f"{_values(p)})</small>"
-        for p in players
+def _deals_word(n):
+    return f"{n} deal{'' if n == 1 else 's'}"
+
+
+def numbered(result):
+    """[(the Block, [(k, deal)])]: k is the index of the deal on the page, and in the "sugg" list of the builder."""
+    out, k = [], 0
+    for b in result.blocks:
+        out.append((b, list(enumerate(b.deals, k))))
+        k += len(b.deals)
+    return out
+
+
+def _who(b):
+    """The head of a block: your player, his line, and the reason if he has no deal."""
+    p = b.player
+    no = f'<span class="no">{_e(b.reason)}</span>' if not b.deals else ""
+    return (
+        f"<b>{profile.name_link(p.name)}</b>{_flag(p)}"
+        f'<span class="ln">{_e("/".join(p.positions))} · {_values(p)}</span>{no}'
     )
 
 
+def _block_attrs(b):
+    return f'class="blk{"" if b.deals else " none"}" data-give="{_e(b.player.name)}"'
+
+
 def desk_table(result, weeks):
-    """The suggestions table for 940px of content and more."""
+    """The blocks as one table for 940px of content and more: one tbody for each of your players."""
     base, total = result.base, sum(result.base)
     head_weeks = "".join(f'<th scope="col"{S1 if i == 0 else ""}>{_e(week_label(w))}</th>' for i, w in enumerate(weeks))
     now = "".join(f"<td>{b}</td>" for b in base)
     head = (
-        '<colgroup><col class="c-rk"><col class="c-band"><col><col class="c-band"><col><col class="c-pt">'
+        '<colgroup><col class="c-sz"><col class="c-gv"><col><col class="c-pt">'
         f'<col class="c-w" span="{len(weeks)}"><col class="c-t"><col class="c-v"><col class="c-v2" span="3"></colgroup>'
-        f'<thead><tr class="grp"><td colspan="6"></td><th colspan="{len(weeks) + 1}" scope="colgroup" '
+        f'<thead><tr class="grp"><td colspan="4"></td><th colspan="{len(weeks) + 1}" scope="colgroup" '
         'class="fine s1">Playoff starts</th><th colspan="4" scope="colgroup" class="s1">Playoff win chance</th></tr>'
-        '<tr><th scope="col">#</th><th scope="col" class="l" colspan="2">You give</th>'
-        '<th scope="col" class="l" colspan="2">You get</th><th scope="col" class="l">Partner, est. starts</th>'
+        '<tr><th scope="col" class="l">Size</th><th scope="col" class="l">You also give</th>'
+        '<th scope="col" class="l">You get</th><th scope="col" class="l">Partner, est. starts</th>'
         f'{head_weeks}<th scope="col">Total</th><th scope="col" class="s1">You</th><th scope="col">All 3</th>'
         '<th scope="col">Val</th><th scope="col">Them, exp. wins</th></tr>'
-        f'<tr class="now"><th colspan="6" class="l" scope="row">Your starts now</th>{now}<td>{total}</td>'
+        f'<tr class="now"><th colspan="4" class="l" scope="row">Your starts now</th>{now}<td>{total}</td>'
         '<td colspan="4"></td></tr></thead>'
     )
-    rows = []
-    for k, s in enumerate(result.rows, 1):
-        cells = []
-        for i, (b, a) in enumerate(zip(base, s.after)):
-            cls, inner = week_cell(b, a)
-            cells.append(f'<td class="{cls}{" s1" if i == 0 else ""}">{inner}</td>')
-        cls, inner = week_cell(total, sum(s.after), total=True)
-        rows.append(
-            f'<tr data-give="{_e(s.give.name)}" data-k="{k - 1}"><td class="rk">{_load(k)}</td>{_band(s.give.team)}'
-            f"{_player_cell(s.give, _extra(s.extra_give, '+'))}{_band(s.get.team)}"
-            f'{_player_cell(s.get, _extra(s.extra_get, "+") + fit_note(s))}<td class="pt">{_e(s.get.team_name)}'
-            f'{partner_starts(s)}</td>{"".join(cells)}<td class="{cls}">{inner}</td>{_value_cells(s)}</tr>'
-        )
+    bodies = []
+    for b, deals in numbered(result):
+        rows = [
+            f'<tr class="who">{_band(b.player.team)}<th class="pl" colspan="{len(weeks) + 8}" scope="rowgroup">'
+            f"{_who(b)}</th></tr>"
+        ]
+        for k, s in deals:
+            cells = []
+            for i, (was, new) in enumerate(zip(base, s.after)):
+                cls, inner = week_cell(was, new)
+                cells.append(f'<td class="{cls}{" s1" if i == 0 else ""}">{inner}</td>')
+            cls, inner = week_cell(total, sum(s.after), total=True)
+            rows.append(
+                f'<tr class="deal" data-k="{k}"><td class="sz">{_load(k, s)}</td><td class="pl">{_also_give(s)}</td>'
+                f'<td class="pl">{"".join(_person(p) for p in s.get)}{fit_note(s)}</td>'
+                f'<td class="pt">{_e(s.get[0].team_name)}{partner_starts(s)}{_drops(s)}</td>{"".join(cells)}'
+                f'<td class="{cls}">{inner}</td>{_value_cells(s)}</tr>'
+            )
+        bodies.append(f"<tbody {_block_attrs(b)}>{''.join(rows)}</tbody>")
     return (
-        '<table class="sg desk lab-t" id="sg-desk"><caption class="vh">Suggested trades, the best gain in your '
-        f"mean playoff win chance first.</caption>{head}<tbody>{''.join(rows)}</tbody></table>"
+        '<table class="sg desk lab-t" id="sg-desk"><caption class="vh">The best deals for each player that you can '
+        f"trade, the highest Val first.</caption>{head}{''.join(bodies)}</table>"
     )
 
 
@@ -245,64 +277,72 @@ def _num(label, cls, inner):
 
 
 def mob_list(result, weeks):
-    """The row list of the suggestions for less than 940px of content."""
+    """The blocks as row lists for less than 940px of content."""
     base, total = result.base, sum(result.base)
     now = "".join(f"<span>{b}</span>" for b in base)
-    items = []
-    for k, s in enumerate(result.rows, 1):
-        nums = [_num(week_label(w), *week_cell(b, a)) for w, b, a in zip(weeks, base, s.after)]
-        nums.append(_num("Total", *week_cell(total, sum(s.after), total=True)))
-        minus = " minus" if s.d_mean < 0 else ""
-        nums.append(f'<span class="v{minus}"><em>Win %</em>{chance_text(s.d_mean)}</span>')
-        nums.append(f'<span class="v"><em>All 3</em>{chance_text(s.d_all)}</span>')
-        nums.append(f'<span class="v"><em>Val</em>{change_text(s.dv)}</span>')
-        nums.append(f'<span class="v"><em>Them</em>{change_text(s.their_wins)}</span>')
-        g, r = s.give, s.get
-        items.append(
-            f'<li class="ms" data-give="{_e(g.name)}" data-k="{k - 1}"><span class="rk">{_load(k)}</span>'
-            f"{_band(g.team, 'span')}"
-            f'<span class="nm"><b>{profile.name_link(g.name)}</b>{_flag(g)}<small>You give · {_e("/".join(g.positions))} · '
-            f"{_values(g)}</small>{_extra(s.extra_give, '+')}</span>{_band(r.team, 'span')}"
-            f'<span class="nm"><b>{profile.name_link(r.name)}</b>{_flag(r)}<small>You get from {_e(r.team_name)} · '
-            f'{_e("/".join(r.positions))} · {_values(r)}</small>{_extra(s.extra_get, "+")}{fit_note(s)}</span><span class="nums">{"".join(nums)}</span>'
-            f"{partner_line(s)}</li>"
+    blocks = []
+    for b, deals in numbered(result):
+        items = []
+        for k, s in deals:
+            nums = [_num(week_label(w), *week_cell(was, new)) for w, was, new in zip(weeks, base, s.after)]
+            nums.append(_num("Total", *week_cell(total, sum(s.after), total=True)))
+            minus = " minus" if s.d_mean < 0 else ""
+            nums.append(f'<span class="v{minus}"><em>Win %</em>{chance_text(s.d_mean)}</span>')
+            nums.append(f'<span class="v"><em>All 3</em>{chance_text(s.d_all)}</span>')
+            nums.append(f'<span class="v"><em>Val</em>{change_text(s.dv)}</span>')
+            nums.append(f'<span class="v"><em>Them</em>{change_text(s.their_wins)}</span>')
+            give = f'<div class="nm"><em>You also give</em>{_also_give(s)}</div>' if len(s.give) > 1 else ""
+            items.append(
+                f'<li class="ms deal" data-k="{k}"><span class="sz">{_load(k, s)}</span><div class="sides2">{give}'
+                f'<div class="nm"><em>You get from {_e(s.get[0].team_name)}</em>'
+                f"{''.join(_person(p) for p in s.get)}{fit_note(s)}</div></div>"
+                f'<span class="nums">{"".join(nums)}</span>{partner_line(s)}</li>'
+            )
+        rest = f'<ol class="ml">{"".join(items)}</ol>' if items else ""
+        blocks.append(
+            f'<section {_block_attrs(b)}><div class="who">{_band(b.player.team, "span")}<h3>{_who(b)}</h3></div>'
+            f"{rest}</section>"
         )
     # --cols: one column for each playoff week and one for the total (#160). The CSS of .nums and .mnow reads it.
     return (
-        f'<div class="mob" id="sg-mob" style="--cols:{len(weeks) + 1}"><div class="mnow">{now}<span>{total}</span><span>Your starts now</span></div>'
-        f'<ol class="ml">{"".join(items)}</ol></div>'
+        f'<div class="mob" id="sg-mob" style="--cols:{len(weeks) + 1}"><div class="mnow">{now}<span>{total}</span>'
+        f"<span>Your starts now</span></div>{''.join(blocks)}</div>"
     )
 
 
 def filter_row(result):
-    """The filter chips: one chip for each player you give in the suggestions, in the order of the first row."""
-    count = {}
-    for s in result.rows:
-        count[s.give.name] = count.get(s.give.name, 0) + 1
+    """The filter chips: one chip for each of your players with a deal, in the order of the blocks."""
     chips = "".join(
-        f'<button type="button" class="chip" aria-pressed="false" data-n="{_e(n)}">{_e(n)}'
-        f"<small>{c} trade{'' if c == 1 else 's'}</small></button>"
-        for n, c in count.items()
+        f'<button type="button" class="chip" aria-pressed="false" data-n="{_e(b.player.name)}">{_e(b.player.name)}'
+        f"<small>{_deals_word(len(b.deals))}</small></button>"
+        for b in result.blocks
+        if b.deals
     )
     return f'<div class="filters" id="give-chips"><span class="label">You give (any)</span>{chips}</div>'
 
 
-def offer_lines(result, offer):
-    """The lines of the offered players (#170): the "Offered: ..." line, then one line for each player on the
-    [trade] offer list with no suggestion and its reason. offer: the names of [trade] offer.
-    """
+def _offered(result, offer):
+    """The line of the offered players (#170), then a line for each untouchable player on the offer list."""
     if not offer:
         head = "Offered: each player who is not untouchable (config [trade] offer is empty)."
-    elif result.offered:
-        head = f"Offered: {', '.join(result.offered)} (config [trade] offer)."
+    elif result.blocks:
+        head = f"Offered: {', '.join(b.player.name for b in result.blocks)} (config [trade] offer)."
     else:
         head = "Offered: none of your players (config [trade] offer)."
-    return [head] + [f"No suggestion for {name}: {reason}" for name, reason in result.missed]
+    return [head] + [f"No deal for {n}: {UNTOUCHABLE}" for n in result.missed]
+
+
+def offer_lines(result, offer):
+    """The terminal lines of the offered players (#170), and a line for each player with no deal and its reason.
+
+    offer: the names of [trade] offer.
+    """
+    return _offered(result, offer) + [f"No deal for {b.player.name}: {b.reason}" for b in result.blocks if not b.deals]
 
 
 def offer_block(result, offer):
-    """The offered players and the players with no suggestion, above the table (#170)."""
-    head, *missed = offer_lines(result, offer)
+    """The offered players, above the blocks (#170). The blocks show the players with no deal."""
+    head, *missed = _offered(result, offer)
     items = "".join(f"<li>{_e(m)}</li>" for m in missed)
     rest = f'<ul class="miss" id="offer-miss">{items}</ul>' if missed else ""
     return f'<div class="offer" id="offer"><p>{_e(head)}</p>{rest}</div>'
@@ -360,11 +400,11 @@ def builder_data(result, mine, others, days, slots, weeks, settings):
         ids[p] = f"t{i}"
     sugg = [
         {
-            "team": s.get.team_id,
-            "give": [me[mine.index(p)]["id"] for p in (s.give, *s.extra_give)],
-            "get": [ids[p] for p in (s.get, *s.extra_get)],
+            "team": s.get[0].team_id,
+            "give": [me[mine.index(p)]["id"] for p in s.give],
+            "get": [ids[p] for p in s.get],
         }
-        for s in result.rows
+        for s in result.deals
     ]
     engine = {
         "slots": list(slots),
@@ -387,15 +427,16 @@ def builder_data(result, mine, others, days, slots, weeks, settings):
     return {"me": me, "teams": order, "sugg": sugg, "engine": engine}
 
 
-def builder_section(data):
+def builder_section(data, kept):
     """The trade builder under the suggestions: the partner pick, both player tables, the drops and the result.
 
-    The script of the page fills the tables and the result from data (builder_data()).
+    The script of the page fills the tables and the result from data (builder_data()). kept: [trade] kept.
     """
     options = "".join(f'<option value="{t["id"]}">{_e(t["name"])}</option>' for t in data["teams"])
     return f"""<section id="builder" aria-labelledby="builder-h">
 <h2 id="builder-h">Trade builder</h2>
-<p class="lede">Pick a partner team, then the players to give and to get. A click on a suggestion loads it here.</p>
+<p class="lede">Pick a partner team, then the players to give and to get. A click on a deal loads it here.
+The builder counts the starts of your {kept} kept players, and the deals count your playoff pool. So the starts can differ.</p>
 <div class="pick"><label>Partner team<select id="partner">{options}</select></label>
 <button type="button" class="chip" id="clear">Clear the players</button></div>
 <p class="vh" id="live" aria-live="polite"></p>
@@ -458,34 +499,34 @@ def render(
 ):
     """The HTML of the trade page.
 
-    result: the suggest.Suggestions. weeks: the names of the playoff weeks. cfg: the config ([trade] kept and
-    per_player and per_target, [league] teams for the menu). made: the datetime of the run. today: the date of the run.
+    result: the suggest.Suggestions. weeks: the names of the playoff weeks. cfg: the config ([trade] deals,
+    max_val_gain, kept and offer, [league] roster_spots, and teams for the menu). made: the datetime of the run. today: the date of the run.
     deadline: the trade deadline, or None. rostered_line: the read time of the rostered pages (run.rostered_line()).
     builder: the page data of the trade builder (builder_data()), or None for a page with no builder.
     warnings: the warning lines of the run (run.warnings()). They show under the header.
     basis: the basis line of Val (run.basis_line()). "" gives VAL_NOTE.
-    cut: the names that your playoff pool cuts when your IL players come back (#293). They show over the table.
+    cut: the names that your playoff pool cuts when your IL players come back (#293). They show over the blocks.
     """
     base = result.base
     starts = " · ".join(str(b) for b in base)
     span = f"{week_label(weeks[0])}–{weeks[-1][2:]}" if len(weeks) > 1 else week_label(weeks[0])
-    kept, per, each = (cfg["trade"][k] for k in ("kept", "per_player", "per_target"))
+    trade, spots = cfg["trade"], cfg["league"]["roster_spots"]
     foot = (
-        f"<b>Starts count your {kept} kept players.</b> The player you get takes the spot of the player you give, "
-        "or of your lowest-value kept player if you give a bench player. "
-        "Fits: your starts do not go down, no kept player loses a start, and he starts in all of his games. "
-        "Conflict: your starts go down, a kept player loses starts to him, or he sits in some of his games. "
-        f"{_e(basis or VAL_NOTE)} At most {per} trades for each player you give and {each} for each player you get, "
-        "the best first. "
-        f"{result.pairs:,} trades scored, {result.in_band:,} passed the filters, {result.gains:,} raise your mean "
-        f"playoff win chance. {WIN_NOTE} {EST_NOTE}"
+        f"<b>Starts count your playoff pool:</b> your best {spots} players by Val. "
+        "Fits: your starts do not go down, no player you keep loses a start, and each player you get starts in all of "
+        "his games. Conflict: one of these is not true. "
+        f"{_e(basis or VAL_NOTE)} At most {_deals_word(trade['deals'])} for each player you give, the best first. "
+        "Each player you get is in one deal of a block. A trade of two players can be in the blocks of both. "
+        f"{result.checked:,} trades within the Val limit checked, {result.gains:,} raise your mean playoff win chance. "
+        f"{WIN_NOTE.format(gain=change_text(trade['max_val_gain']))} {ROOM_NOTE} {EST_NOTE}"
     )
-    offer = offer_block(result, cfg["trade"].get("offer", [])) + cut_block(cut, cfg)
-    if result.rows:
+    offer = offer_block(result, trade.get("offer", [])) + cut_block(cut, cfg)
+    n = len(result.deals)
+    if n:
         body = (
             offer
             + filter_row(result)
-            + f'<p class="count" id="sg-count" aria-live="polite">{len(result.rows)} of {len(result.rows)} trades</p>'
+            + f'<p class="count" id="sg-count" aria-live="polite">{n} of {_deals_word(n)}</p>'
             + desk_table(result, weeks)
             + mob_list(result, weeks)
             + KEY
@@ -501,7 +542,7 @@ def render(
         .replace("__BODY__", body)
         .replace("__FOOT__", foot)
         .replace("__ROSTERED__", _e(rostered_line))
-        .replace("__BUILDER__", builder_section(builder) if builder else "")
+        .replace("__BUILDER__", builder_section(builder, trade["kept"]) if builder else "")
         .replace("__BUILDER_JS__", builder_script(builder) if builder else "")
     )
 
@@ -509,10 +550,16 @@ def render(
 # The rank and the limits of the win-chance columns (#293). See docs/trade/README.md, "Win-chance rank".
 WIN_NOTE = (
     "<b>Rank: the change of your mean playoff win chance</b> against the opponents of the baseline, in percentage "
-    "points, then the change of P(win all 3 weeks) (All 3). Val is a column only. Them, exp. wins: the change of the "
-    "expected category wins of the other team in one matchup. Filters: no untouchable player loses a start, each "
+    "points, then the change of P(win all 3 weeks) (All 3). Val: the Val you get minus the Val you give, at most {gain}. "
+    "Them, exp. wins: the change of the expected category wins of the other team in one matchup. Filters: no untouchable player loses a start, each "
     "player you get has no short playoff week, and the other team loses at most the [trade] fairness limit. "
     "Limit: the rostered list gives no IL slot for the other teams, so the page cannot check their IL rule."
+)
+
+# The assumption of the roster spots in a 2-for-1 (#329). See docs/trade/README.md, "Roster spots in a 2-for-1".
+ROOM_NOTE = (
+    "2-for-1: your open roster spot stays empty and adds nothing. The other team drops its player with the lowest Val "
+    "(Drops, est.)."
 )
 
 KEY = (
@@ -561,25 +608,40 @@ button.chip:hover { border-color: var(--lab-ink); }
 button.chip[aria-pressed="true"] { background: var(--mark); border-color: var(--mark); color: var(--lab-stock); }
 button.chip[aria-pressed="true"] small { color: var(--lab-stock); }
 .count { font-size: 12px; margin: 0 0 4px; color: var(--lab-mute); }
-/* The offered players and the players with no suggestion (#170), above the filter row. */
+/* The line of the offered players (#170), above the filter row. */
 .offer { margin: 0 0 10px; font-size: 13px; max-width: 100ch; overflow-wrap: anywhere; }
 .offer p { margin: 0; font-weight: 700; }
 .offer .miss { list-style: none; margin: 4px 0 0; padding: 0; color: var(--lab-mute); }
 .offer .miss li + li { margin-top: 2px; }
 
-/* The suggestions table: the lab-t table of the Roster. Desktop at 940px of content and more, a row list below. */
+/* The blocks: the lab-t table of the Roster. Desktop at 940px of content and more, a row list below. */
 .sg { table-layout: fixed; font-size: 13px; }
-.sg col.c-rk { width: 36px; } .sg col.c-band { width: 40px; } .sg col.c-pt { width: 124px; }
-.sg col.c-w { width: var(--wk-w, 64px); } .sg col.c-t { width: var(--t-w, 74px); } .sg col.c-v { width: 76px; }
-.sg col.c-v2 { width: 64px; }
+.sg col.c-sz { width: 58px; } .sg col.c-gv { width: 144px; } .sg col.c-pt { width: 136px; }
+.sg col.c-w { width: var(--wk-w, 64px); } .sg col.c-t { width: var(--t-w, 74px); } .sg col.c-v { width: 62px; }
+.sg col.c-v2 { width: 58px; }
 .sg thead tr.grp th { border-bottom: 0; padding-bottom: 4px; font-size: 12px; }
 .sg thead tr.grp th.fine { background: var(--lab-blue); color: var(--lab-on-blue); text-align: center; padding: 5px 0; }
-.sg th.pl { overflow-wrap: anywhere; padding-block: 6px; }
-.sg td.band { font-size: 15px; }
-.lab-t td.band.b4, .ms .band.b4 { font-size: 12px; }  /* a team code of 4 letters, for example UTAH */
+.sg .pl { overflow-wrap: anywhere; padding: 6px 6px 6px 10px; text-align: left; }
+/* The head of a block: your player. A player with no deal has only this line, in the quiet text color. */
+.blk .who b { font-weight: 900; font-stretch: 66%; font-size: 20px; line-height: 1; text-transform: uppercase; }
+.blk .who .ln { margin-left: 10px; font-size: 12px; color: var(--lab-mute); }
+.blk .who i { font-style: normal; font-weight: 700; color: var(--lab-ink); }
+.blk .who .no { margin-left: 10px; font-size: 12px; color: var(--lab-mute); }
+.blk.none .who b { font-size: 16px; }
+.sg .who > * { height: 40px; border-top: 2px solid var(--mark); background: var(--lab-stock) !important; }
+.sg .who > td.band { background: var(--team) !important; }
+.sg .none .who > * { height: 32px; border-top-width: 1px; }
+.sg .deal > * { background: var(--lab-stock); }
+.sg tbody tr.deal:nth-child(odd) > * { background: var(--zebra); }
+.pn { display: block; } .pn + .pn { margin-top: 6px; }
+.pn b { font-weight: 900; font-stretch: 66%; font-size: 18px; line-height: 1; text-transform: uppercase; }
+.pn small, .trade small.room, .trade small.solo { display: block; font-size: 12px; line-height: 1.25; color: var(--lab-mute);
+  margin-top: 2px; }
+.pn small i, .trade small.room i { font-style: normal; font-weight: 700; color: var(--lab-ink); }
+.trade small.room { font-size: 11px; margin-top: 4px; }
+.lab-t td.band.b4, .blk .who .band.b4 { font-size: 12px; }  /* a team code of 4 letters, for example UTAH */
 .sg .pl b { display: inline; }
 .lab-t .pl small + small { font-size: 11px; margin-top: 1px; }
-.lab-t .pl small i, .ms .nm small i { font-style: normal; font-weight: 700; color: var(--lab-ink); }
 .sg td.pt { text-align: left; font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; }
 .s1 { border-left: 1px solid var(--vrule); }
 td.v { font-size: 14px; white-space: nowrap; }
@@ -594,27 +656,30 @@ td.v small { display: block; font-size: 11px; color: var(--lab-mute); }
 @container (min-width: 940px) { .desk { display: table; } .mob { display: none; } }
 [hidden] { display: none !important; }
 
-/* The row list (below 940px of content): one item for each trade. */
+/* The row list (below 940px of content): one list for each block, one item for each deal. */
 .mob { margin: 4px -16px 0; border-top: 2px solid var(--mark); }
 @container (min-width: 600px) { .mob { margin: 4px 0 0; } }
 .ml { list-style: none; margin: 0; padding: 0; }
-.ms { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); border-bottom: 1px solid var(--lab-rule);
+.mob .who { display: grid; grid-template-columns: 48px minmax(0, 1fr); border-top: 2px solid var(--mark);
+  background: var(--lab-stock); }
+.mob .none .who { border-top-width: 1px; }
+.mob .who .band { display: flex; align-items: center; justify-content: center; background: var(--team);
+  color: var(--team-ink); font-weight: 900; font-stretch: 70%; font-size: 15px; }
+.mob .who h3 { margin: 0; padding: 8px 8px 8px 10px; font-size: 13px; font-weight: 400; line-height: 1.2; }
+.mob .who .no { display: block; margin: 3px 0 0; }
+.ms { display: grid; grid-template-columns: 58px minmax(0, 1fr); border-top: 1px solid var(--lab-rule);
   background: var(--lab-stock); color: var(--lab-ink); }
-.ml .ms:nth-of-type(even) { background: var(--zebra); }
-.ms .rk { grid-row: span 2; align-self: center; text-align: right; padding-right: 6px; color: var(--lab-red);
-  font-weight: 900; font-stretch: 75%; font-size: 19px; }
-.ms .band { display: flex; align-items: center; justify-content: center; background: var(--team); color: var(--team-ink);
-  font-weight: 900; font-stretch: 70%; font-size: 15px; min-height: 46px; border-bottom: 1px solid var(--lab-stock); }
-.ms .nm { padding: 6px 4px 6px 10px; line-height: 1; min-width: 0; align-self: center; }
-.ms .nm b { font-weight: 900; font-stretch: 66%; font-size: 18px; text-transform: uppercase; overflow-wrap: anywhere; }
-.ms .nm small { display: block; font-size: 12px; line-height: 1.25; color: var(--lab-mute); margin-top: 3px; }
+.ml .ms:nth-of-type(odd) { background: var(--zebra); }
+.ms .sz { padding: 6px 0 0 8px; }
+.sides2 { display: grid; gap: 8px; padding: 8px 8px 8px 6px; min-width: 0; }
+.ms .nm { min-width: 0; overflow-wrap: anywhere; }
+.ms .nm em { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--mark); margin-bottom: 3px; }
 .ms .nums { grid-column: 1 / -1; display: grid;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); row-gap: 6px;
   padding: 6px 6px 8px 8px; border-top: 1px solid var(--lab-rule); }
 .ms .nums > span { padding: 0 4px; text-align: right; min-width: 0; }
 .ms .nums > span + span { border-left: 1px solid var(--vrule); }
 .ms .nums > span.v:nth-last-child(4) { border-left: 0; grid-column-start: 1; }  /* the win-chance cells: a second line (#293) */
-.sg small.ex, .ms small.ex { display: block; font-size: 12px; margin-top: 3px; }
 .ms .nums em { display: block; font-style: normal; font-size: 11px; font-weight: 800; color: var(--mark); margin-bottom: 2px; }
 .ms .nums .v { font-size: 14px; }
 .ms .nums .v small { display: block; font-size: 11px; color: var(--lab-mute); }
@@ -655,20 +720,20 @@ td.v small { display: block; font-size: 11px; color: var(--lab-mute); }
   align-items: center; }
 .key .cb { display: inline-block; margin: 0 4px 0 0; vertical-align: middle; }
 
-/* The partner starts of a suggestion (an estimate) and the button that loads a suggestion into the builder. */
+/* The partner starts of a deal (an estimate) and the button that loads a deal into the builder. */
 .sg td.pt small.pe { display: block; margin-top: 4px; font-size: 11px; color: var(--lab-ink); }
 .sg td.pt small.pe b { font-weight: 800; }
 .sg td.pt small.pe span { display: block; white-space: nowrap; }
 .ms .pst { grid-column: 1 / -1; padding: 0 8px 8px; font-size: 12px; color: var(--lab-ink); overflow-wrap: anywhere; }
 .ms .pst em { font-style: normal; font-weight: 800; color: var(--mark); margin-right: 6px; }
 .ms .pst b { font-weight: 800; }
-button.ld { font: inherit; color: inherit; background: none; border: 0; padding: 0; min-width: 28px; min-height: 32px;
-  cursor: pointer; text-align: right; }
-.ms .rk button.ld { font-size: 19px; }
-#sg-desk tbody tr, #sg-mob li.ms { cursor: pointer; }
-#sg-desk tbody tr:hover > *:not(.band), #sg-mob li.ms:hover { background: var(--qcol); }
-#sg-desk tbody tr[aria-current="true"] > *:not(.band), #sg-mob li.ms[aria-current="true"] { background: var(--qcol); }
-#sg-desk tbody tr[aria-current="true"] > * { box-shadow: inset 0 2px var(--mark), inset 0 -2px var(--mark); }
+.sg td.sz { padding: 0 0 0 8px; text-align: left; }
+button.ld { font: inherit; font-size: 13px; font-weight: 800; color: var(--mark); background: none; border: 0; padding: 0;
+  min-height: 32px; cursor: pointer; text-align: left; white-space: nowrap; }
+#sg-desk tr.deal, #sg-mob li.ms { cursor: pointer; }
+#sg-desk tbody tr.deal:hover > *, #sg-mob li.ms:hover { background: var(--qcol); }
+#sg-desk tbody tr.deal[aria-current="true"] > *, #sg-mob li.ms[aria-current="true"] { background: var(--qcol); }
+#sg-desk tr.deal[aria-current="true"] > * { box-shadow: inset 0 2px var(--mark), inset 0 -2px var(--mark); }
 #sg-mob li.ms[aria-current="true"] { box-shadow: inset 4px 0 var(--mark); }
 
 /* The trade builder (#152): the partner pick, a table of the players of each side, the drops and the result. */
@@ -719,19 +784,19 @@ h3 { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--lab-ink); 
 .mv { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 10px 0 0; font-size: 12px; color: var(--lab-mute); }
 .mv b { color: var(--lab-ink); font-weight: 800; }"""
 
-# The filter row: a press toggles a chip. With no chip pressed, the table shows all rows.
+# The filter row: a press toggles a chip. With no chip pressed, the page shows all blocks.
 SCRIPT = """<script>
 (() => {
   const chips = [...document.querySelectorAll("#give-chips button")];
   if (!chips.length) return;
-  const rows = [...document.querySelectorAll("#sg-desk tbody tr, #sg-mob li.ms")];
-  const count = document.getElementById("sg-count"), all = document.querySelectorAll("#sg-desk tbody tr").length;
+  const blocks = [...document.querySelectorAll("#sugg .blk")];
+  const count = document.getElementById("sg-count"), all = document.querySelectorAll("#sg-desk tr.deal").length;
   const on = new Set();
   const show = () => {
     chips.forEach(b => b.setAttribute("aria-pressed", on.has(b.dataset.n)));
-    rows.forEach(r => { r.hidden = on.size > 0 && !on.has(r.dataset.give); });
-    const n = [...document.querySelectorAll("#sg-desk tbody tr")].filter(r => !r.hidden).length;
-    count.textContent = `${n} of ${all} trades`;
+    blocks.forEach(b => { b.hidden = on.size > 0 && !on.has(b.dataset.give); });
+    const n = document.querySelectorAll("#sg-desk .blk:not([hidden]) tr.deal").length;
+    count.textContent = `${n} of ${all} deal${all === 1 ? "" : "s"}`;
   };
   chips.forEach(b => b.addEventListener("click", () => {
     on.has(b.dataset.n) ? on.delete(b.dataset.n) : on.add(b.dataset.n);
@@ -741,7 +806,7 @@ SCRIPT = """<script>
 </script>"""
 
 # The trade builder (#152). TradeBuilder (trade_builder.js) computes the trade, and this script draws it.
-# A click on a suggestion row loads its trade. The week cells have the markup of week_cell().
+# A click on a deal loads its trade. The week cells have the markup of week_cell().
 BUILDER_SCRIPT = """<script>
 (() => {
   const D = JSON.parse(document.getElementById("trade-data").textContent);
@@ -870,7 +935,7 @@ BUILDER_SCRIPT = """<script>
     if (more > 0) pickDrops(more); else st.drops = [];
     $("open-me").hidden = !(open > 0 && st.get.size > 0);
     $("open-me").innerHTML = `<b>${plural(open, "open roster spot")}:</b> a free agent can fill ${open === 1 ? "it" : "them"}.`;
-    document.querySelectorAll("#sg-desk tbody tr, #sg-mob li.ms").forEach(r => {
+    document.querySelectorAll("#sugg .deal").forEach(r => {
       if (st.row !== null && Number(r.dataset.k) === st.row) r.setAttribute("aria-current", "true");
       else r.removeAttribute("aria-current");
     });
@@ -883,15 +948,16 @@ BUILDER_SCRIPT = """<script>
 
   function load(k) {
     const s = D.sugg[k];
+    const size = `${s.give.length}-for-${s.get.length}`;
     st.team = s.team; st.give = new Set(s.give); st.get = new Set(s.get); st.drops = []; st.row = k;
     draw();
-    $("live").textContent = `Trade ${k + 1} is in the builder.`;
+    $("live").textContent = `The ${size} deal is in the builder.`;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     $("builder").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"});
   }
 
   if (!st.team) return;
-  document.querySelectorAll("#sg-desk tbody tr, #sg-mob li.ms").forEach(r =>
+  document.querySelectorAll("#sugg .deal").forEach(r =>
     r.addEventListener("click", () => load(Number(r.dataset.k))));
   $("partner").addEventListener("change", e => {
     st.team = Number(e.target.value); st.get.clear(); st.row = null; draw();

@@ -351,8 +351,8 @@ def test_a_publish_of_more_tools_with_files_needs_each_file(repo):
         publish(repo, "adds", plan, cfg=CFG, more_tools={"players": (index, (repo / "output" / "missing.json",))})
 
 
-def test_the_trade_description_agrees_with_the_trade_rule_of_2026_11_13():
-    """#265: a suggestion is in the value band and ranks by the gain in starts. It need not raise starts or keep value."""
+def test_the_trade_description_agrees_with_the_blocks_of_the_trades_page():
+    """#329: a block for each player that you can trade, ranked by win chance. The value band does not filter."""
     description = site.TOOLS["trade"][1]
-    assert "keep your season value" not in description and "raise your playoff starts" not in description
-    assert "value band" in description and "gain in playoff starts" in description
+    assert "1-for-1" not in description and "value band" not in description
+    assert "each player that I can trade" in description and "playoff win chance" in description

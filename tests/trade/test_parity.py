@@ -12,13 +12,13 @@ import pytest
 from fantasyhoops.core import roster as roster_page
 from fantasyhoops.trade import page
 from fantasyhoops.trade.builder import custom_trade
-from fantasyhoops.trade.suggest import Suggestions, TradePlayer, TradeSettings, suggest
+from fantasyhoops.trade.suggest import Suggestions, TradePlayer, TradeSettings
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not on PATH")
 
 SLOTS = ["PG", "SG", "SF", "PF", "C"]
 WEEKS = ["wk19", "wk20", "wk21"]
-SETTINGS = TradeSettings(frozenset({"star keeper"}), (0.95, 1.10), 8, 3, 20)
+SETTINGS = TradeSettings(frozenset({"star keeper"}), (0.95, 1.10), 8)
 TEAMS = ["AAA", "BBB", "CCC", "DDD", "EEE", "FFF"]
 POSITIONS = [("PG",), ("SG",), ("SF",), ("PF",), ("C",), ("PG", "SG"), ("SF", "PF"), ("PF", "C"), ("SG", "SF")]
 
@@ -120,7 +120,7 @@ def cases(rng, mine, others):
 @pytest.mark.parametrize("seed", range(6))
 def test_the_js_trade_equals_the_python_trade_on_random_rosters(seed):
     rng, playoff, mine, others = fixture(seed)
-    data = page.builder_data(Suggestions((), [], [], 0, 0, 0), mine, others, playoff, SLOTS, WEEKS, SETTINGS)
+    data = page.builder_data(Suggestions(()), mine, others, playoff, SLOTS, WEEKS, SETTINGS)
     ids = {p: d["id"] for p, d in zip(mine, data["me"])}
     for t in data["teams"]:
         team = [p for p in others if p.team_id == t["id"]]
@@ -145,22 +145,6 @@ def test_the_js_trade_equals_the_python_trade_on_random_rosters(seed):
         assert got["band"] == want.band
 
 
-def test_a_suggestion_row_gives_the_same_starts_and_value_changes_in_the_builder():
-    for seed in range(6):
-        rng, playoff, mine, others = fixture(seed)
-        result = suggest(mine, others, playoff, SLOTS, WEEKS, SETTINGS)
-        if result.rows:
-            break
-    assert result.rows, "no fixture seed gave a suggestion"
-    data = page.builder_data(result, mine, others, playoff, SLOTS, WEEKS, SETTINGS)
-    js = node(data, [{**s, "drops": []} for s in data["sugg"]])["trades"]
-    for s, got in zip(result.rows, js):
-        assert tuple(got["mine"]["before"]) == s.before and tuple(got["mine"]["after"]) == s.after
-        assert tuple(got["partner"]["before"]) == s.partner_before
-        assert tuple(got["partner"]["after"]) == s.partner_after
-        assert got["mine"]["dv"] == pytest.approx(s.dv) and got["partner"]["dv"] == pytest.approx(s.partner_dv)
-
-
 def test_the_engine_gets_value_minus_rank_so_its_order_is_the_rank_order_of_the_home_page():
     # Three PGs and one Util on each day: the two best ranks start, and the player with no rank sits.
     day = roster_page.Day(date(2027, 3, 8), "wk19", False, frozenset({"AAA"}), frozenset())
@@ -169,7 +153,7 @@ def test_the_engine_gets_value_minus_rank_so_its_order_is_the_rank_order_of_the_
         TradePlayer("Rank 30", "AAA", ("PG",), value=1.0, rank=30),
         TradePlayer("Rank 4", "AAA", ("PG",), value=-1.0, rank=4),
     ]
-    data = page.builder_data(Suggestions((), [], [], 0, 0, 0), players, [], [day], SLOTS, ["wk19"], SETTINGS)
+    data = page.builder_data(Suggestions(()), players, [], [day], SLOTS, ["wk19"], SETTINGS)
     out = node(data, [], [p["id"] for p in data["me"]])
     assert out["order"] == [-1e9, -30, -4]
     fit = roster_page.lineup_fit([p.roster_player() for p in players], [day], SLOTS)
@@ -206,6 +190,6 @@ def test_the_lineup_order_is_the_val_order_in_python_and_in_the_browser():
     day = roster_page.Day(date(2027, 3, 8), "wk19", False, frozenset({"AAA"}), frozenset())
     fit = roster_page.lineup_fit([p.roster_player() for p in mine], [day], ["PG"])
     python = sorted(p.name for p, marks in zip(fit.players, fit.marks) if marks[0] == roster_page.START)
-    data = page.builder_data(Suggestions((), [], [], 0, 0, 0), mine, [], [day], ["PG"], ["wk19"], SETTINGS)
+    data = page.builder_data(Suggestions(()), mine, [], [day], ["PG"], ["wk19"], SETTINGS)
     out = node(data, [], [p["id"] for p in data["me"]])
     assert out["starters"] == [python] == [["High Val", "Mid Val"]]

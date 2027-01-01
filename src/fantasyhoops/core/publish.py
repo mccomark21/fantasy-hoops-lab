@@ -53,7 +53,7 @@ TOOLS = {
     "free-agents": ("Free agents", "The free agents and the waiver players of the last planning run, with filters."),
     "trade": (
         "Trades",
-        "1-for-1 trades in the value band of the player you give, ranked by the gain in playoff starts.",
+        "The best deals for each player that I can trade, ranked by the change of my playoff win chance.",
     ),
     "players": ("Players", "A report card for each player of the league: role, categories, value and luck."),
     "playoffs": ("Playoffs", "Model your playoff core: value started, starts lost and open slots."),

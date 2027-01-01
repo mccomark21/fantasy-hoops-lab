@@ -1,10 +1,10 @@
 import pytest
 
 from fantasyhoops.trade.builder import ABOVE, BELOW, IN, custom_trade, kept_after, partner_drops
-from fantasyhoops.trade.suggest import TradeSettings, kept_set, suggest, swap
+from fantasyhoops.trade.suggest import TradeSettings, kept_set
 from tests.trade.test_suggest import SETTINGS, SLOTS, WEEKS, days, me, them
 
-FIVE = TradeSettings(SETTINGS.untouchable, SETTINGS.band, 5, 3, 20)
+FIVE = TradeSettings(SETTINGS.untouchable, SETTINGS.band, 5)
 # Your roster: 4 players of the team ALL (plays each day) and 2 C of the team NONE (no game). kept = 5.
 MINE = [
     me("Star Keeper", 0.1, pos="SF"),
@@ -39,10 +39,10 @@ def trade(give, get, drops=(), mine=MINE, partner=PARTNER):
     )
 
 
-def test_a_1_for_1_trade_equals_the_swap_rule_of_the_suggestions():
+def test_in_a_1_for_1_trade_the_player_you_get_takes_the_spot_of_the_player_you_give():
     t = trade(["Idle Center"], ["Busy Center"])
     kept = kept_set(MINE, FIVE)
-    assert kept_after(kept, [MINE[4]], [PARTNER[0]]) == swap(kept, MINE[4], PARTNER[0])
+    assert kept_after(kept, [MINE[4]], [PARTNER[0]]) == [PARTNER[0] if p is MINE[4] else p for p in kept]
     assert t.mine.before == (8, 8, 8) and t.mine.after == (10, 10, 10)
     assert t.mine.dv == pytest.approx(0.0) and t.partner.dv == pytest.approx(0.0)
     assert t.band == IN and t.mine.open == 0 and t.partner.open == 0 and t.partner.drops == ()
@@ -107,11 +107,9 @@ def test_a_trade_that_breaks_a_rule_raises(give, get, drops):
         trade(give, get, drops)
 
 
-def test_a_bench_player_you_give_frees_the_lowest_kept_spot_as_in_the_suggestions():
-    """2026-11-13: the builder and suggest() give one result for a 1-for-1 trade of a bench player."""
-    from tests.trade.test_suggest import MINE
-
+def test_a_bench_player_you_give_frees_the_lowest_kept_spot():
+    """2026-11-13: the player you get takes the spot of your lowest kept player who is not untouchable."""
     busy = them("Busy Big", 0.8, pos="C")
-    (row,) = suggest(MINE, [busy], days(), SLOTS, WEEKS, FIVE).rows
-    result = custom_trade(MINE, [busy], [MINE[-1]], [busy], [], days(), SLOTS, WEEKS, FIVE)
-    assert row.give is MINE[-1] and result.mine.after == row.after and result.mine.before == row.before
+    assert MINE[5] not in kept_set(MINE, FIVE)
+    result = custom_trade(MINE, [busy], [MINE[5]], [busy], [], days(), SLOTS, WEEKS, FIVE)
+    assert result.mine.before == (8, 8, 8) and result.mine.after == (10, 10, 10)  # he starts for Idle Center

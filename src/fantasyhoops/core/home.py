@@ -51,7 +51,6 @@ def facts(cfg):
         "__ADDS__": str(league["adds"]),
         "__WEEKS__": f"{first} to {last}",
         "__DAYS__": str(sum((w["end"] - w["start"]).days + 1 for w in weeks)),
-        "__KEPT__": str(cfg["trade"]["kept"]),
         "__MAX_ADDS__": str(cfg["skyline"]["max_adds"]),
         "__SEASON__": f"{season - 1}–{str(season)[2:]}",
         "__PUNTED__": f"{', '.join(PUNTED[:-1])} and {PUNTED[-1]}",
@@ -325,11 +324,11 @@ at the positions of absent starters.</p>
 <article class="pg">
 <div class="pg-text">
 <h3><a href="trade/">Trades__ARROW__</a></h3>
-<p class="pg-job">1-for-1 trades that help in the playoffs.</p>
-<p>The trade tool suggests 1-for-1 trades with the other teams. In each suggestion, the Val of the player I get \
-is close to the Val of the player I give. The suggestions rank by the gain in my started games in playoff weeks \
-__WEEKS__. The starts count my __KEPT__ kept players. The page also shows the trade \
-deadline. Under the table, a trade builder checks a custom trade, for example 2-for-1, in the browser.</p>
+<p class="pg-job">The best deals for each player that I can trade.</p>
+<p>The trade tool looks for 1-for-1, 2-for-1 and 2-for-2 trades with the other teams. Each of my players has a block \
+with his best deals, the highest Val first. The deals rank by the change of my win chance in playoff weeks \
+__WEEKS__. A deal shows only if it does not ask too much Val of the other team. The page also shows the trade \
+deadline. Under the blocks, a trade builder checks a custom trade, for example 1-for-2, in the browser.</p>
 </div>
 <figure class="pg-fig" aria-hidden="true">
 <div class="sp-trade">

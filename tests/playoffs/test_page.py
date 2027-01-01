@@ -455,7 +455,7 @@ def test_the_trades_and_playoffs_pages_give_one_value_and_one_value_band_for_one
     playoffs = page.page_data([record("Fa Bos", "BOS", "PG/SG", val, owner="Lamb Chops")], DAYS, CFG, "2026-11-01")
     _, others = trade_players([], read, 1, season, {})
     settings = TradeSettings.from_config(CFG)
-    trades = trade_page.builder_data(Suggestions((), [], [], 0, 0, 0), [], others, DAYS, ["PG"], ["wk19"], settings)
+    trades = trade_page.builder_data(Suggestions(()), [], others, DAYS, ["PG"], ["wk19"], settings)
     assert others[0].value == playoffs["players"][0]["value"] == val == season.val("fa bos")
     band = CFG["trade"]["value_band"] + [CFG["trade"]["band_floor"]]
     assert playoffs["band"] == trades["engine"]["band"] == list(settings.band) == band

@@ -67,7 +67,7 @@ These are the tools for one person's team in one league. The settings, the punte
   <tr>
     <td width="50%" valign="top">
       <a href="#trades"><img src="docs/images/trade.png" alt="The Trades page"></a>
-      <br><b>Trades</b>: 1-for-1 trades for playoff weeks 19 to 21.
+      <br><b>Trades</b>: the best deals for each player that I can trade.
     </td>
     <td width="50%" valign="top">
       <a href="#players"><img src="docs/images/players.png" alt="The Players page"></a>
@@ -125,7 +125,7 @@ The Free agents page at [`/free-agents/`](https://mccomark21.github.io/fantasy-h
 
 ### Trades
 
-The Trades page at [`/trade/`](https://mccomark21.github.io/fantasy-hoops-lab/trade/) comes from the trade tool. The tool suggests 1-for-1 trades with the other teams. In each suggestion, the Val of the player I get is in the value band of the player I give (`[trade] value_band`). The suggestions rank by the gain in my started games in playoff weeks 19 to 21. A trade that does not raise my starts can also show, with a note on the conflict. The page also shows the trade deadline. A trade builder under the table checks a custom trade, for example 2-for-1, in the browser. Guide: [trade tool](docs/trade/README.md).
+The Trades page at [`/trade/`](https://mccomark21.github.io/fantasy-hoops-lab/trade/) comes from the trade tool. The page has a block for each player that I can trade, the highest Val first. A block shows his best 1-for-1, 2-for-1 and 2-for-2 deals with the other teams. The deals rank by the change of my win chance in playoff weeks 19 to 21. A deal shows only if my Val gain is at most `[trade] max_val_gain` (+1.0). The page also shows the trade deadline. A trade builder under the blocks checks a custom trade, for example 1-for-2, in the browser. Guide: [trade tool](docs/trade/README.md).
 
 ### Players
 

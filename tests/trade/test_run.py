@@ -3,6 +3,7 @@ import html
 import json
 import re
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from fantasyhoops.trade import run
 from fantasyhoops.trade.deadline import SETTINGS_PATH
 from fantasyhoops.trade.reads import TradeInputs
 from fantasyhoops.trade.rostered import RosteredRead
-from fantasyhoops.trade.suggest import Suggestion, Suggestions, TradePlayer, TradeSettings
+from fantasyhoops.trade.suggest import Block, Suggestion, Suggestions, TradePlayer, TradeSettings
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TEAM_PAGE = Path(__file__).parents[1] / "adds" / "fixtures" / "team.html"
@@ -87,7 +88,7 @@ def test_with_no_publish_the_run_writes_the_trade_page_and_the_timings_and_skips
     page = tmp_path / "trade" / "index.html"
     assert page.exists()
     text = page.read_text(encoding="utf-8")
-    assert "<h1>Trades</h1>" in text and "Starts count your 8 kept players." in text
+    assert "<h1>Trades</h1>" in text and "Starts count your playoff pool:" in text
     assert "Rosters: 3 pages read from Yahoo at" in text  # the settings page and the projected view (#223)
     assert not [path for path in fake_run.paths if "stat1=S_AL14" in path]  # Val does not use the recent view
     assert not (tmp_path / "roster").exists()  # the run does not make the Roster page
@@ -224,12 +225,13 @@ def test_the_basis_line_names_the_projections_date_and_warns_when_the_file_is_ol
 def test_the_best_line_and_the_warnings():
     give = TradePlayer("Give Guy", "ATL", ("PG",), value=1.0)
     get = TradePlayer("Get Guy", "BOS", ("PG",), value=1.05, team_name="Rivals")
-    best = Suggestion(give, get, (8, 8, 8), (9, 8, 8), 1, 0, 0.05, -0.05, d_mean=0.155, d_all=0.04)
-    assert run.best_line(Suggestions((8, 8, 8), [], [best], 1, 1, 1)) == (
+    best = Suggestion((give,), (get,), (8, 8, 8), (9, 8, 8), 0.05, d_mean=0.155, d_all=0.04)
+    low = replace(best, d_mean=0.1)
+    assert run.best_line(Suggestions((8, 8, 8), (Block(get, (low,)), Block(give, (best,))))) == (
         "Best: give Give Guy, get Get Guy (Rivals): mean playoff win chance +15.5 points, "
         "P(win all weeks) +4.0 points, value +0.05."
     )
-    assert run.best_line(Suggestions((8, 8, 8), [], [], 1, 0, 0)) == "No trade of an offered player passed the filters."
+    assert run.best_line(Suggestions((8, 8, 8), (Block(give),))) == "No trade of an offered player passed the filters."
     read = RosteredRead([], [], {}, ["Lost Row"], False)
     lines = run.warnings([TradePlayer("No Value", "ATL", ("C",))], TradeInputs(read, None, "No date."))
     assert lines == [
@@ -240,7 +242,7 @@ def test_the_best_line_and_the_warnings():
 
 
 def test_a_name_of_the_offer_list_that_is_not_on_your_roster_gets_a_warning():
-    settings = TradeSettings(frozenset(), (0.95, 1.10), 8, 3, 20, ("Here Guy", "Gone Guy"))
+    settings = TradeSettings(frozenset(), (0.95, 1.10), 8, ("Here Guy", "Gone Guy"))
     read = RosteredRead([], [], {}, [], False)
     inputs = TradeInputs(read, date(2027, 3, 4), "")
     lines = run.warnings([TradePlayer("Here Guy", "ATL", ("C",), value=1.0)], inputs, (), settings)
@@ -256,12 +258,10 @@ def test_the_trade_section_of_the_config_has_no_deadline():
         "value_band": [0.95, 1.10],
         "min_week_games": 3,
         "fairness": 0.25,
-        "pair_seeds": 30,
+        "max_val_gain": 1.0,
+        "deals": 3,
         "band_floor": 0.30,
         "kept": 8,
-        "per_player": 3,
-        "per_target": 1,
-        "rows": 20,
     }
 
 
@@ -423,10 +423,13 @@ def test_rank_trades_builds_the_board_from_the_reads_of_the_run_and_names_the_il
     line = {k: 1.0 for k in ("pts", "reb", "ast", "threes", "stl", "blk", "to", "fgm", "fga", "ftm", "fta")}
     days = [Day(d(2027, 3, 8 + i), "wk19", teams=frozenset({"BOS"})) for i in range(3)]
     local = run.LocalFiles(days, season, "", {keys[n]: line for n in names})
-    mine = [TradePlayer(n, "BOS", ("C",), slot="IL" if n == "Mine a" else "", team_id=own) for n in names[:11]]
-    others = [TradePlayer(n, "BOS", ("C",), team_id=2, team_name="Rivals") for n in names[11:]]
+    mine = [
+        TradePlayer(n, "BOS", ("C",), slot="IL" if n == "Mine a" else "", value=1.0, team_id=own) for n in names[:11]
+    ]
+    others = [TradePlayer(n, "BOS", ("C",), value=1.0, team_id=2, team_name="Rivals") for n in names[11:]]
     result, cut = run.rank_trades(mine, others, local, cfg, TradeSettings.from_config(cfg))
     assert cut == ("Mine k",)
-    assert result.pairs >= 1
+    assert result.checked >= 1
+    assert {b.player.name for b in result.blocks} == set(names[:11])
     empty, none = run.rank_trades(mine, [], local, cfg, TradeSettings.from_config(cfg))
-    assert (empty.rows, none) == ([], ())
+    assert (empty.deals, none) == ([], ())
