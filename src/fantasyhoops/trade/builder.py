@@ -7,7 +7,7 @@ Python, and tests/trade/test_parity.py shows that both give the same results.
    their spots, the highest value first. The kept set is not ranked again (Decision comment of 2026-10-28 on #150).
 2. When you get more players than you give, you pick your drops. When you give more, the spot stays empty.
    When you give a player who is not in your kept set, a player you get with no freed spot takes the spot of your
-   kept player with the lowest value who is not untouchable and not on IL, as in suggest.spot_for() (2026-11-13).
+   kept player with the lowest value who is not untouchable and not on IL (2026-11-13).
 3. When the partner gets more players than he gives, he drops his lowest value players that are not on IL. The
    players that he gets in the trade are not dropped. A player with no value is the lowest.
 4. Your value change is sum(get) - sum(give) - sum(your drops). An open spot adds 0. A player with no value adds 0.
@@ -113,7 +113,8 @@ def check(mine, give, get, drops, settings):
 def custom_trade(mine, team, give, get, drops, days, slots, weeks, settings):
     """The Trade of giving the players give and getting the players get, with your drops.
 
-    mine: your TradePlayers. team: the TradePlayers of the partner. days, slots, weeks: as in suggest.suggest().
+    mine: your TradePlayers. team: the TradePlayers of the partner. days: the playoff days
+    (roster_page.playoff_days()). slots: [league] slots. weeks: the names of the playoff weeks.
     """
     give, get, drops = tuple(give), tuple(get), tuple(drops)
     check(mine, give, get, drops, settings)

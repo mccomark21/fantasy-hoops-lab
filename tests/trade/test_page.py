@@ -9,10 +9,10 @@ from fantasyhoops.core import chart, profile
 from fantasyhoops.core import roster as roster_page
 from fantasyhoops.core import publish as site
 from fantasyhoops.trade import page
-from fantasyhoops.trade.suggest import Suggestion, Suggestions, TradePlayer, TradeSettings
+from fantasyhoops.trade.suggest import Block, Suggestion, Suggestions, TradePlayer, TradeSettings
 
 WEEKS = ["wk19", "wk20", "wk21"]
-CFG = {"league": {"teams": 14}, "trade": {"kept": 8, "per_player": 3, "per_target": 1}}
+CFG = {"league": {"teams": 14, "roster_spots": 10}, "trade": {"kept": 8, "deals": 3, "max_val_gain": 1.0}}
 MADE = datetime(2026, 10, 29, 9, 30)
 TODAY = MADE.date()
 DEADLINE = date(2027, 3, 4)
@@ -28,96 +28,139 @@ def theirs(name, value, team="BOS", pos=("SF",), status="", team_name="Rival Squ
     return TradePlayer(name, team, pos, status=status, value=value, team_id=3, team_name=team_name)
 
 
-def trade(give, get, after, dv):
-    gain = sum(after) - sum(BASE)
-    return Suggestion(give, get, BASE, after, gain, min(after) - min(BASE), dv, -dv, (27, 27, 25), (26, 28, 26))
+def trade(give, get, after, dv, **more):
+    """A deal. give, get: one TradePlayer, or a tuple of them."""
+    give, get = (x if isinstance(x, tuple) else (x,) for x in (give, get))
+    more = {"partner_before": (27, 27, 25), "partner_after": (26, 28, 26), **more}
+    return Suggestion(give, get, BASE, after, dv, **more)
 
 
 GUARD = mine("Hurt Point Guard", -1.89, team="CHA", slot="IL", status="O")
 WING = mine("Nickeil Alexander-Walkerson", 1.72, team="WSH", pos=("SF", "PF"))
+QUIET = mine("Quiet Bench Man", 0.40, team="UTAH", pos=("C",))
+LOW_MAN = theirs("Rival Low Man", -3.1, team="DAL", pos=("C",))
+COMBO = theirs("Steady Combo Guard", -1.70, team="ATL", pos=("PG", "SG"))
+FORWARD = theirs("Long Name Forward Jr.", -1.83, team="HOU", pos=("PF", "C"))
+CENTER = theirs("Big Out Center", 1.62, team="UTAH", pos=("C",), status="GTD")
+EVEN = theirs("Even Guy", 1.72, team="NO", team_name="A Very Long Fantasy Team Name")
 ROWS = [
-    trade(GUARD, theirs("Steady Combo Guard", -1.70, team="ATL", pos=("PG", "SG")), (29, 30, 27), 0.19),
-    trade(GUARD, theirs("Long Name Forward Jr.", -1.83, team="HOU", pos=("PF", "C")), (28, 29, 28), 0.07),
-    trade(WING, theirs("Big Out Center", 1.62, team="UTAH", pos=("C",), status="GTD"), (27, 29, 30), -0.10),
-    trade(WING, theirs("Even Guy", 1.72, team="NO", team_name="A Very Long Fantasy Team Name"), (28, 27, 27), 0.0),
+    trade((WING, QUIET), CENTER, (27, 29, 30), -0.50, drops=(LOW_MAN,), starts=11, games=11),
+    trade(WING, EVEN, (28, 27, 27), 0.0),
+    trade((GUARD, WING), (COMBO, FORWARD), (29, 30, 27), -3.36, starts=20, games=21, lost=(("Quiet Bench Man", 2),)),
+    trade(GUARD, FORWARD, (28, 29, 28), 0.07),
 ]
-RESULT = Suggestions(BASE, [], ROWS, 1595, 36, 12)
+NO_DEAL = "No deal raises your win chance and passes the filters."
+BLOCKS = (Block(WING, tuple(ROWS[:2])), Block(QUIET, (), NO_DEAL), Block(GUARD, tuple(ROWS[2:])))
+RESULT = Suggestions(BASE, BLOCKS, 1595, 36)
 
 
 def render(result=RESULT, deadline=DEADLINE):
     return page.render(result, WEEKS, CFG, MADE, TODAY, deadline, READ)
 
 
-def test_the_table_has_the_columns_of_the_suggestions_and_the_starts_now_row():
-    html = render()
+def desk_blocks(html):
+    """{your player: the HTML of his block in the table}, in the order of the page."""
     table = html.split('<table class="sg desk lab-t" id="sg-desk">')[1].split("</table>")[0]
+    return dict(re.findall(r'<tbody class="blk[^"]*" data-give="([^"]+)">(.*?)</tbody>', table, re.S))
+
+
+def phone_blocks(html):
+    """The same for the row list of the phone."""
+    return dict(re.findall(r'<section class="blk[^"]*" data-give="([^"]+)">(.*?)</section>', html, re.S))
+
+
+def test_the_page_has_a_block_for_each_player_in_the_order_of_the_result():
+    """#329: one block for each player that you can trade. The result has the highest Val first."""
+    html = render()
+    names = [WING.name, QUIET.name, GUARD.name]
+    for blocks in (desk_blocks(html), phone_blocks(html)):
+        assert list(blocks) == names
+    assert [b.count('<tr class="deal"') for b in desk_blocks(html).values()] == [2, 0, 2]
+    assert [b.count('<li class="ms deal"') for b in phone_blocks(html).values()] == [2, 0, 2]
+    head = desk_blocks(html)[WING.name].split("</tr>")[0]
+    assert head.startswith(f'<tr class="who"><td class="band" style="{site.band_style("WSH")}">WSH</td>')
+    assert 'scope="rowgroup"' in head and '<span class="ln">SF/PF · Val <i>1.72</i></span>' in head
+
+
+def test_the_blocks_show_the_three_sizes_with_all_players():
+    """#329: 1-for-1, 2-for-1 and 2-for-2."""
+    html = render()
+    for blocks in (desk_blocks(html), phone_blocks(html)):
+        sizes = [re.findall(r'<button type="button" class="ld"[^>]*>([^<]+)</button>', b) for b in blocks.values()]
+        assert sizes == [["2-for-1", "1-for-1"], [], ["2-for-2", "1-for-1"]]
+        assert QUIET.name in blocks[WING.name] and CENTER.name in blocks[WING.name]
+        for p in (WING, COMBO, FORWARD):
+            assert p.name in blocks[GUARD.name]
+    label = f"2-for-2: give {GUARD.name} and {WING.name}, get {COMBO.name} and {FORWARD.name}. Load the trade in the builder"
+    assert html.count(f'aria-label="{label}"') == 2  # the table and the row list
+
+
+def test_a_2_for_1_shows_your_open_spot_and_the_drop_of_the_other_team():
+    html = render()
+    for blocks in (desk_blocks(html), phone_blocks(html)):
+        assert blocks[WING.name].count("Opens 1 roster spot") == 1
+    assert "Drops Rival Low Man, est. (Val <i>−3.10</i>)" in desk_blocks(html)[WING.name]
+    assert "Drops Rival Low Man" in phone_blocks(html)[WING.name]
+    assert "Opens" not in desk_blocks(html)[GUARD.name] and "Drops" not in desk_blocks(html)[GUARD.name]
+    hurt = Suggestions(BASE, (Block(GUARD, (trade((GUARD, WING), CENTER, BASE, 0.0),)),))
+    assert "Opens 1" not in desk_blocks(render(hurt))[GUARD.name]  # an IL player opens no active spot
+
+
+def test_a_player_with_no_deal_gets_one_quiet_line():
+    html = render()
+    assert '<tbody class="blk none" data-give="Quiet Bench Man">' in html
+    for blocks in (desk_blocks(html), phone_blocks(html)):
+        assert f'<span class="no">{NO_DEAL}</span>' in blocks[QUIET.name]
+    assert desk_blocks(html)[QUIET.name].count("<tr") == 1
+
+
+def test_the_table_has_the_columns_of_the_deals_and_the_starts_now_row():
+    table = render().split('<table class="sg desk lab-t" id="sg-desk">')[1].split("</table>")[0]
     heads = re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table)
-    assert heads == [
-        "#",
-        "You give",
-        "You get",
-        "Partner, est. starts",
-        "Wk19",
-        "Wk20",
-        "Wk21",
-        "Total",
+    assert heads == ["Size", "You also give", "You get", "Partner, est. starts", "Wk19", "Wk20", "Wk21", "Total"] + [
         "You",
         "All 3",
         "Val",
         "Them, exp. wins",
     ]
-    assert '<tr class="now"><th colspan="6" class="l" scope="row">Your starts now</th><td>28</td><td>27</td>' in table
+    assert '<tr class="now"><th colspan="4" class="l" scope="row">Your starts now</th><td>28</td><td>27</td>' in table
     assert "<td>81</td>" in table
-    assert table.count('<tr data-give="') == 4
 
 
-def test_each_row_shows_both_players_the_partner_the_week_cells_and_both_value_changes():
-    html = render()
-    row = html.split('<tr data-give="Hurt Point Guard" data-k="0">')[1].split("</tr>")[0]
-    assert (
-        '<td class="rk"><button type="button" class="ld" aria-label="Load trade 1 in the builder">1</button></td>'
-        in row
-    )
-    assert f'<td class="band" style="{site.band_style("CHA")}">CHA</td>' in row
-    assert (
-        '<b><a class="lab-pname" href="#player=hurt-point-guard" data-player="hurt-point-guard">Hurt Point Guard</a></b><span class="status">IL</span><small>CHA · PG</small>'
-        in row
-    )
-    assert "<small>Val <i>−1.89</i></small>" in row
-    assert (
-        '<b><a class="lab-pname" href="#player=steady-combo-guard" data-player="steady-combo-guard">Steady Combo Guard</a></b><small>ATL · PG/SG</small>'
-        in row
-    )
+def test_each_deal_shows_the_players_the_partner_the_week_cells_and_the_val_gain():
+    row = desk_blocks(render())[GUARD.name].split('<tr class="deal" data-k="2">')[1].split("</tr>")[0]
+    assert '<a class="lab-pname" href="#player=steady-combo-guard" data-player="steady-combo-guard">' in row
+    assert "<small>ATL · PG/SG · Val <i>−1.70</i></small>" in row
     assert '<td class="pt">Rival Squad<small class="pe up" aria-hidden="true">' in row
     assert '<td class="wk up s1"><span aria-hidden="true"><b>29</b><small>+1</small>' in row
     assert '<span class="vh">29 starts, up 1 from 28</span>' in row
     assert '<td class="wk up t"><span aria-hidden="true"><b>86</b><small>+5</small>' in row
-    assert '<td class="v">+0.19</td>' in row
+    assert '<td class="v">−3.36</td>' in row
 
 
 def test_a_loss_a_no_change_and_a_status_show_in_the_rows():
     html = render()
-    assert '<td class="wk dn s1"><span aria-hidden="true"><b>27</b><small>−1</small>' in html  # Wk19 of row 3
+    assert '<td class="wk dn s1"><span aria-hidden="true"><b>27</b><small>−1</small>' in html  # Wk19 of the first deal
     assert '<td class="wk eq"><span aria-hidden="true"><b>27</b><small>±0</small>' in html
-    assert '<span class="status">GTD</span>' in html
-    assert "<small>Val <i>−1.83</i></small>" in html
-    assert '<td class="v">−0.10</td>' in html
+    assert '<span class="status">GTD</span>' in html and '<span class="status">IL</span>' in html
 
 
 def test_the_filter_row_has_a_chip_for_each_player_you_give_with_the_count():
     html = render()
     chips = html.split('<div class="filters" id="give-chips">')[1].split("</div>")[0]
     assert '<span class="label">You give (any)</span>' in chips
-    assert re.findall(r'data-n="([^"]+)">', chips) == ["Hurt Point Guard", "Nickeil Alexander-Walkerson"]
-    assert chips.count("<small>2 trades</small>") == 2
+    assert re.findall(r'data-n="([^"]+)">', chips) == ["Nickeil Alexander-Walkerson", "Hurt Point Guard"]
+    assert chips.count("<small>2 deals</small>") == 2
     assert html.index('id="give-chips"') < html.index('id="sg-desk"')
-    assert '<p class="count" id="sg-count" aria-live="polite">4 of 4 trades</p>' in html
+    assert '<p class="count" id="sg-count" aria-live="polite">4 of 4 deals</p>' in html
 
 
 def test_the_line_under_the_table_and_the_read_time_of_the_cached_pages():
     html = render()
-    assert html.index("<b>Starts count your 8 kept players.</b>") > html.index("</table>")
-    assert "1,595 trades scored, 36 passed the filters, 12 raise your mean" in html
+    assert html.index("<b>Starts count your playoff pool:</b> your best 10 players by Val.") > html.index("</table>")
+    assert "1,595 trades within the Val limit checked, 36 raise your mean playoff win chance." in html
+    assert "the Val you get minus the Val you give, at most +1.00." in html
+    assert "At most 3 deals for each player you give" in html
     assert f'<p class="foot" id="sg-read">{READ}</p>' in html
 
 
@@ -130,7 +173,7 @@ def test_the_header_shows_the_deadline_the_starts_now_and_the_time_of_the_run():
 
 
 def test_with_no_suggestion_the_page_says_so_and_has_no_table():
-    html = render(Suggestions(BASE, [], [], 10, 0, 0))
+    html = render(Suggestions(BASE, (Block(QUIET, (), NO_DEAL),), 10))
     assert '<div class="empty"><p>No trade of an offered player passed the filters.</p></div>' in html
     assert 'id="sg-desk"' not in html and 'id="give-chips"' not in html
 
@@ -157,9 +200,8 @@ def test_the_page_passes_the_chart_style_check_and_the_label_overlap_check():
 
 
 def test_the_page_escapes_the_names():
-    evil = Suggestions(
-        BASE, [], [trade(mine("A <b>", 1.0), theirs('B "q"', 1.0, team_name="<T>"), (29, 27, 26), 0)], 1, 1, 1
-    )
+    deal = trade(mine("A <b>", 1.0), theirs('B "q"', 1.0, team_name="<T>"), (29, 27, 26), 0)
+    evil = Suggestions(BASE, (Block(deal.give[0], (deal,)),), 1, 1)
     html = page.render(evil, WEEKS, CFG, MADE, TODAY, None, "")
     assert "A &lt;b&gt;" in html and "B &quot;q&quot;" in html and "&lt;T&gt;" in html
 
@@ -167,29 +209,20 @@ def test_the_page_escapes_the_names():
 # The offer list (#170).
 
 OFFER_CFG = {**CFG, "trade": {**CFG["trade"], "offer": ["Hurt Point Guard", "Nickeil Alexander-Walkerson", "Big Man"]}}
-KEPT_LINE = "no player of another team has a value in his value band."
 
 
-def test_the_page_names_the_offered_players_and_the_reason_of_each_player_with_no_suggestion_above_the_table():
-    result = replace(
-        RESULT,
-        offered=("Hurt Point Guard", "Nickeil Alexander-Walkerson", "Big Man"),
-        missed=(("Big Man", KEPT_LINE),),
-    )
-    html = page.render(result, WEEKS, OFFER_CFG, MADE, TODAY, DEADLINE, READ)
+def test_the_page_names_the_offered_players_and_the_untouchable_players_on_the_offer_list_above_the_blocks():
+    html = page.render(replace(RESULT, missed=("Big Man",)), WEEKS, OFFER_CFG, MADE, TODAY, DEADLINE, READ)
     block = html.split('<div class="offer" id="offer">')[1].split("</div>")[0]
-    assert "<p>Offered: Hurt Point Guard, Nickeil Alexander-Walkerson, Big Man (config [trade] offer).</p>" in block
-    assert f"<li>No suggestion for Big Man: {KEPT_LINE}</li>" in block
+    names = "Nickeil Alexander-Walkerson, Quiet Bench Man, Hurt Point Guard"
+    assert f"<p>Offered: {names} (config [trade] offer).</p>" in block
+    assert f"<li>No deal for Big Man: {page.UNTOUCHABLE}</li>" in block
     assert html.index('id="offer"') < html.index('id="give-chips"') < html.index('id="sg-desk"')
-    chips = re.findall(r'class="chip" aria-pressed="false" data-n="([^"]+)"', html.split('id="give-chips"')[1])
-    assert set(chips) <= set(result.offered)
 
 
-def test_with_no_suggestion_the_page_still_shows_the_offered_players_and_the_reasons():
-    result = Suggestions(BASE, [], [], 10, 0, 0, ("Big Man",), (("Big Man", KEPT_LINE),))
-    html = page.render(result, WEEKS, OFFER_CFG, MADE, TODAY, DEADLINE, READ)
-    assert f"<li>No suggestion for Big Man: {KEPT_LINE}</li>" in html
-    assert '<div class="empty"><p>No trade of an offered player passed the filters.</p></div>' in html
+def test_the_terminal_lines_name_each_player_with_no_deal():
+    lines = page.offer_lines(replace(RESULT, missed=("Big Man",)), ["Big Man"])
+    assert lines[1:] == [f"No deal for Big Man: {page.UNTOUCHABLE}", f"No deal for Quiet Bench Man: {NO_DEAL}"]
 
 
 def test_with_an_empty_offer_list_the_page_says_that_each_player_but_the_untouchable_is_offered():
@@ -216,24 +249,25 @@ def browser_page(width=1280):
             browser.close()
 
 
-def test_a_chip_press_shows_only_the_trades_of_that_player_and_a_second_press_shows_all():
+def test_a_chip_press_shows_only_the_block_of_that_player_and_a_second_press_shows_all():
     with browser_page() as pg:
         pg.set_content(render())
         chip = pg.locator('#give-chips button[data-n="Nickeil Alexander-Walkerson"]')
         chip.click()
         assert chip.get_attribute("aria-pressed") == "true"
-        assert pg.locator("#sg-desk tbody tr:visible").count() == 2
-        assert pg.locator("#sg-count").text_content() == "2 of 4 trades"
+        assert pg.locator("#sg-desk tr.deal:visible").count() == 2
+        assert pg.locator("#sg-desk tr.who:visible").count() == 1
+        assert pg.locator("#sg-count").text_content() == "2 of 4 deals"
         chip.click()
-        assert pg.locator("#sg-desk tbody tr:visible").count() == 4
-        assert pg.locator("#sg-count").text_content() == "4 of 4 trades"
+        assert pg.locator("#sg-desk tr.deal:visible").count() == 4
+        assert pg.locator("#sg-count").text_content() == "4 of 4 deals"
 
 
 # Each visible child box of a cell or a row item is inside its cell, and no cell scrolls sideways.
 FIT = r"""width => {
   const bad = [], inside = (r, c) => r.left >= c.left - 0.5 && r.right <= c.right + 0.5
     && r.top >= c.top - 0.5 && r.bottom <= c.bottom + 0.5;
-  document.querySelectorAll("#sg-desk th, #sg-desk td, #sg-mob li.ms > span, #sg-mob .nums > span, .mnow span")
+  document.querySelectorAll("#sg-desk th, #sg-desk td, #sg-mob .who, #sg-mob li.ms > *, #sg-mob .nums > span, .mnow span")
     .forEach(c => {
       const box = c.getBoundingClientRect();
       if (!box.width) return;
@@ -301,8 +335,8 @@ def test_each_text_is_4_5_to_1_or_more_in_light_and_dark_mode_with_a_chip_presse
 def weeks_result(n):
     base = tuple(28 - i for i in range(n))
     after = tuple(b + 1 for b in base)
-    rows = [replace(r, before=base, after=after, partner_before=base, partner_after=base) for r in ROWS]
-    return Suggestions(base, [], rows, 1595, 36, 12), [f"wk{19 + i}" for i in range(n)]
+    rows = tuple(replace(r, before=base, after=after, partner_before=base, partner_after=base) for r in ROWS)
+    return Suggestions(base, (Block(WING, rows),), 1595, 36), [f"wk{19 + i}" for i in range(n)]
 
 
 @pytest.mark.parametrize("n", [2, 4])
@@ -374,7 +408,7 @@ def test_the_open_menu_drawer_has_4_5_to_1_text_and_no_horizontal_scroll(width):
 
 # The trade builder (#152) -------------------------------------------------------------------------------------------
 
-SETTINGS = TradeSettings(frozenset({"star keeper"}), (0.95, 1.10), 8, 3, 20)
+SETTINGS = TradeSettings(frozenset({"star keeper"}), (0.95, 1.10), 8)
 TEAMS = ("ATL", "BOS", "CHA", "HOU", "NO", "UTAH", "WSH", "DAL")
 PLAYOFF = [
     roster_page.Day(
@@ -387,11 +421,16 @@ MINE = [
     mine("Star Keeper", 3.06, team="DAL", pos=("SG", "SF", "PF"), slot="PF"),
     GUARD,
     WING,
+    QUIET,
     mine("Bench Center", -0.73, team="ATL", pos=("C",), slot="BN"),
     mine("Spare Guard", -1.42, team="BOS", pos=("PG", "SG"), slot="BN"),
 ]
-OTHERS = [s.get for s in ROWS] + [
-    theirs("Rival Low Man", -3.1, team="DAL", pos=("C",)),
+OTHERS = [
+    COMBO,
+    FORWARD,
+    CENTER,
+    EVEN,
+    LOW_MAN,
     theirs("Rival Hurt Man", -2.0, team="NO", pos=("PF",), status="O"),
     replace(theirs("Other Team Star", 2.2, team="BOS"), team_id=7, team_name="Second Squad"),
 ]
@@ -418,8 +457,12 @@ def test_the_builder_data_has_both_rosters_the_suggestions_and_the_engine_data()
     assert me["Star Keeper"]["untouchable"] and not me[WING.name]["untouchable"]
     assert me[GUARD.name]["il"] and me[GUARD.name]["val"] == -1.89 and "pg" not in me[GUARD.name]
     assert [len(t["roster"]) for t in BUILDER["teams"]] == [6, 1]
-    first = BUILDER["sugg"][0]
-    assert first == {"team": 3, "give": [me[GUARD.name]["id"]], "get": [BUILDER["teams"][0]["roster"][0]["id"]]}
+    ids = {p["name"]: p["id"] for t in BUILDER["teams"] for p in t["roster"]}
+    assert BUILDER["sugg"][2] == {
+        "team": 3,
+        "give": [me[GUARD.name]["id"], me[WING.name]["id"]],
+        "get": [ids[COMBO.name], ids[FORWARD.name]],
+    }
     assert BUILDER["engine"]["util"] == 1 and BUILDER["engine"]["kept"] == 8 and len(BUILDER["engine"]["days"]) == 9
     html = render_builder()
     assert '<script type="application/json" id="trade-data">' in html
@@ -435,7 +478,7 @@ def test_the_builder_allows_a_player_who_is_not_on_the_offer_list():
 
 def test_the_partner_starts_show_as_an_estimate_in_the_table_and_the_row_list():
     html = render()
-    row = html.split('<tr data-give="Hurt Point Guard" data-k="0">')[1].split("</tr>")[0]
+    row = html.split('<tr class="deal" data-k="3">')[1].split("</tr>")[0]
     assert (
         '<small class="pe up" aria-hidden="true"><span>Est. 27·27·25 = 79</span>'
         "<span>→ 26·28·26 = <b>80</b> +1</span></small>"
@@ -473,7 +516,7 @@ def test_the_partner_rule_has_the_same_text_under_the_suggestions_and_in_the_bui
     assert foot.endswith(note)
     with browser_page() as pg:
         pg.set_content(html)
-        pg.locator('#sg-desk tr[data-k="0"] button.ld').click()
+        pg.locator('#sg-desk tr[data-k="3"] button.ld').click()
         assert pg.locator("#est-note").text_content() == note
         assert pg.locator("#sg-foot").text_content().count(note) == 1
 
@@ -489,13 +532,13 @@ def test_a_click_on_a_suggestion_row_loads_it_into_the_builder():
     with browser_page() as pg:
         pg.set_content(render_builder())
         assert pg.locator("#res").text_content() == "Pick at least 1 player to give and 1 player to get."
-        pg.locator('#sg-desk tr[data-k="1"] td.pt').click()
+        pg.locator('#sg-desk tr[data-k="3"] td.pt').click()
         assert pg.locator("#partner").input_value() == "3"
         assert pg.locator(f'#pk-give input[aria-label="Give {GUARD.name}"]').is_checked()
         assert pg.locator('#pk-get input[aria-label="Get Long Name Forward Jr."]').is_checked()
         assert pg.locator("#pk-give input:checked, #pk-get input:checked").count() == 2
-        assert pg.locator('#sg-desk tr[data-k="1"]').get_attribute("aria-current") == "true"
-        assert pg.locator("#live").text_content() == "Trade 2 is in the builder."
+        assert pg.locator('#sg-desk tr[data-k="3"]').get_attribute("aria-current") == "true"
+        assert pg.locator("#live").text_content() == "The 1-for-1 deal is in the builder."
         assert pg.locator("#rt tbody tr").count() == 4
         assert "After the trade, est." in pg.locator("#rt").text_content()
         assert pg.locator("#open-me").is_hidden() and pg.locator("#drop").is_hidden()
@@ -504,7 +547,7 @@ def test_a_click_on_a_suggestion_row_loads_it_into_the_builder():
 def test_a_1_for_2_trade_shows_the_open_spot_line_and_the_partner_drop():
     with browser_page() as pg:
         pg.set_content(render_builder())
-        pg.locator('#sg-desk tr[data-k="0"] button.ld').click()
+        pg.locator('#sg-desk tr[data-k="3"] button.ld').click()
         pg.locator('#pk-give input[aria-label="Give Bench Center"]').check()
         assert pg.locator("#open-me").text_content() == "1 open roster spot: a free agent can fill it."
         assert pg.locator("#sg-desk tr[aria-current]").count() == 0  # a changed trade is not the suggestion
@@ -516,7 +559,7 @@ def test_a_1_for_2_trade_shows_the_open_spot_line_and_the_partner_drop():
 def test_a_2_for_1_trade_asks_for_your_drop_and_the_partner_gets_an_open_spot():
     with browser_page() as pg:
         pg.set_content(render_builder())
-        pg.locator('#sg-desk tr[data-k="0"] button.ld').click()
+        pg.locator('#sg-desk tr[data-k="3"] button.ld').click()
         pg.locator('#pk-get input[aria-label="Get Big Out Center"]').check()
         assert pg.locator("#drop").is_visible()
         assert "You get 1 more player than you give. Pick your drop." in pg.locator("#drop-chips").text_content()
@@ -532,7 +575,7 @@ def test_a_2_for_1_trade_asks_for_your_drop_and_the_partner_gets_an_open_spot():
 def test_a_new_partner_clears_the_players_you_get():
     with browser_page() as pg:
         pg.set_content(render_builder())
-        pg.locator('#sg-desk tr[data-k="0"] button.ld').click()
+        pg.locator('#sg-desk tr[data-k="3"] button.ld').click()
         pg.locator("#partner").select_option("7")
         assert pg.locator("#pk-get tbody tr").count() == 1
         assert pg.locator("#pk-get input:checked").count() == 0
@@ -543,7 +586,7 @@ def builder_states(pg):
     """Put the builder in each state in turn: default, selected (a loaded row and a 2-for-1), hover and focus-visible.
     Yield the name of each state."""
     yield "default"
-    pg.locator('[data-k="0"] button.ld:visible').first.click()
+    pg.locator('[data-k="3"] button.ld:visible').first.click()
     pg.locator('#pk-get input[aria-label="Get Big Out Center"]').check()
     yield "selected"
     pg.locator('[data-k="1"]:visible').first.hover()
@@ -617,7 +660,7 @@ def edge_pages():
         "deadline": page.render_deadline(CFG, MADE, PAST),
         "warnings": page.render(RESULT, WEEKS, CFG, MADE, TODAY, None, READ, None, WARNINGS),
         "offer": page.render(
-            replace(RESULT, offered=("Hurt Point Guard",), missed=(("Nickeil Alexander-Walkerson", KEPT_LINE),)),
+            replace(RESULT, missed=("Nickeil Alexander-Walkerson",)),
             WEEKS,
             OFFER_CFG,
             MADE,
@@ -680,19 +723,25 @@ def test_a_player_name_opens_the_player_modal_and_a_name_in_the_builder_does_not
     assert "lab-pmodal" not in page.render_deadline(CFG, MADE, DEADLINE)
 
 
-def test_the_fit_note_says_fits_or_conflict_with_the_spot_the_starts_and_the_lost_starts():
-    """2026-11-13: the note under the player you get."""
-    give = TradePlayer("Derrick White", "BOS", ("PG", "SG"), value=1.97)
-    get = TradePlayer("Kris Dunn", "LAC", ("PG", "SG"), value=2.02)
-    fits = Suggestion(give, get, (28, 26, 25), (28, 26, 26), 1, 1, 0.05, -0.05, out=give, starts=10, games=10)
-    assert page.fit_note(fits) == '<small class="fit ok">Fits: in for Derrick White · starts 10 of 10</small>'
-    bad = replace(fits, starts=11, games=11, lost=(("Ajay Mitchell", 2),))
-    assert page.fit_note(bad) == (
-        '<small class="fit cf">Conflict: in for Derrick White · starts 11 of 11 · Ajay Mitchell −2</small>'
-    )
-    assert "Conflict: no free spot" in page.fit_note(replace(fits, out=None))
-    assert page.fit_note(replace(fits, starts=8, games=11)).startswith('<small class="fit cf">Conflict:')
-    assert page.fit_note(fits) in page.render(Suggestions((28, 26, 25), [], [fits], 1, 1, 1), WEEKS, CFG, MADE, TODAY)
+def test_the_fit_note_says_fits_or_conflict_with_the_starts_and_the_lost_starts():
+    """2026-11-13: the note under the players you get."""
+    fits = trade(WING, EVEN, (28, 27, 27), 0.0, starts=10, games=10)
+    assert page.fit_note(fits) == '<small class="fit ok">Fits: starts 10 of 10</small>'
+    bad = replace(fits, lost=(("Ajay Mitchell", 2),))
+    assert page.fit_note(bad) == '<small class="fit cf">Conflict: starts 10 of 10 · Ajay Mitchell −2</small>'
+    assert page.fit_note(replace(fits, starts=8)).startswith('<small class="fit cf">Conflict:')
+    assert page.fit_note(replace(fits, after=(27, 27, 26))).startswith('<small class="fit cf">Conflict:')
+    assert "Conflict: starts 20 of 21 · Quiet Bench Man −2" in desk_blocks(render())[GUARD.name]
+
+
+def test_a_click_on_a_2_for_1_deal_gives_the_same_drop_in_the_builder():
+    """#329: the deal and the builder use one rule for the player that the other team drops."""
+    with browser_page() as pg:
+        pg.set_content(render_builder())
+        pg.locator('#sg-desk tr[data-k="0"] button.ld').click()
+        assert pg.locator("#pk-give input:checked").count() == 2 and pg.locator("#pk-get input:checked").count() == 1
+        assert pg.locator("#open-me").text_content() == "1 open roster spot: a free agent can fill it."
+        assert pg.locator("#drop-them").text_content().startswith("Rival Squad drops Rival Low Man")
 
 
 def test_the_il_cut_line_names_the_players_to_cut_and_no_cut_gives_no_line():

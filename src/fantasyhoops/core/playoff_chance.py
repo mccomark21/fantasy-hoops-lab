@@ -7,7 +7,8 @@ The shared glue between the reads of a run and core/team_value.py:
    (team_value.pick_opponents()) and scores the baseline.
 3. PlayoffBoard.after() scores one roster change against the opponents of the baseline: your PlayoffOutlook after
    the change, the change of your mean playoff win chance and of P(win all weeks), the starts of your playoff pool,
-   and for a trade the change of the expected category wins of the other team.
+   and for a trade the change of the expected category wins of the other team. PlayoffBoard.trade_gain() gives only
+   the change of your win chance, for the search of the Trades page (#329).
 4. For a free-agent add and drop (#294): drop_candidates() gives the players that you can drop, and best_drop() scores
    the add with each of them. week_board() scores the same move in the current matchup (the "This week win %").
 
@@ -209,7 +210,7 @@ class PlayoffBoard:
         fit = lineup_fit(chosen, self.days, self.slots)
         starts, games = {}, {}
         for w in fit.weeks:
-            weeks = [fit.player_week(i, w) for i in range(len(fit.players))]
+            weeks = fit.starts_and_games(w)
             starts[w] = {p.name: x[0] for p, x in zip(fit.players, weeks)}
             games[w] = {p.name: x[1] for p, x in zip(fit.players, weeks)}
         lines = {p.name: self.lines.get(name_key(p.name)) for p in chosen}
@@ -222,21 +223,39 @@ class PlayoffBoard:
             return self._wins.setdefault(team, self.other_wins(team, {t: p.totals for t, p in self.pools.items()}))
         return tv.expected_category_wins(totals, team, [t for t in totals if t != team], self.mdl)
 
-    def after(self, give=(), get=(), other=None):
+    def my_pool(self, give, get):
+        """Your Pool when you give the players named in give and get the RosterPlayers in get."""
+        mine = [p for p in self.rosters[self.own] if p.name not in give]
+        return self.pool(mine + [self.ranked(p) if p.rank is None else self.back(p) for p in get])
+
+    def other_pool(self, give, get, other, other_drops=()):
+        """The Pool of the team other of a trade: it gives get, gets your players named in give and drops other_drops."""
+        gone = {p.name for p in get} | set(other_drops)
+        mine = [p for p in self.rosters[self.own] if p.name in give]
+        return self.pool([p for p in self.rosters[other] if p.name not in gone] + mine)
+
+    def trade_gain(self, give, get, other, other_drops=()):
+        """(mean, all_weeks) of after() for a trade, with no change of the other team. It is faster than after().
+
+        It makes the pool of the other team only if that team is one of your opponents.
+        """
+        totals = {o: self.pools[o].totals for o in self.opponents}
+        if other in totals:
+            totals[other] = self.other_pool(give, get, other, other_drops).totals
+        outlook = tv.playoff_outlook(self.my_pool(give, get).totals, totals, self.mdl)
+        return outlook.mean - self.base.mean, outlook.all_weeks - self.base.all_weeks
+
+    def after(self, give=(), get=(), other=None, other_drops=()):
         """The Change of your playoff outlook when you give the players named in give and get the players in get.
 
         get: RosterPlayers. For a trade, other is the team of the players you get, and that team gets your players.
+        other_drops: the names of the players that the other team drops to make room.
         For a free-agent add and drop, other is None: get holds the free agents (ranked() gives them a rank).
         """
-        give = set(give)
-        mine = [p for p in self.rosters[self.own] if p.name not in give]
-        out = [p for p in self.rosters[self.own] if p.name in give]
-        mine += [self.ranked(p) if p.rank is None else self.back(p) for p in get]
         pools = dict(self.pools)
-        pools[self.own] = self.pool(mine)
+        pools[self.own] = self.my_pool(give, get)
         if other is not None:
-            taken = {p.name for p in get}
-            pools[other] = self.pool([p for p in self.rosters[other] if p.name not in taken] + out)
+            pools[other] = self.other_pool(give, get, other, other_drops)
         totals = {t: p.totals for t, p in pools.items()}
         outlook = tv.playoff_outlook_of(totals, self.own, self.opponents, self.mdl)
         wins = None if other is None else self.other_wins(other, totals) - self.other_wins(other)

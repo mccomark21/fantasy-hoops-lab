@@ -1,21 +1,14 @@
-"""The scorer of the 1-for-1 trade suggestions (#150). It writes no file. The design is in docs/trade/README.md.
+"""The players, the settings, the trades and the kept set of the trade tool. It writes no file. The guide is
+docs/trade/README.md.
 
+trade/win_rank.py finds the deals and ranks them. trade/builder.py and trade/trade_builder.js compute a custom trade.
 The value of a player is his Val, the Season value of core/season_value.py (#223). It is the Val of the Players page.
-The playoff starts of a team count its kept set: the top [trade] kept players by value. The untouchable players
-([trade] untouchable) and the IL players are always in it. In a trade, the player you get takes the spot of the
-player you give in the kept set. If the player you give is not in the kept set, the player you get takes the spot of
-the kept player with the lowest value who is not untouchable and not on the IL (2026-11-13). The run does not rank
-the kept set again after the trade (Decision comment on #150).
-The starts use the Roster page rules: core/roster.py lineup_fit() on the playoff days of roster_page.playoff_days().
-The lineup order is the rank by Val (TradePlayer.rank), as on the Roster page.
-A pair is a suggestion if the value of the player you get is in the value band of the player you give. A trade that
-does not raise your playoff starts is also a suggestion (2026-11-13). Its fit note shows the conflict: the starts
-that your kept players lose to him. The suggestions give only the players of the [trade] offer list (#170). An empty
-list offers each player who is not untouchable. The rank: the gain in total starts, then the gain of your weakest
-week, then your value change. So the conflicts come last.
+
+The kept set is the rule of the trade builder: its playoff starts count the top [trade] kept players by value. The
+untouchable players ([trade] untouchable) and the IL players are always in it. The deals do not use the kept set. They
+use the playoff pool of core/playoff_chance.py.
 """
 
-from collections import Counter
 from dataclasses import dataclass
 
 from fantasyhoops.core import roster as roster_page
@@ -74,8 +67,6 @@ class TradeSettings:
     untouchable: frozenset
     band: tuple  # (low, high) of [trade] value_band, and [trade] band_floor as a third item if the config has it
     kept: int
-    per_player: int
-    rows: int
     offer: tuple = ()
 
     @classmethod
@@ -85,8 +76,6 @@ class TradeSettings:
             untouchable=frozenset(name_key(n) for n in t["untouchable"]),
             band=tuple(t["value_band"]) + ((float(t["band_floor"]),) if "band_floor" in t else ()),
             kept=int(t["kept"]),
-            per_player=int(t["per_player"]),
-            rows=int(t["rows"]),
             offer=tuple(t.get("offer", ())),
         )
 
@@ -111,55 +100,73 @@ class TradeSettings:
 
 @dataclass(frozen=True)
 class Suggestion:
-    """One 1-for-1 trade. before, after: your team starts of each playoff week. gain: the change of the total.
+    """One deal: 1-for-1, 2-for-1 or 2-for-2. give, get: tuples of TradePlayers. All players of get are on one team.
 
-    min_gain: min(after) - min(before). dv: your value change (get - give). partner_dv: the value change of the
-    partner (give - get). partner_before, partner_after: the team starts of the partner in each week, an estimate,
-    because the rostered list does not show the IL slots of the partner.
-    The fit note (2026-11-13): out is the kept player whose spot the player you get takes (give, or your lowest kept
-    value if give is not kept), or None if no spot is free. starts, games: the playoff starts and the games of the
-    player you get in your kept set. lost: (name, starts) of each kept player who loses starts to him, most first.
+    In a Block, the player of the block is the first player of give.
+    before, after: your team starts of each playoff week. partner_before, partner_after: the same for the other team,
+    an estimate, because the rostered list does not show its IL slots.
+    dv: your Val gain, sum(get) - sum(give). An open roster spot adds 0, the Val of the replacement free agent.
+    starts, games: the playoff starts and the games of the players you get, in your playoff pool.
+    lost: (name, starts) of each player you keep who loses playoff starts, most first.
+    d_mean, d_all: the change of your mean playoff win chance and of P(win all weeks).
+    their_wins: the change of the expected category wins of the other team in one matchup.
+    drops: the players that the other team drops to make room in a 2-for-1, an estimate (builder.partner_drops()).
     """
 
-    give: TradePlayer
-    get: TradePlayer
+    give: tuple
+    get: tuple
     before: tuple
     after: tuple
-    gain: int
-    min_gain: int
     dv: float
-    partner_dv: float
-    partner_before: tuple = ()
-    partner_after: tuple = ()
-    out: TradePlayer | None = None
     starts: int = 0
     games: int = 0
     lost: tuple = ()
     d_mean: float = 0.0
     d_all: float = 0.0
     their_wins: float = 0.0
-    extra_give: tuple = ()
-    extra_get: tuple = ()
+    partner_before: tuple = ()
+    partner_after: tuple = ()
+    drops: tuple = ()
+
+    @property
+    def size(self):
+        """The size of the deal, for example "2-for-1" (give two, get one)."""
+        return f"{len(self.give)}-for-{len(self.get)}"
+
+    @property
+    def open_spots(self):
+        """The active roster spots that the deal opens on your team. An IL player that you give opens none."""
+        return max(0, sum(not p.on_il for p in self.give) - len(self.get))
+
+
+@dataclass(frozen=True)
+class Block:
+    """The deals of one of your players, best first. reason: why he has no deal, or "" with 1 deal or more."""
+
+    player: TradePlayer
+    deals: tuple = ()
+    reason: str = ""
 
 
 @dataclass(frozen=True)
 class Suggestions:
-    """The result of suggest(). base: your team starts of each week now. kept: your kept set now.
+    """The result of win_rank.suggest(). base: your team starts of each week now.
 
-    rows: the Suggestions to show, best first. pairs: the 1-for-1 pairs. in_band: the pairs in the value band.
-    gains: the pairs in the band with a gain of 1 start or more.
-    offered: the names of your players that the suggestions can give, in the roster order (#170).
-    missed: (name, reason) of each player on the [trade] offer list with no row. Empty if the offer list is empty.
+    blocks: a Block for each player that the suggestions can give, the highest Val first.
+    checked: the trades within the Val limit that the search scored. gains: those that raise your mean win chance.
+    missed: the names on the [trade] offer list that are untouchable, so they have no block.
     """
 
     base: tuple
-    kept: list
-    rows: list
-    pairs: int
-    in_band: int
-    gains: int
-    offered: tuple = ()
+    blocks: tuple = ()
+    checked: int = 0
+    gains: int = 0
     missed: tuple = ()
+
+    @property
+    def deals(self):
+        """The deals of all blocks, in the order of the page."""
+        return [s for b in self.blocks for s in b.deals]
 
 
 def kept_set(players, settings):
@@ -174,26 +181,6 @@ def kept_set(players, settings):
     )
     chosen = always + rest[: max(0, settings.kept - len(always))]
     return [p for p in players if p in chosen]
-
-
-def swap(kept, give, get):
-    """The kept set after a trade: get takes the spot of give. If give is not in the kept set, it does not change."""
-    return [get if p == give else p for p in kept]
-
-
-def spot_for(kept, give, settings):
-    """The kept player whose spot the player you get takes: give if he is kept. Else the kept player with the lowest
-    value who is not untouchable and not on the IL. None if each kept player is untouchable or on the IL."""
-    if give in kept:
-        return give
-    free = [p for p in kept if not settings.is_untouchable(p) and not p.on_il]
-    return min(free, key=lambda p: (p.value is not None, p.value or 0.0)) if free else None
-
-
-def player_starts(players, days, slots):
-    """{name: (starts, games)} of each player in all playoff weeks, with the Roster page rules."""
-    fit = roster_page.lineup_fit([p.roster_player() for p in players], days, slots)
-    return {p.name: fit.player_week(i)[:2] for i, p in enumerate(fit.players)}
 
 
 def week_starts(players, days, slots, weeks):
@@ -211,109 +198,3 @@ def in_band(give, get, band):
     low = give - max((1 - band[0]) * abs(give), floor)
     high = give + max((band[1] - 1) * abs(give), floor)
     return low - EDGE <= get <= high + EDGE
-
-
-def rank_key(s):
-    """The rank of a Suggestion: the gain, then the gain of the weakest week, then your value change."""
-    return (-s.gain, -s.min_gain, -s.dv, s.give.name, s.get.name)
-
-
-def limit(rows, per_player, total):
-    """The first rows, at most per_player rows for each player you give and total rows in all."""
-    out, per = [], Counter()
-    for s in rows:
-        if per[s.give.name] >= per_player:
-            continue
-        per[s.give.name] += 1
-        out.append(s)
-        if len(out) == total:
-            break
-    return out
-
-
-def suggest(mine, others, days, slots, weeks, settings):
-    """Score each 1-for-1 pair of your players and the players of the other teams. Give Suggestions.
-
-    mine: your TradePlayers. others: the TradePlayers of the other teams (each with team_id). days: the playoff
-    days (roster_page.playoff_days()). slots: [league] slots. weeks: the names of the playoff weeks.
-    A pair with no value on either side is not a suggestion. The suggestions give only the offered players
-    (settings.is_offered()). The untouchable players are never in a trade.
-    """
-    kept = kept_set(mine, settings)
-    base = week_starts(kept, days, slots, weeks)
-    base_starts = player_starts(kept, days, slots)
-    pairs = scored = 0
-    found = []
-    band_hits, gain_hits = Counter(), Counter()
-    for give in mine:
-        if not settings.is_offered(give):
-            continue
-        for get in others:
-            pairs += 1
-            if give.value is None or get.value is None or not in_band(give.value, get.value, settings.band):
-                continue
-            scored += 1
-            band_hits[give.name] += 1
-            out = spot_for(kept, give, settings)
-            core = swap(kept, out, get) if out is not None else list(kept)
-            after = week_starts(core, days, slots, weeks)
-            gain = sum(after) - sum(base)
-            if gain >= 1:
-                gain_hits[give.name] += 1
-            now = player_starts(core, days, slots)
-            starts, games = now.get(get.name, (0, 0)) if out is not None else (0, 0)
-            lost = sorted(
-                ((n, base_starts[n][0] - now[n][0]) for n in now if n in base_starts and now[n][0] < base_starts[n][0]),
-                key=lambda x: -x[1],
-            )
-            found.append(
-                Suggestion(
-                    give,
-                    get,
-                    base,
-                    after,
-                    gain,
-                    min(after) - min(base),
-                    get.value - give.value,
-                    give.value - get.value,
-                    out=out,
-                    starts=starts,
-                    games=games,
-                    lost=tuple(lost),
-                )
-            )
-    found.sort(key=rank_key)
-    rows = [
-        partner_side(s, others, days, slots, weeks, settings) for s in limit(found, settings.per_player, settings.rows)
-    ]
-    offered = tuple(p.name for p in mine if settings.is_offered(p))
-    shown = {s.give.name for s in rows}
-    missed = tuple(
-        (p.name, no_row_reason(p, kept, band_hits[p.name], gain_hits[p.name], settings))
-        for p in mine
-        if settings.listed(p) and p.name not in shown
-    )
-    return Suggestions(base, kept, rows, pairs, scored, sum(gain_hits.values()), offered, missed)
-
-
-def no_row_reason(player, kept, band, gains, settings):
-    """The reason that a player on the offer list has no row (#170). The first check that applies gives the reason.
-
-    kept: your kept set. band: his pairs in the value band. gains: his pairs in the band with a gain.
-    """
-    if settings.is_untouchable(player):
-        return "he is on the [trade] untouchable list, and untouchable wins over offer."
-    if player.value is None:
-        return "he has no value."
-    if not band:
-        return "no player of another team has a value in his value band."
-    return f"his trades rank below the {settings.rows} trade{'' if settings.rows == 1 else 's'} that the page shows."
-
-
-def partner_side(s, others, days, slots, weeks, settings):
-    """The Suggestion s with the team starts of the partner before and after, by the same rule as your side."""
-    team = [p for p in others if p.team_id == s.get.team_id]
-    kept = kept_set(team, settings)
-    before = week_starts(kept, days, slots, weeks)
-    after = week_starts(swap(kept, s.get, s.give), days, slots, weeks)
-    return Suggestion(**{**s.__dict__, "partner_before": before, "partner_after": after})

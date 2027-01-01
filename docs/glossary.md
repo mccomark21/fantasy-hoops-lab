@@ -10,7 +10,7 @@ The terms that more than one tool uses. Each term has one meaning in the code, t
 | Stream spot | A roster spot that does not hold a core player. Stream spots = 10 − the core players on the active roster, usually 3. A player on IL does not take a roster spot, so his spot is a stream spot. |
 | Starting slot | One of the 6 daily lineup slots: PG, SG, SF, PF, C and Util. |
 | IL | Injured list: 3 spots that are not roster spots. |
-| Kept set | The players of a team that its playoff starts count in the trade tool: the top 8 by value (`[trade] kept`). The untouchable players and the IL players are always in. See the [trade guide](trade/README.md#kept-set). |
+| Kept set | The players of a team that its playoff starts count in the trade builder: the top 8 by value (`[trade] kept`). The untouchable players and the IL players are always in. See the [trade guide](trade/README.md#kept-set). |
 | Playoff starts | The started games of a team in the playoff weeks, with the Roster page rules (`core/roster.py` `lineup_fit()`). A rest night on a back-to-back is not a start. |
 | Open slot | An empty starting slot of the core on a day with NBA games. A stream player can fill it. The Playoffs and League pages count them with `valueStarted()` of `core/starts.js`. |
 | Light night, heavy night | A light night has `[quality_games] max_games_per_day` (6) or fewer NBA games. A heavy night has more. On the Playoffs and League pages, a start on a light night counts `[quality_games] bonus` (10%) more. In the adds team plan and the Skyline ladder (adds page and Bluesky post), a game on a light night scores `[quality_games] light_night_weight` (1.25). |

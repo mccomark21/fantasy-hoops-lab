@@ -116,6 +116,16 @@ class Fit:
         quality = sum(self.marks[p][i] in (START, SITS) and self.days[i].quality for i in idx)
         return starts, games, quality
 
+    def starts_and_games(self, week):
+        """[(starts, games)] of each player in a week: the first two numbers of player_week(), for all players."""
+        idx = self._days(week)
+        out = []
+        for marks in self.marks:
+            line = [marks[i] for i in idx]
+            starts = line.count(START)
+            out.append((starts, starts + line.count(SITS)))
+        return out
+
     def team_week(self, week=None):
         """(started, games, ideal) of the team in a week. week None: all weeks.
 

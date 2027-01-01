@@ -96,11 +96,8 @@ def poisson_binomial(chances):
     """The list of P(k wins) for k = 0 to len(chances), for independent events with these chances."""
     dist = [1.0]
     for p in chances:
-        nxt = [0.0] * (len(dist) + 1)
-        for k, q in enumerate(dist):
-            nxt[k] += q * (1 - p)
-            nxt[k + 1] += q * p
-        dist = nxt
+        miss = 1 - p
+        dist = [a * p + b * miss for a, b in zip([0.0, *dist], [*dist, 0.0])]
     return dist
 
 

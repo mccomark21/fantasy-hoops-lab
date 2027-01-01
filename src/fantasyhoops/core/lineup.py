@@ -13,6 +13,7 @@ The module writes no file.
 """
 
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 
 UTIL = 1  # the Util slots of a lineup
@@ -46,14 +47,21 @@ def best_lineup(players, slots):
     slots: the position slots, for example cfg["league"]["slots"].
     Adding players in the order of players gives the best lineup: legal lineups are a matroid. So the lineup has the
     most starters, and a better player never sits for a worse one.
+    The trade search asks for the same lineups many times (#329), so _best_lineup() keeps its results.
     """
+    return list(_best_lineup(tuple(frozenset(p) for p in players), tuple(slots)))
+
+
+@lru_cache(maxsize=65536)
+def _best_lineup(players, slots):
+    """best_lineup() as a tuple, for players and slots that the cache can hash."""
     lineup = []
     for i, pos in enumerate(players):
         roster = [players[j] for j in lineup] + [pos]
         # A player who gets no position slot goes to Util. There is one Util slot.
         if len(roster) - (len(slots) - open_slots(roster, slots)) <= 1:
             lineup.append(i)
-    return lineup
+    return tuple(lineup)
 
 
 def open_slots(roster, slots):

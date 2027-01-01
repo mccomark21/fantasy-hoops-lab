@@ -14,7 +14,7 @@ The trade tool: trades with the other fantasy teams of the league. The guide is 
 | [`reads.py`](reads.py) | The Yahoo reads of the trade tool. |
 | [`rostered.py`](rostered.py) | Reads the Yahoo list of rostered players, the trade targets. |
 | [`run.py`](run.py) | The trade run: read Yahoo, score trades, write and publish the page. |
-| [`suggest.py`](suggest.py) | Scores the 1-for-1 trade suggestions. |
+| [`suggest.py`](suggest.py) | The players, the settings, the trades and the kept set of the tool. |
 | [`team_rosters.py`](team_rosters.py) | Writes the players of every fantasy team to `data/team_rosters.csv`. |
 | [`trade_builder.js`](trade_builder.js) | Trade builder engine of the browser. |
-| [`win_rank.py`](win_rank.py) | Ranks the trade suggestions by the change of your playoff win chance. |
+| [`win_rank.py`](win_rank.py) | Finds the best deals for each of your players, ranked by the change of your playoff win chance. |

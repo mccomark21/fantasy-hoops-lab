@@ -51,12 +51,12 @@ def test_the_home_page_lists_each_page_of_the_site_in_the_order_of_the_menu():
 
 
 def test_the_page_texts_agree_with_the_code():
-    """#263: the Roster rank basis (#222), the Schedule Skyline (#236) and the trade rule of 2026-11-13."""
+    """#263: the Roster rank basis (#222), the Schedule Skyline (#236) and the trade blocks (#329)."""
     page = text(home.render(CFG))
     assert "custom-rank" not in page and "rank order by Val" in page
     assert "week grid shows" not in page and "a ladder of the best plans with 1 to 4 adds" in page
     assert "Below the Skyline, the matchup table" in page
-    assert "keeps my season value" not in page and "rank by the gain in my started games" in page
+    assert "started games in playoff" not in page and "rank by the change of my win chance" in page
     cfg = copy.deepcopy(CFG)
     cfg["skyline"]["max_adds"] = 3
     assert "1 to 3 adds" in text(home.render(cfg))
@@ -76,17 +76,15 @@ def test_the_league_facts_come_from_the_config():
     assert "Head-to-head, 14 teams" in page and "Auction, $200 budget" in page
     assert "PG, SG, SF, PF, C, Util and 4 bench" in page and "5 each week" in page
     assert "Weeks 19 to 21" in page and "each of the 21 playoff days" in page
-    assert "How to use the 5 adds of this fantasy week." in page and "my 8 kept players" in page
+    assert "How to use the 5 adds of this fantasy week." in page
     assert "2026–27 season" in page and "punts 3 of them: FG%, FT% and TO" in page
     cfg = copy.deepcopy(CFG)
     cfg["league"].update(teams=12, adds=4, roster_spots=11)
     cfg["auction"]["budget"] = 300
-    cfg["trade"]["kept"] = 9
     cfg["playoffs"]["weeks"] = [{"name": "wk20", "start": date(2027, 3, 15), "end": date(2027, 3, 24)}]
     page = text(home.render(cfg))
     assert "Head-to-head, 12 teams" in page and "Auction, $300 budget" in page and "Util and 5 bench" in page
     assert "4 each week" in page and "Weeks 20 to 20" in page and "each of the 10 playoff days" in page
-    assert "my 9 kept players" in page
 
 
 def test_the_page_css_has_no_colors_of_its_own():
