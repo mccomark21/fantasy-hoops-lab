@@ -49,10 +49,18 @@ def best_lineup(players, slots):
     most starters, and a better player never sits for a worse one.
     The trade search asks for the same lineups many times (#329), so _best_lineup() keeps its results.
     """
-    return list(_best_lineup(tuple(frozenset(p) for p in players), tuple(slots)))
+    return list(_best_lineup(tuple(_shared(frozenset(p)) for p in players), tuple(slots)))
 
 
-@lru_cache(maxsize=65536)
+_POSITION_SETS = {}  # one frozenset for each set of positions, so that the cache keys share them
+
+
+def _shared(positions):
+    """The one frozenset that equals positions. The keys of _best_lineup() then need much less memory."""
+    return _POSITION_SETS.setdefault(positions, positions)
+
+
+@lru_cache(maxsize=16384)
 def _best_lineup(players, slots):
     """best_lineup() as a tuple, for players and slots that the cache can hash."""
     lineup = []

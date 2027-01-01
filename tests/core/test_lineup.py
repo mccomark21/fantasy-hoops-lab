@@ -26,6 +26,20 @@ def test_more_players_than_slots():
     assert best_lineup(players, SLOTS) == [0, 1, 2, 3, 4, 5]
 
 
+def test_the_slots_are_a_part_of_the_cache_key():
+    """#329: best_lineup() keeps its results. The same players with other slots give a different lineup."""
+    players = [["PG"], ["PG"], ["C"]]
+    assert best_lineup(players, ["PG", "C"]) == [0, 1, 2]
+    assert best_lineup(players, ["PG"]) == [0, 1]
+
+
+def test_a_change_of_the_returned_lineup_does_not_change_the_next_result():
+    """#329: the callers get their own list, not the result in the cache."""
+    first = best_lineup([["SG"], ["SF"]], ["SG", "SF"])
+    first.append(99)
+    assert best_lineup([["SG"], ["SF"]], ["SG", "SF"]) == [0, 1]
+
+
 def test_no_players():
     assert best_lineup([], SLOTS) == []
 

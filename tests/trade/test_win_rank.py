@@ -157,6 +157,16 @@ def test_the_roster_rule_lets_an_il_player_go_only_as_an_extra_player():
     assert win_rank.legal([active], [healthy])
 
 
+def test_the_search_gives_an_il_player_only_as_an_extra_player():
+    board = league._board()
+    mine, others = _players(board)
+    mine = [replace(p, slot="IL") if p.name == "Athree" else p for p in mine]
+    found, _ = win_rank.search(mine, others, board, WIN)
+    sizes = {(len(c.give), len(c.get)) for c in found if "Athree" in _names(c.give)}
+    assert sizes == {(2, 1)}
+    assert {(len(c.give), len(c.get)) for c in found} == {(1, 1), (2, 1), (2, 2)}  # the active players have all sizes
+
+
 def _tp(name):
     return TradePlayer(name, "BOS", ("C",), value=1.0)
 
@@ -189,9 +199,21 @@ def test_a_trade_that_a_slow_filter_drops_does_not_use_a_row_or_its_players():
 
 
 def test_the_clash_rule_drops_a_trade_that_costs_an_untouchable_player_a_start():
-    got = _suggest(_settings(untouchable=["Aone"]))
-    for s in got.deals:
-        assert "Aone" not in dict(s.lost)
+    """One PG slot and one Util slot: Aone (PG) and Atwo (SF) start. With Bone (PG), Aone goes to Util and Atwo sits."""
+    cfg = {**league.CFG, "league": {**league.CFG["league"], "slots": ["PG"]}}
+    board = league.pc.playoff_board(league._league(), league.LINES, league.RANKS, league._days(), cfg, "A")
+    mine, others = _players(board)
+    win = replace(WIN, deals=100)
+
+    def deals(settings):
+        got = win_rank.suggest(mine, others, board, settings, win)
+        return {(tuple(_names(s.give)), tuple(_names(s.get))): dict(s.lost) for s in got.deals}
+
+    free = deals(_settings(offer=["Athree"]))
+    assert free[("Athree",), ("Bone",)]["Atwo"] > 0  # the trade is a deal if Atwo is not untouchable
+    kept = deals(_settings(untouchable=["Atwo"], offer=["Athree"]))
+    assert (("Athree",), ("Bone",)) not in kept
+    assert all("Atwo" not in lost for lost in kept.values())
 
 
 def test_clash_is_true_when_an_untouchable_player_loses_a_start_in_one_week():
