@@ -260,6 +260,7 @@ def test_the_trade_section_of_the_config_has_no_deadline():
         "band_floor": 0.30,
         "kept": 8,
         "per_player": 3,
+        "per_target": 1,
         "rows": 20,
     }
 

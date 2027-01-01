@@ -54,6 +54,7 @@ Since #293 (2026-12-16), `trade/win_rank.py` ranks the suggestions. The page sho
 4. The rank: the change of your mean playoff win chance, then the change of P(win all 3 weeks). Val is a column only. `[trade] value_band` does not filter (owner decision of 2026-12-13).
 5. Filters: the offer list and the untouchable list. The roster rule: the healthy players you get are not more than the active players you give, so an IL player can go only as an extra player. Each player you get has `[trade] min_week_games` (3) or more games in each playoff week. No untouchable player loses a start in a playoff week. The other team loses at most `[trade] fairness` (0.25) expected category wins in one matchup.
 6. 2-for-2 trades pair 2 trades that passed, with the same other team, among the best `[trade] pair_seeds` (30) 1-for-1 trades.
+7. The rows come from that rank, in order. Each player you get is in at most `[trade] per_target` (1) row, so the page shows only the best trade for him. Each player you give is in at most `[trade] per_player` (3) rows. The extra players of a 2-for-2 trade count too. A trade that does not raise your mean playoff win chance is not a row. The trade builder can still check any other trade.
 
 Columns: You (the change of your mean playoff win chance, in percentage points), All 3 (the change of P(win all 3 weeks)), Val (the Val you get minus the Val you give) and Them, exp. wins (the change of the expected category wins of the other team).
 
@@ -258,6 +259,7 @@ The `[trade]` section of `config.toml`:
 | `pair_seeds` | `30` | 2-for-2 trades pair the best 1-for-1 trades of this number (#293). |
 | `kept` | `8` | The players of a team that the playoff starts count. |
 | `per_player` | `3` | The suggestions for each player you give, at most. |
+| `per_target` | `1` | The suggestions for each player you get, at most. |
 | `rows` | `20` | The suggestions in all, at most. |
 
 The section has no deadline value. The run reads the trade deadline from Yahoo.
