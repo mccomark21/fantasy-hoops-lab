@@ -16,7 +16,7 @@ The run makes no Luck page in these cases. The site then keeps the old page.
 
 ## The page
 
-- **Header:** the date of the newest dated copy of the NBA.com stats, and the count of players.
+- **Header:** the date of the newest dated copy of the NBA.com stats (the page says "Tracking stats"), and the count of players.
 - **Rules line:** the math in one paragraph, with the ready rule of `[players.luck]`.
 - **Filter:** All players, My team, Other teams, Free agents. Each chip shows its count. A player who is not on a fantasy roster is a free agent.
 - **Table:** one row for each player with a ready category. The default sort is Luck, the most unlucky first. A click on the Luck header or on a z header sorts by that column. A second click reverses the sort. Players with no z in that column go last.

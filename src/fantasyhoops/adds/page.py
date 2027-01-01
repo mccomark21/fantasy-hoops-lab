@@ -112,7 +112,7 @@ SPOTS_BASIS = {
 
 
 def basis_line(cfg, spots=None, next7=False):
-    """The one-line basis of Val (#222, #248), for example "Val = the per-game value of the Basketball Monster
+    """The one-line basis of Val (#222, #248), for example "Val = the per-game value of the
     projection of 2026-11-18.". spots: a key of SPOTS_BASIS, to also say how the run chose the holders of the stream
     spots, or None. next7: also name the Next 7 column. Nothing with no [season_value] section in cfg."""
     if "season_value" not in cfg:
@@ -366,7 +366,7 @@ def role_legend(roles, minutes_rise, flags=None):
         "change. Starts: his starts / his games in the last 14 days. Closes: his closes / the close games of his "
         "team in the last 14 days. A close: he plays at least half of the last 5:00 of the fourth quarter, or of the "
         "last overtime period, of a close game. "
-        f"The ESPN play-by-play gives these numbers.{rise} "
+        f"The play-by-play gives these numbers.{rise} "
         "They do not change Val.</p>\n"
     )
 
@@ -476,7 +476,7 @@ def free_agents_section(run):
         '<details class="notes" id="fa-notes"><summary>Columns and marks</summary>\n'
         '<p class="legend"><span class="dot fit"></span> game in an open slot that he can fill '
         f'<span class="dot game"></span> game, no open slot for him. {B2B} second game of a back-to-back. '
-        "Val: Season value, his custom value on his Basketball Monster projection, above "
+        "Val: Season value, his custom value on his projection, above "
         f"a replacement free agent (0 = the free agent at rank {REPLACEMENT_RANK} by Season value). A Val above 0 "
         "counts his share of games: his projected games over the remaining games of his NBA team. "
         "Next 7: blended value per game (Yahoo's projection for the next 7 days, moved toward the last 14 days) "
@@ -636,7 +636,7 @@ def method_note(spots_by="val"):
         "The league gives 5 adds each week, so the team can change the players in the stream spots.</p>\n"
         "<p>The planner finds the days with open starting slots. For each stream spot, it finds the NBA teams whose "
         "games fill the most open slots with the fewest adds. You pick the player in the free-agent table.</p>\n"
-        "<p>The value of a player (Val) is the per-game value of his Basketball Monster projection in the 6 "
+        "<p>The value of a player (Val) is the per-game value of his projection in the 6 "
         "categories that this league counts, above a replacement free agent: 0 is the value of "
         f"the free agent at rank {REPLACEMENT_RANK}. {holders}</p></details>"
     )

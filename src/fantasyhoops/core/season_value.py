@@ -30,8 +30,6 @@ from fantasyhoops.core import common
 from fantasyhoops.core.common import latest_projections, name_key
 from fantasyhoops.core.valuation import category_scale, pg_value, projection_lines
 
-SOURCE = "Basketball Monster"
-
 
 @dataclass(frozen=True)
 class SeasonLine:
@@ -123,7 +121,9 @@ def stale_warning(cfg, today=None):
     age = ((today or date.today()) - made).days
     if age <= cfg["season_value"]["stale_days"]:
         return None
-    return f"Warning: the projections file is {age} days old. Run python -m fantasyhoops.fetch.bbm to read the {SOURCE} page."
+    return (
+        f"Warning: the projections file is {age} days old. Run python -m fantasyhoops.refresh to get new projections."
+    )
 
 
 def read_season_lines(cfg):
@@ -194,11 +194,11 @@ class SeasonValues:
 
 
 def basis_text(cfg, today=None):
-    """The one-line basis of Val on each page: the source and the date of the projections file, then
-    stale_warning() when the file is old."""
+    """The one-line basis of Val on each page: the date of the projections file, then stale_warning() when
+    the file is old. It names no data provider, because the owner shares screenshots of the pages."""
     made = _newest_date(cfg)
     if made is None:
-        return f"Val = the per-game value of the {SOURCE} projection."
+        return "Val = the per-game value of the projection."
     warning = stale_warning(cfg, today)
-    text = f"Val = the per-game value of the {SOURCE} projection of {made:%Y-%m-%d}."
+    text = f"Val = the per-game value of the projection of {made:%Y-%m-%d}."
     return f"{text} {warning}" if warning else text

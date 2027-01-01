@@ -471,7 +471,7 @@ def render(players, days, cfg, week=None, adds=None, today=None, team_name=None,
         f"{mob}\n{_mob_foot(fit)}\n</section>"
     )
     foot = (
-        f"Stats: ESPN, {season_text} regular season to date. Rank: {basis} "
+        f"Stats: {season_text} regular season to date. Rank: {basis} "
         "Starts: the best lineup each day, higher rank first. IL players are in the lineup pool, because they will "
         "likely be back by the playoffs. Used: started / the games of your players, with no rest nights. "
         "vs ideal: started / the games of the same number of players with the most games of the week, at most "

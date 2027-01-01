@@ -51,7 +51,7 @@ LUCK_ROWS = [
     luck_row("REB", -0.73, 28, 8.0, 8.4),
     luck_row("AST", -9.0, 2, 2.4, 5.0),  # beyond the scale
     luck_row("3PM", 2.2, 98, 1.6, 0.9),
-    luck_row("BLK", 1.4, 91, 1.5, 1.1),  # the ESPN average is 1.6
+    luck_row("BLK", 1.4, 91, 1.5, 1.1),  # the game-log average is 1.6
 ]
 UNLUCKY = {"gp": 5, "z": -3.11, "verdict": "Underperforming", "pct": 1, "rank": 365, "rows": LUCK_ROWS}
 NO_LUCK = {"z": None, "verdict": None, "pct": None, "rank": None}
@@ -150,13 +150,13 @@ def test_the_bar_goes_from_the_expected_value_to_the_average(modal_site):
 def test_a_category_that_is_not_ready_says_what_it_needs(modal_site):
     pg = open_card(modal_site, record(cats=ACE, luck=UNLUCKY))
     assert texts(pg)[-2:] == ["no luck yet", "12 of 20 chances"]  # STL
-    assert "0.00 ± 0.0" in texts(pg)  # the ESPN average
+    assert "0.00 ± 0.0" in texts(pg)  # the game-log average
 
 
-def test_the_average_of_a_ready_category_is_from_nba_com_and_a_note_gives_the_espn_average(modal_site):
+def test_the_average_of_a_ready_category_is_from_the_tracking_stats_and_a_note_gives_the_log_average(modal_site):
     pg = open_card(modal_site, record(cats=ACE, luck=UNLUCKY))
     assert "1.50 ± 1.1" in texts(pg) and "+0.40 hot" in texts(pg)
-    note = "The average is from NBA.com. ESPN, the source of the box, has a different average: BLK 1.60."
+    note = "The average is from the tracking stats. The game log, the source of the box, has a different average: BLK 1.60."
     assert state(pg) == f"{KEY}\n{note}"
 
 
@@ -164,21 +164,21 @@ def test_each_number_has_the_games_of_its_source_when_the_counts_differ(modal_si
     same = [{**r, "act": 1.6} if r["cat"] == "BLK" else r for r in LUCK_ROWS]
     found = [record(cats=ACE, luck={**UNLUCKY, "gp": 7}), record("Bo Two", ACE, {**UNLUCKY, "gp": 7, "rows": same})]
     pg = open_card(modal_site, *found)
-    assert pg.locator(f"{Q} h3 .lc-lab").inner_text() == "ESPN 5 games, NBA.com 7 · actual vs expected, per game"
-    note = "Average: NBA.com, 7 games. Box: ESPN, 5 games. ESPN average: BLK 1.60."
+    assert pg.locator(f"{Q} h3 .lc-lab").inner_text() == "5 logged games, 7 tracked · actual vs expected, per game"
+    note = "Average: tracking stats, 7 games. Box: game log, 5 games. Game-log average: BLK 1.60."
     assert state(pg) == f"{KEY}\n{note}"
     hits = pg.locator(f"{Q} .lab-c-hit")
     assert hits.nth(1).get_attribute("aria-label") == (
-        "REB · punt weight 1.00. 8.00 a game · 7 NBA.com games. Percentile 63rd. Expected 8.40 (−0.40). "
-        "Luck z · percentile −0.73 · 28th. Rebound chances 6.9 a game. ESPN games 5. SD ± 3.1. Middle half 6.0 to 9.0. "
+        "REB · punt weight 1.00. 8.00 a game · 7 tracked games. Percentile 63rd. Expected 8.40 (−0.40). "
+        "Luck z · percentile −0.73 · 28th. Rebound chances 6.9 a game. Logged games 5. SD ± 3.1. Middle half 6.0 to 9.0. "
         "Low to high 5 to 14. Projection 4.0 (25th pct)"
     )
     assert hits.last.get_attribute("aria-label").startswith(
-        "STL · 5 ESPN games · punt weight 0.50. 0.00 ± 0.0 a game. Percentile 5th. Luck not ready. Reason 12 of 20 chances. "
-        "NBA.com games 7. Deflections 6.9 a game."
+        "STL · 5 logged games · punt weight 0.50. 0.00 ± 0.0 a game. Percentile 5th. Luck not ready. Reason 12 of 20 chances. "
+        "Tracked games 7. Deflections 6.9 a game."
     )
     pick(pg, "Bo Two")  # the same averages
-    assert state(pg) == f"{KEY}\nAverage: NBA.com, 7 games. Box: ESPN, 5 games."
+    assert state(pg) == f"{KEY}\nAverage: tracking stats, 7 games. Box: game log, 5 games."
 
 
 def test_a_new_width_keeps_the_focused_row_and_its_tooltip_card(modal_site):
@@ -286,7 +286,7 @@ def test_a_player_with_no_luck_gets_the_reason_and_keeps_the_box_plots(modal_sit
     cases = [
         ("Ace Bailey", {**few, "gp": 2}, "Too few games for luck: 2 of 5."),
         ("Bo Two", {**few, "gp": 9}, "Too few chances for luck in each category."),
-        ("Cy Three", None, "No NBA.com stats for this player."),
+        ("Cy Three", None, "No tracking stats for this player."),
     ]
     pg = open_card(modal_site, *(record(name, ACE, luck) for name, luck, _ in cases))
     for name, _, why in cases:
@@ -294,13 +294,13 @@ def test_a_player_with_no_luck_gets_the_reason_and_keeps_the_box_plots(modal_sit
         assert pg.locator(f"{Q} .lc-verdict b").inner_text() == "No luck yet"
         assert pg.locator(f"{Q} .lc-verdict span").inner_text() == why
         assert pg.locator(f"{Q} .lab-c-box").count() == 6 and pg.locator(f"{Q} .lab-c-ring").count() == 0
-    assert texts(pg).count("no NBA.com stats") == 6
+    assert texts(pg).count("no tracking stats") == 6
 
 
 def test_a_file_with_no_luck_meta_shows_the_box_plots(modal_site):
     """With no data/nba_stats.csv, no player has luck and the file has no luck meta."""
     pg = open_card(modal_site, record(cats=ACE), meta=None)
-    assert pg.locator(f"{Q} .lc-verdict span").inner_text() == "No NBA.com stats for this player."
+    assert pg.locator(f"{Q} .lc-verdict span").inner_text() == "No tracking stats for this player."
     assert pg.locator(f"{Q} .lab-c-box").count() == 6
 
 

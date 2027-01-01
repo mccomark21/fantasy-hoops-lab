@@ -547,7 +547,7 @@ def test_a_player_with_no_block_gets_the_empty_boxes(modal_site):
     assert pg.locator("#pc-q-value .lab-c-empty").inner_text() == value.NO_GAMES
     assert pg.locator("#pc-q-cats .lc-verdict").inner_text().split("\n") == [
         "No luck yet",
-        "No NBA.com stats for this player.",
+        "No tracking stats for this player.",
     ]
 
 

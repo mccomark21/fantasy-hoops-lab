@@ -160,7 +160,7 @@ def note(cfg):
 def render(rows, cfg, made, stats_made):
     """The HTML of the Luck page. rows: page_rows(). made: the date of the player file. stats_made: stats_date()."""
     foot = (
-        "Data: the NBA.com stats of "
+        "Data: the tracking stats of "
         f"{stats_made or 'an unknown date'} and the owners of the planning run of {made}. "
         "Chances: PTS shots (FGA + FTA), STL deflections, "
         "BLK contested 2-point shots, AST potential assists, REB rebound chances, 3PM 3-point attempts. "
@@ -306,7 +306,7 @@ __MENU__
 <header class="head">
 <h1>Luck</h1>
 <dl class="meta">
-<div><dt>NBA.com stats</dt><dd><strong>__DATE__</strong></dd></div>
+<div><dt>Tracking stats</dt><dd><strong>__DATE__</strong></dd></div>
 <div><dt>Players</dt><dd><strong>__COUNT__</strong></dd></div>
 </dl>
 </header>

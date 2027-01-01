@@ -42,7 +42,7 @@ METHODS = r"""(p, d) => {
     + `games gets no color. Usage counts only games of ${t.usage_min} minutes or more. `
     + (r ? "Garbage time: the last part of a game, after the leader has about a 99% chance to win for good. "
       + `Close game: the margin is 5 points or fewer at some time in the last ${r.late} minutes of the fourth quarter `
-      + `or of an overtime. Closed: he played half or more of the last ${r.late} minutes of a close game. Fouls: ESPN `
+      + `or of an overtime. Closed: he played half or more of the last ${r.late} minutes of a close game. Fouls: the `
       + `play-by-play. Minutes signal: the ${r.window}-game average of his total minutes is outside the normal range, `
       + `the season mean ± 2 × spread / √${r.window}. The spread mixes his own spread with a league spread worth 4 games.`
       : "")
