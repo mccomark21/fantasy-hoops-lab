@@ -12,7 +12,7 @@ from fantasyhoops.trade import page
 from fantasyhoops.trade.suggest import Suggestion, Suggestions, TradePlayer, TradeSettings
 
 WEEKS = ["wk19", "wk20", "wk21"]
-CFG = {"league": {"teams": 14}, "trade": {"kept": 8, "per_player": 3}}
+CFG = {"league": {"teams": 14}, "trade": {"kept": 8, "per_player": 3, "per_target": 1}}
 MADE = datetime(2026, 10, 29, 9, 30)
 TODAY = MADE.date()
 DEADLINE = date(2027, 3, 4)

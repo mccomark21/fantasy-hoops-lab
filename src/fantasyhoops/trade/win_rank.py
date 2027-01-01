@@ -15,26 +15,33 @@ The filters, in this order:
 5. Fairness: the other team loses at most [trade] fairness expected category wins (playoff_chance.Change.other_wins).
 2-for-2 trades: each pair of two 1-for-1 trades that passed, with the same other team, among the best
 [trade] pair_seeds 1-for-1 trades.
+
+pick() chooses the rows from the ranked trades, so the list shows different players to get:
+1. Each row raises your mean playoff win chance.
+2. Each player you get is in at most [trade] per_target rows, and each player you give in at most [trade] per_player
+   rows. The extra players of a 2-for-2 trade count too.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from itertools import combinations
 
-from fantasyhoops.trade.suggest import Suggestion, Suggestions, limit
+from fantasyhoops.trade.suggest import Suggestion, Suggestions
 
 
 @dataclass(frozen=True)
 class WinSettings:
-    """The cutoffs of the win-chance rank in [trade]: min_week_games, fairness and pair_seeds."""
+    """The cutoffs of the win-chance rank in [trade]: min_week_games, fairness, pair_seeds and per_target."""
 
     min_week_games: int
     fairness: float
     pair_seeds: int
+    per_target: int = 1
 
     @classmethod
     def from_config(cls, cfg):
         t = cfg["trade"]
-        return cls(int(t["min_week_games"]), float(t["fairness"]), int(t["pair_seeds"]))
+        return cls(int(t["min_week_games"]), float(t["fairness"]), int(t["pair_seeds"]), int(t["per_target"]))
 
 
 def team_games(team, days):
@@ -113,6 +120,22 @@ def rank_key(s):
     return (-s.d_mean, -s.d_all, s.give.name, s.get.name)
 
 
+def pick(found, per_player, per_target, total):
+    """The rows of the page, from the ranked trades found. See the module docstring."""
+    gives, gets, out = Counter(), Counter(), []
+    for s in found:
+        give = [p.name for p in (s.give, *s.extra_give)]
+        get = [p.name for p in (s.get, *s.extra_get)]
+        if s.d_mean <= 0 or any(gives[n] >= per_player for n in give) or any(gets[n] >= per_target for n in get):
+            continue
+        gives.update(give)
+        gets.update(get)
+        out.append(s)
+        if len(out) == total:
+            break
+    return out
+
+
 def suggest(mine, others, board, settings, win):
     """The Suggestions ranked by the change of your playoff win chance.
 
@@ -137,12 +160,15 @@ def suggest(mine, others, board, settings, win):
         if s is not None:
             doubles.append(s)
     found = sorted(singles + doubles, key=rank_key)
-    rows = limit(found, settings.per_player, settings.rows)
+    rows = pick(found, settings.per_player, win.per_target, settings.rows)
     shown = {s.give.name for s in rows} | {p.name for s in rows for p in s.extra_give}
     missed = tuple(
         (p.name, "he is on the [trade] untouchable list, and untouchable wins over offer.")
         if settings.is_untouchable(p)
-        else (p.name, f"no trade of his passed the filters or ranks in the top {settings.rows}.")
+        else (
+            p.name,
+            "no trade of his passed the filters, raises your win chance and is the best one for a player you get.",
+        )
         for p in mine
         if settings.listed(p) and p.name not in shown
     )

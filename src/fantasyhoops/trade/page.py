@@ -459,7 +459,7 @@ def render(
     """The HTML of the trade page.
 
     result: the suggest.Suggestions. weeks: the names of the playoff weeks. cfg: the config ([trade] kept and
-    per_player, [league] teams for the menu). made: the datetime of the run. today: the date of the run.
+    per_player and per_target, [league] teams for the menu). made: the datetime of the run. today: the date of the run.
     deadline: the trade deadline, or None. rostered_line: the read time of the rostered pages (run.rostered_line()).
     builder: the page data of the trade builder (builder_data()), or None for a page with no builder.
     warnings: the warning lines of the run (run.warnings()). They show under the header.
@@ -469,13 +469,14 @@ def render(
     base = result.base
     starts = " · ".join(str(b) for b in base)
     span = f"{week_label(weeks[0])}–{weeks[-1][2:]}" if len(weeks) > 1 else week_label(weeks[0])
-    kept, per = cfg["trade"]["kept"], cfg["trade"]["per_player"]
+    kept, per, each = (cfg["trade"][k] for k in ("kept", "per_player", "per_target"))
     foot = (
         f"<b>Starts count your {kept} kept players.</b> The player you get takes the spot of the player you give, "
         "or of your lowest-value kept player if you give a bench player. "
         "Fits: your starts do not go down, no kept player loses a start, and he starts in all of his games. "
         "Conflict: your starts go down, a kept player loses starts to him, or he sits in some of his games. "
-        f"{_e(basis or VAL_NOTE)} At most {per} trades for each player you give. "
+        f"{_e(basis or VAL_NOTE)} At most {per} trades for each player you give and {each} for each player you get, "
+        "the best first. "
         f"{result.pairs:,} trades scored, {result.in_band:,} passed the filters, {result.gains:,} raise your mean "
         f"playoff win chance. {WIN_NOTE} {EST_NOTE}"
     )
