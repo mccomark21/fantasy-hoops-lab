@@ -320,7 +320,7 @@ avoid_week_games = 2
 # The trade tool (src/fantasyhoops/trade/, docs/trade/README.md). The trade deadline comes from the Yahoo league
 # settings, so this section has no deadline value.
 [trade]
-untouchable = ["Cooper Flagg", "Jeremiah Fears", "Paolo Banchero", "Dejounte Murray"]  # the tool never offers these players. They are always in your kept set.
+untouchable = ["Cooper Flagg", "Paolo Banchero", "Kyrie Irving"]  # the tool never offers these players. They are always in your kept set.
 # The players that you are willing to trade. Edit the list through the season. The suggestions give only these
 # players. An empty list offers each player who is not untouchable. untouchable wins over offer. The trade builder
 # still allows any player.
