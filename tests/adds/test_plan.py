@@ -66,7 +66,7 @@ def test_the_command_writes_the_page_and_publishes_it(monkeypatch, tmp_path, cap
         f"Wrote the Free agents page: {free_agents}",
         "Team plan: Add 1, Mon 1/4: +Util PHI. Starts Mon & Tue.",
         f"Published the plan page to {command.URL}. GitHub can take a few minutes to show the new page.",
-        "Val = the per-game value of the Basketball Monster projection.",  # the basis line (#248)
+        "Val = the per-game value of the projection.",  # the basis line (#248)
     ]
     assert (path.parent / "fonts" / "archivo-latin.woff2").read_bytes() == tokens.FONT.read_bytes()
     assert (path.parent / "fonts" / "OFL.txt").read_bytes() == tokens.LICENSE.read_bytes()
@@ -864,7 +864,7 @@ def test_the_terminal_shows_only_the_page_path_the_team_plan_and_the_warnings(mo
         "Wrote the Free agents page: <free agents>",
         "Team plan: Add 1, Mon 1/4: +Util PHI. Starts Mon & Tue.",
         "The run did not publish the page (--no-publish).",
-        "Val = the per-game value of the Basketball Monster projection.",  # the basis line (#248)
+        "Val = the per-game value of the projection.",  # the basis line (#248)
         *run.warnings,
     ]
     # The page still shows the sections that the terminal report showed before #130.
@@ -1088,7 +1088,7 @@ def test_the_pages_show_one_val_for_one_player(monkeypatch, tmp_path, capsys):
     )
     # #248: each page names the date of the projections file and warns, because the file is old.
     basis = season_value.basis_text({"season_value": {"stale_days": 7}})
-    assert "Basketball Monster projection of 2026-11-01. Warning: the projections file is" in basis
+    assert "value of the projection of 2026-11-01. Warning: the projections file is" in basis
     assert f"{basis} Stream spots: your lowest players by Val." in plan_text
     # The Free agents page: Val, and the blended value above its own replacement (0.1) in Next 7.
     html = page.free_agents_path().read_text(encoding="utf-8")
@@ -1108,9 +1108,17 @@ def test_the_pages_show_one_val_for_one_player(monkeypatch, tmp_path, capsys):
     # The Roster page: Ace Bailey is 3rd by Val of the 4 season lines (Box Guy is 4th).
     roster = (common.OUT / "roster" / "index.html").read_text(encoding="utf-8")
     assert '<td class="rk">3</td>' in roster and f"Rank: rank by Val. {basis}" in text(roster)
+    # No page names a data provider, because the owner shares screenshots of the pages.
+    built = [p for p in common.OUT.rglob("*") if p.suffix in (".html", ".json")]
+    assert len(built) >= 5
+    for path in built:
+        found = re.findall(
+            r"basketball ?monster|\bbbm\b|\bespn\b|nba\.com", path.read_text(encoding="utf-8"), flags=re.I
+        )
+        assert not found, f"{path.name}: {found}"
     # The terminal names the date of the projections file and warns too (#248).
     out = capsys.readouterr().out
-    assert "Basketball Monster projection of 2026-11-01. Warning: the projections file is" in out
+    assert "value of the projection of 2026-11-01. Warning: the projections file is" in out
 
 
 def test_read_luck_rows_gives_the_rows_by_name_key_and_nothing_for_a_bad_file(monkeypatch, capsys):

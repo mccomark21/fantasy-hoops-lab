@@ -9,8 +9,9 @@ players/spread.py) and his "luck" field (players/luck.py card_record()):
   for each player. Below the box: the expected value (the gray tick) and a bar from it to the average.
 - At the right of a row: the luck z on one scale for all categories. The zones step at players/luck.py ZONES.
 lab-hot (red) is actual above expected. lab-cold (blue) is actual below expected. Gray is within the first zone.
-The average of a category that is ready comes from NBA.com ("act"), so average − expected is the difference. The box
-comes from ESPN. A note gives the ESPN average when it differs. A category that is not ready shows the ESPN average.
+The average of a category that is ready comes from the tracking stats ("act"), so average − expected is the difference. The box
+comes from the game log. A note gives the game-log average when it differs. A category that is not ready shows the
+game-log average. The card names no data provider, because the owner shares screenshots of it.
 When the two sources have a different number of games, the head, the note and the tooltip card give both.
 The chart draws at the real width of its panel, so 1 SVG unit is 1px. A new width draws it again and keeps the focus.
 A player with no "cats" field gets the verdict line and the "No data" box. A row is a tab stop. LabCard.bindTip()
@@ -58,9 +59,9 @@ METHODS = r"""(p, d) => {
   let out = "";
   if (c && c.rows && c.rows.length) {
     const ks = c.rows.map(r => `${esc(r.cat)} ${r.k}`).join(", ");
-    out += "<li><b>Categories.</b> The box is the middle half of his ESPN games, and the line in it is the median. A "
+    out += "<li><b>Categories.</b> The box is the middle half of his games in the game log, and the line in it is the median. A "
       + "whisker ends at his last game within 1.5 box widths. A small dot is a game outside the whiskers. The large dot "
-      + "is his average: from NBA.com when the luck of the category is ready, else from ESPN. "
+      + "is his average: from the tracking stats when the luck of the category is ready, else from the game log. "
       + "Swing: his SD / the usual SD of a player with his average (10 or more games). "
       + `Percentile: his place in the pool, the top ${c.pool} players by projected value. It ranks the season line, `
       + `shrunk toward a target: (n × season + k × target) / (n + k), with n games and k in games: ${ks}. The target is `
@@ -104,24 +105,24 @@ _SCRIPT = r"""(() => {
   const CHANCES = { PTS: "Shots (FGA + FTA)", REB: "Rebound chances", AST: "Potential assists", "3PM": "3-point attempts", BLK: "Contested 2s", STL: "Deflections" };
   const sideOf = (z, m) => Math.abs(z) < m.zones[0] ? "near" : z > 0 ? "hot" : "cold";
 
-  // The NBA.com games of the player when they differ from his ESPN games, else null.
+  // The tracked games of the player when they differ from his logged games, else null.
   const otherGames = (c, luck) => luck && luck.gp !== c.games ? luck.gp : null;
   // One row for each category of cats, with the luck of the category. A ready category takes "act" of luck as its
-  // average. The box scores of ESPN (avg) and NBA.com (act) differ for some players.
+  // average. The game log (avg) and the tracking stats (act) differ for some players.
   const join = (c, luck, m) => c.rows.map(r => {
     const k = luck && luck.rows.find(q => q.cat === r.cat);
     if (k && k.z != null) {
       return { ...r, ready: true, ch: k.ch, val: k.act, exp: k.exp, z: k.z, luckPct: k.pct, diff: +(k.act - k.exp).toFixed(2),
         side: sideOf(k.z, m), differs: r.avg != null && f2(r.avg) !== f2(k.act) };
     }
-    const need = !k ? "no NBA.com stats" : luck.gp < m.min_games ? `${luck.gp} of ${m.min_games} games`
+    const need = !k ? "no tracking stats" : luck.gp < m.min_games ? `${luck.gp} of ${m.min_games} games`
       : `${k.n} of ${m.min_chances[r.cat]} chances`;
     return { ...r, ready: false, ch: k ? k.ch : null, val: r.avg, need };
   });
 
   const verdict = (luck, m) => {
     if (!luck || luck.z == null) {
-      const why = !luck ? "No NBA.com stats for this player." : luck.gp < m.min_games
+      const why = !luck ? "No tracking stats for this player." : luck.gp < m.min_games
         ? `Too few games for luck: ${luck.gp} of ${m.min_games}.` : "Too few chances for luck in each category.";
       return `<p class="lc-verdict"><b>No luck yet</b><span>${why}</span></p>`;
     }
@@ -146,24 +147,24 @@ _SCRIPT = r"""(() => {
     if (swings.length) out.push(`SD vs usual for his average: ${swings.join(", ")}.`);
     const differ = rows.filter(r => r.differs).map(r => `${esc(r.cat)} ${f2(r.avg)}`);
     if (gp != null && rows.some(r => r.ready)) {
-      out.push(`Average: NBA.com, ${count(gp)}. Box: ESPN, ${count(c.games)}.${differ.length ? ` ESPN average: ${differ.join(", ")}.` : ""}`);
-    } else if (differ.length) out.push(`The average is from NBA.com. ESPN, the source of the box, has a different average: ${differ.join(", ")}.`);
+      out.push(`Average: tracking stats, ${count(gp)}. Box: game log, ${count(c.games)}.${differ.length ? ` Game-log average: ${differ.join(", ")}.` : ""}`);
+    } else if (differ.length) out.push(`The average is from the tracking stats. The game log, the source of the box, has a different average: ${differ.join(", ")}.`);
     return out.join("<br>");
   };
 
   // gp: otherGames(). With it, the rows of each source come after the games of that source.
   const specOf = (r, c, gp) => {
     const two = gp != null, weight = `punt weight ${r.w.toFixed(2)}`, sd = r.sd == null ? "" : `± ${f1(r.sd)}`, split = two && r.ready;
-    const games = split ? "" : two ? ` · ${c.games} ESPN ${c.games === 1 ? "game" : "games"}` : ` · ${count(c.games)}`;
+    const games = split ? "" : two ? ` · ${c.games} logged ${c.games === 1 ? "game" : "games"}` : ` · ${count(c.games)}`;
     const rows = r.ready ? [["Expected", `${f2(r.exp)} (${sgn(r.diff)})`], ["Luck z · percentile", `${sgn(r.z)} · ${ord(r.luckPct)}`]]
       : [["Luck", "not ready"], ["Reason", r.need]];
-    if (two && !r.ready) rows.push(["NBA.com games", String(gp)]);
+    if (two && !r.ready) rows.push(["Tracked games", String(gp)]);
     if (r.ch != null) rows.push([CHANCES[r.cat] || "Chances", `${f1(r.ch)} a game`]);
-    if (split) rows.push(["ESPN games", String(c.games)], ["SD", sd || "–"]);
+    if (split) rows.push(["Logged games", String(c.games)], ["SD", sd || "–"]);
     rows.push(["Middle half", r.box ? `${f1(r.box[1])} to ${f1(r.box[3])}` : "–"], ["Low to high", r.low == null ? "–" : `${r.low} to ${r.high}`],
       ["Projection", `${f1(r.line)} (${ord(r.proj)} pct)`]);
     return { ctx: `${r.cat}${games} · ${weight}`, value: f2(r.val),
-      label: split ? `a game · ${gp} NBA.com ${gp === 1 ? "game" : "games"}` : sd ? `${sd} a game` : "a game", rows };
+      label: split ? `a game · ${gp} tracked ${gp === 1 ? "game" : "games"}` : sd ? `${sd} a game` : "a game", rows };
   };
   const aria = (s, r) => `${s.ctx}. ${s.value} ${s.label}. Percentile ${ord(r.now)}. ` + s.rows.map(([a, b]) => `${a} ${b}`).join(". ");
 
@@ -235,7 +236,7 @@ _SCRIPT = r"""(() => {
       return;
     }
     const h3 = body.previousElementSibling, gp = otherGames(c, luck);
-    const played = gp == null ? count(c.games) : `ESPN ${count(c.games)}, NBA.com ${gp}`;
+    const played = gp == null ? count(c.games) : `${c.games} logged ${c.games === 1 ? "game" : "games"}, ${gp} tracked`;
     if (h3) h3.insertAdjacentHTML("beforeend", `<span class="lc-lab">${played} · actual vs expected, per game</span>`);
     const rows = join(c, luck, m), notes = state(c, rows, gp), tip = C.tip(body);
     let shown = 0;

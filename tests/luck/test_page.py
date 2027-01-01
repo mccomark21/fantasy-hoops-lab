@@ -127,7 +127,7 @@ def test_write_site_reads_the_stats_and_the_player_file(tmp_path):
     path = page.write_site(file, CFG, data)
     assert path == common.OUT / "luck" / "index.html" and (path.parent / "fonts").exists()
     text = path.read_text(encoding="utf-8")
-    assert "<dt>NBA.com stats</dt><dd><strong>2026-11-20</strong></dd>" in text and "Al Mine" in text
+    assert "<dt>Tracking stats</dt><dd><strong>2026-11-20</strong></dd>" in text and "Al Mine" in text
 
 
 def test_write_site_with_no_stats_writes_no_page(tmp_path, capsys):

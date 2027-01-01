@@ -52,12 +52,12 @@ METHODS = r"""(p, d) => {
   const m = d.meta.value, sgn = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2);
   if (!m) return "";
   const lines = m.tiers.map(([r, v]) => `Top ${r} ${sgn(v)}`).join(", ");
-  return `<li><b>Value.</b> The value of each ESPN game above the replacement free agent, on the scale of Val. `
+  return `<li><b>Value.</b> The value of each game above the replacement free agent, on the scale of Val. `
     + (lines ? `Tier lines: the season average of the player at that rank, among ${m.pool} players with ${m.pool_games} or more games (${lines}). `
       + `"Playing like": the place of his last ${m.recent} average among the season averages of the other players. `
       : `The tier lines and the ranks need ${m.tier_players} players with ${m.tier_games_low} or more games. `)
     + (m.past_season ? `Normal shooting: his real shots at his normal rates, for him and for the other players. A normal rate mixes his ${m.past_season} `
-      + `baseline of the Luck page with his other games this season. ` : "No NBA.com stats: no normal shooting. ")
+      + `baseline of the Luck page with his other games this season. ` : "No tracking stats: no normal shooting. ")
     + `The color gets stronger from ${m.color_from} to ${m.color_full} of value. The words hot and cold show from ${m.word_cut}, and on the largest effect from ${m.heat_cut}. `
     + `Above +${m.cap}, the scale is compressed. Usage: see Role for the baseline and the colors. `
     + `Why: his season to his last ${m.recent}. Flat: a change of less than ${m.flat_cut} minutes or usage points. Shooting: hot or cold when it moves `

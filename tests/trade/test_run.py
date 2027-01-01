@@ -217,7 +217,7 @@ def test_the_basis_line_names_the_projections_date_and_warns_when_the_file_is_ol
     monkeypatch.setattr(season_value, "latest_projections", lambda cfg: Path("data/Projections_2026-11-18.csv"))
     cfg = {"season_value": {"stale_days": 7}}
     fresh = run.basis_line(cfg, True, date(2026, 11, 20))
-    assert fresh.startswith("Val = the per-game value of the Basketball Monster projection of 2026-11-18. Replacement:")
+    assert fresh.startswith("Val = the per-game value of the projection of 2026-11-18. Replacement:")
     assert "Warning: the projections file is 10 days old." in run.basis_line(cfg, True, date(2026, 11, 28))
 
 

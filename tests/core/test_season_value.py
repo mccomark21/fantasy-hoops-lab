@@ -150,13 +150,13 @@ def test_the_replacement_is_the_line_at_rank_among_the_keys_or_after_the_pool():
 def test_the_basis_line_names_the_date_of_the_projections_file(monkeypatch):
     monkeypatch.setattr(season_value, "latest_projections", lambda cfg: Path("data/Projections_2026-11-18.csv"))
     assert season_value.basis_text(CFG, date(2026, 11, 25)) == (
-        "Val = the per-game value of the Basketball Monster projection of 2026-11-18."
+        "Val = the per-game value of the projection of 2026-11-18."
     )
 
 
 def test_the_basis_line_warns_when_the_projections_file_is_older_than_stale_days(monkeypatch):
     monkeypatch.setattr(season_value, "latest_projections", lambda cfg: Path("data/Projections_2026-11-18.csv"))
-    warning = "Warning: the projections file is 8 days old. Run python -m fantasyhoops.fetch.bbm to read the Basketball Monster page."
+    warning = "Warning: the projections file is 8 days old. Run python -m fantasyhoops.refresh to get new projections."
     assert season_value.stale_warning(CFG, date(2026, 11, 26)) == warning
     assert season_value.basis_text(CFG, date(2026, 11, 26)).endswith(f"2026-11-18. {warning}")
     assert season_value.stale_warning(CFG, date(2026, 11, 25)) is None  # 7 days: not older than stale_days
@@ -167,7 +167,7 @@ def test_with_no_projections_file_the_basis_line_has_no_date_and_no_warning(monk
         raise FileNotFoundError("no file")
 
     monkeypatch.setattr(season_value, "latest_projections", missing)
-    assert season_value.basis_text(CFG) == "Val = the per-game value of the Basketball Monster projection."
+    assert season_value.basis_text(CFG) == "Val = the per-game value of the projection."
     assert season_value.stale_warning(CFG) is None
 
 
